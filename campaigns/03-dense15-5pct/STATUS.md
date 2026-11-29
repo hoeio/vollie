@@ -473,3 +473,12 @@ the r39 button, runs **c3 decode R73** per prereg §1 and §5, and sends the JSO
 Still open for Annie: results.csv rows for Llama-2 and DeepSeek full-set E-T25; README rows for patches 0012, 0013 and app 0008, 0009.
 
 | 2026-11-28 | 27 (lead) | R73 ready: kit r39 on HF (`b63fbc45`, sha checked), served files public on `HoeioUser/vollie3` (`1008e6fc`, LFS sha = prereg); waiting for tag and run. |
+
+## Update 2026-11-29 (lead): kit r40 for R73 (mobile-data download), amendment 1
+
+Owner: the r39 button downloads on Wi-Fi only; asked for mobile data. Tom built kit r40 (`memo-13-work/tom-r40-build.md`, app patch
+0010): the kit-model download asks first on mobile data, then downloads; the storage step still refuses to download on a metered network;
+all native libraries byte-identical to r39. `prereg/R73-amendment-1.md` (`10bc71d`) pins APK `72d41333…ab87`. Uploaded to
+`HoeioUser/vollie-kits` `r40/` (HF `91d73a87`), downloaded back, sha equal. Open for Annie: README rows for app 0009 and 0010.
+
+| 2026-11-29 | 28 (lead) | R73 amendment 1: kit r40 (mobile-data download), HF `91d73a87`, sha checked; waiting for the run. |
