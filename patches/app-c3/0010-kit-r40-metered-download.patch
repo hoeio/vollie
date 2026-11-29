@@ -1,0 +1,119 @@
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,8 +46,8 @@ typedef RunSpec = ({String id, String model, String proto, String group, String
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r39';
+-  static const app = '1.39.0+39';
++  static const kit = 'r40';
++  static const app = '1.40.0+40';
+ 
+   /// r28: the owner's label for the session, chosen on the start screen before the kit can start (memo-31 §7: session A
+   /// with Samsung's deep-sleeping list, session B without). Recorded in the report and in every cap probe.
+@@ -582,11 +582,11 @@ extension Research on Assistant {
+           m.bytes - (File('${Research.kitIntDir}/${m.file}.part').existsSync() ? File('${Research.kitIntDir}/${m.file}.part').lengthSync() : 0)
+       ].fold(0, (a, b) => a + b);
+ 
+-  /// Every missing kit file of [Research.kitModels] into the models' folder, one after the other: Wi-Fi only, one
++  /// Every missing kit file of [Research.kitModels] into the models' folder, one after the other: Wi-Fi, or mobile data with [allowMetered] (r40: the button asks first), one
+   /// storage check for all of them first, resumable (HTTP Range into a ".part"), sha256 checked before the file is
+   /// renamed into place. In the app, with the screen kept on (no background service: keep the app open). Progress and
+   /// errors in [kitNote].
+-  Future<void> downloadKitModels() async {
++  Future<void> downloadKitModels({bool allowMetered = false}) async {
+     final dir = Research.kitIntDir; // r39: straight into the internal folder the kit loads from
+     if (dir == null || researching || optimizing != null || kitModelReady) return;
+     const ch = MethodChannel('vollie/downloads');
+@@ -597,7 +597,7 @@ extension Research on Assistant {
+     final names = todo.map((m) => m.file).join(' and ');
+     try {
+       final st = Map<String, Object?>.from(await ch.invokeMethod<Map>('status') ?? const {});
+-      if (st['metered'] == true) {
++      if (st['metered'] == true && !allowMetered) {
+         kitNote = 'Kit download ($names, ${(kitMissingBytes / 1e9).toStringAsFixed(1)} GB): connect to Wi-Fi first. '
+             'Nothing was downloaded.';
+         return;
+@@ -674,7 +674,7 @@ extension Research on Assistant {
+         failures = 0;
+       } catch (e) {
+         if (++failures > 8) {
+-          kitNote = '${x.file}: the download keeps failing ($e). Check Wi-Fi and tap again: it resumes.';
++          kitNote = '${x.file}: the download keeps failing ($e). Check the connection and tap again: it resumes.';
+           return false;
+         }
+         note('${x.file}: retrying ($e)');
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -411,7 +411,7 @@ class _PerformanceCard extends StatelessWidget {
+           builder: (_, v, __) => OutlinedButton.icon(
+             onPressed: busy || optimizing || v == null ? null : assistant.capProbe,
+             icon: const Icon(Icons.speed_rounded),
+-            label: const Text('Run cap probe r39 (6 min, no model)'),
++            label: const Text('Run cap probe r40 (6 min, no model)'),
+           ),
+         ),
+       if (!assistant.researching && assistant.capProbeReport != null)
+@@ -451,10 +451,10 @@ class _PerformanceCard extends StatelessWidget {
+                 label: const Text('Pause kit model download'),
+               )
+             : OutlinedButton.icon(
+-                onPressed: busy || optimizing ? null : assistant.downloadKitModels,
++                onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r39 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+-                    '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB, Wi-Fi)'),
++                label: Text('Download kit r40 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                    '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+         assistant.researching
+@@ -468,7 +468,7 @@ class _PerformanceCard extends StatelessWidget {
+                 builder: (_, v, __) => OutlinedButton.icon(
+                   onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+                   icon: const Icon(Icons.science_rounded),
+-                  label: Text(v == null ? 'Run research kit r39: choose the session label first' : 'Run research kit r39 (R73: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                  label: Text(v == null ? 'Run research kit r40: choose the session label first' : 'Run research kit r40 (R73: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+                 ),
+               ),
+       if (assistant.kitModelReady && !assistant.researching)
+@@ -572,3 +572,25 @@ class _PerformanceCard extends StatelessWidget {
+     ]);
+   }
+ }
++
++/// r40 (owner, 2026-11-29): the kit models may come over mobile data, after a confirm stating the GB (setup_screen's
++/// startModelDownload pattern). The session's storage step still refuses to download on mobile data.
++Future<void> _downloadKitModels(BuildContext context, Assistant assistant) async {
++  final st = await const MethodChannel('vollie/downloads').invokeMethod<Map>('status');
++  if (st?['metered'] != true) return assistant.downloadKitModels();
++  if (!context.mounted) return;
++  final useData = await showDialog<bool>(
++    context: context,
++    builder: (d) => AlertDialog(
++      icon: const Icon(Icons.signal_cellular_alt_rounded),
++      title: const Text('You\'re on mobile data'),
++      content: Text('${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB of kit models to download '
++          '(${assistant.kitModelsMissing.map((m) => m.file).join(', ')}).'),
++      actions: [
++        TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Use mobile data')),
++        FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Wait for Wi-Fi')),
++      ],
++    ),
++  );
++  if (useData == true) await assistant.downloadKitModels(allowMetered: true);
++}
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@ name: vollie
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.39.0+39
++version: 1.40.0+40
+ 
+ environment:
+   sdk: ^3.10.7
