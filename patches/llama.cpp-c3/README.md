@@ -199,3 +199,21 @@ keep h where |up| is at least the k-th largest, k = round(0.7 n) (the product of
 at least the k-th largest, k = round(0.5 n) (the input of `down` on half its columns). Reference path with `nth_element`, not a kernel:
 `gate` and `down` still run dense on the masked values, so *host* seconds per pass are higher and mean nothing for the phone. Every
 position carries the rule, prefill and scored tokens alike. Not built into any kit. Results: `campaigns/03-dense15-5pct/reports/memo-13-work/tom-et25.md`.
+
+## 0012-r38-cells.patch: kit r38 blocks for R77, UD and Y1b kernel costs (no numerics change)
+
+Changes only `src/llama-vollie-probe.cpp` (717 lines, about 400 of them embedded masks), on 0009. sha256
+`a5945fc292af4c8e15506ecdc716a5de1fd51ab5e93cd06bb2534190f430bc13` (checked 2026-11-30). Still off unless `VOLLIE_PROBE` is set; no
+kernel of the CPU module changes. Three blocks in a new `namespace r38`, CPU only, random Q4_0 weights of the real shapes, no model:
+`udk1` (K1 `down` at 11,008 inputs, keep 0.5), `udr1` (`y1b_rows`), `y1bd` (dense Y1b against stock, ggml plain, repack and KleidiAI).
+12 real UD masks are embedded. Details: `campaigns/03-dense15-5pct/reports/memo-13-work/tom-r38-build.md`. Scored in
+`campaigns/03-dense15-5pct/reports/R77-result.md`.
+
+## 0013-vocab-control.patch: `VOLLIE_VOCAB_CONTROL` for kit r39 (declared tokenizer change, off by default)
+
+Changes only `src/llama-vocab.cpp` (30 lines). sha256 `7fef37cdb28ee8d1996c2efe33577dfa95d92d46f20a069a42d363289c257659` (checked
+2026-11-30). Off unless `VOLLIE_VOCAB_CONTROL=<id>[,<id>...]` is set: those token ids get the control attribute before the special-token
+cache is built, so a prompt tokenized with special-token parsing (the app's) matches their text as one token. It prints one info line per
+id (`vollie-vocab-control id= text=`). Text tokenized without special parsing (`llama-perplexity`) is unchanged. The kit sets
+`VOLLIE_VOCAB_CONTROL=6` only while Yi loads (owner, 2026-11-24: `<|im_start|>` is one token; 167 to 156 prompt tokens, *host*). Kit r39
+is built from c3 0001, 0002, 0003, 0005, 0007, 0008, 0009, 0012, 0013. Details: `memo-13-work/tom-r39-build.md`.

@@ -132,3 +132,28 @@ are not run. File name `vollie-c3probe-r37-<time>.json`.
 
 Build: as r36, with libllama.so from c3 0001, 0002, 0003, 0005, 0007, 0008, 0009 and the CPU module unzipped from the r36 APK.
 Details: `campaigns/03-dense15-5pct/reports/memo-12-work/tom-r37-build.md`.
+
+## 0008-kit-r38-probe.patch
+
+Kit r38 (version 1.38.0+38, versionCode 38), applied after 0007 (92 lines); installs over r37 (same package and debug key). sha256
+`f6ea7c6a9126330451868b1f078a72d253aa2853c48941e6faa4c4061bb287fa` (checked 2026-11-30). The button "Run c3 probe r38 (R77: UD and Y1b
+kernel costs)" runs the blocks udk1, udr1, y1bd (`patches/llama.cpp-c3/0012`), each after the r16 gate (up to 180 s), with r37's 600 s
+per-block limit. No model is needed. The CPU module is r37's, byte for byte. Details:
+`campaigns/03-dense15-5pct/reports/memo-13-work/tom-r38-build.md`.
+
+## 0009-kit-r39-decode.patch
+
+Kit r39 (version 1.39.0+39, versionCode 39), applied after 0008 (613 lines); same package and certificate. sha256
+`7f7c9c3f034aa599c28e269a860000c47235d4bc8985e82558e67693cd83b80a` (checked 2026-11-30). Changes `lib/research.dart`,
+`lib/settings_screen.dart`, `pubspec.yaml`, `test/kit_lines_test.dart`. The c3 probe button is removed (its code stays). The button
+"Run research kit r39 (R73: stock decode, Yi, Llama-2, DeepSeek)" runs choice A stock decode on the three frozen served files (model
+table with sizes and sha256 in the patch; each file is sha256-checked before use). The kit sets `VOLLIE_VOCAB_CONTROL=6` while Yi loads
+(`patches/llama.cpp-c3/0013`). Parser: `tools/c3_decode_parse.py`. Details: `memo-13-work/tom-r39-build.md`. Superseded by r40 for R73.
+
+## 0010-kit-r40-metered-download.patch
+
+Kit r40 (version 1.40.0+40, versionCode 40), applied after 0009 (119 lines); same package and certificate. sha256
+`5eeaecbbe0c8e1429a00b5fe645a85cff273eefc690f4ed7640d4170d9ee7ea4` (checked 2026-11-30). Changes `lib/research.dart`,
+`lib/settings_screen.dart`, `pubspec.yaml`. The download button asks first on mobile data ("Use mobile data" / "Wait for Wi-Fi") and then
+downloads; `kitStorageStep` still refuses to download on a metered network. Everything else, including every native library, is r39's.
+This is the kit for R73 under `campaigns/03-dense15-5pct/prereg/R73-amendment-1.md`. Details: `memo-13-work/tom-r40-build.md`.

@@ -21,7 +21,14 @@ log of every measurement. The work is organised as **campaigns**, each with its 
 - **Goal (Amendment 1, owner, 2026-11-21):** 12 tok/s, median of 10 plain runs, on each of three dense 7B-class models of different
   families; all three must pass. Perplexity at most +5 % over each served file's stock, at `-b 512` and `-ub 1`. The files are not changed.
   The goal was lowered from 15 tok/s after estimates were known; it is an owner decision, not a result.
-- **Device rounds so far are probes:** R69, R72, R74, R75, R76 ran with no model loaded; R73 stays held. No decode round has run.
+- **Device rounds so far are probes:** R69, R72, R74, R75, R76, R77 ran with no model loaded. No decode round has run.
+  *Updated 2026-11-30: this line said "R73 stays held".*
+- **Latest scored round: R77** (kit r38, 2026-11-28, CPU kernel costs of UD and Y1b): every 4-7 triplet is void by the off-core rule, so
+  no decision rule fires; D1 (K1 `down` k, cpu 4) 2.543, hit (*device*, [R77-result](campaigns/03-dense15-5pct/reports/R77-result.md)).
+- **Next round: R73** (choice A stock decode on the three subjects), pre-registered, kit r40 (amendment 1: the model download is allowed
+  over mobile data). Waiting for the owner's run; no R73 result exists
+  ([prereg](campaigns/03-dense15-5pct/prereg/R73-choice-a-stock-decode-device.md), [amendment 1](campaigns/03-dense15-5pct/prereg/R73-amendment-1.md)).
+  The three served files are public on Hugging Face, [`HoeioUser/vollie3`](https://huggingface.co/HoeioUser/vollie3).
   The GPU lane was probed (R74 to R76) and its work was ended by the owner on 2026-11-26 after R76 (design G not built).
 - **Body load path:** choice A (owner, 2026-11-24): the app's rule as it is, plain mapped rows, no copies. It is the headline. Arm A'
   (owner, 2026-11-27) is a separate, labelled arm: choice A plus a head copy and `down` in a column-major layout, with a same-state
