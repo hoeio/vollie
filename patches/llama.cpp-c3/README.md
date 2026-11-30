@@ -200,6 +200,17 @@ at least the k-th largest, k = round(0.5 n) (the input of `down` on half its col
 `gate` and `down` still run dense on the masked values, so *host* seconds per pass are higher and mean nothing for the phone. Every
 position carries the rule, prefill and scored tokens alike. Not built into any kit. Results: `campaigns/03-dense15-5pct/reports/memo-13-work/tom-et25.md`.
 
+## 0011-y1b-decode.patch: Y1b in the decode path (bit-identical, off unless `VOLLIE_Y1B=1`)
+
+Changes only `ggml/src/ggml-cpu/ggml-cpu.c` (85 lines). sha256 `89bc4874d90e1436527c8e4b3c45984a45e84125f93b3a1fd36f3287725f3b19`
+(checked 2026-11-30). Off unless `VOLLIE_Y1B=1` (exactly `1`, read once; compiled only with NEON + dotprod + fp16 vector arithmetic,
+otherwise the knob reads 0). On the generic `mul_mat` path, a Q4_0 `src0` with plain rows (extra buffers off, for example `--no-repack`)
+skips both llamafile sgemm calls; in each 16-row tile every position runs Y1b on groups of four rows (a tail group repeats the last row
+pointer and stores only the valid rows). Input quantisation is unchanged. Checked (*host*, Llama-2-7B served file, running PPL): with
+`VOLLIE_Y1B=1 --no-repack` the per-chunk values are identical to the repack build at `-b 512` (4 chunks), `-ub 32` (4 chunks) and `-ub 1`
+(2 chunks); with the knob unset they are identical too, while plain `--no-repack` differs in every chunk. One subject only. Host seconds
+mean nothing for the phone. Details: `campaigns/03-dense15-5pct/reports/memo-13-work/tom-ud-kernels.md` §3.
+
 ## 0012-r38-cells.patch: kit r38 blocks for R77, UD and Y1b kernel costs (no numerics change)
 
 Changes only `src/llama-vollie-probe.cpp` (717 lines, about 400 of them embedded masks), on 0009. sha256

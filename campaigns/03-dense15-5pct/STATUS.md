@@ -482,3 +482,5 @@ all native libraries byte-identical to r39. `prereg/R73-amendment-1.md` (`10bc71
 `HoeioUser/vollie-kits` `r40/` (HF `91d73a87`), downloaded back, sha equal. Open for Annie: README rows for app 0009 and 0010.
 
 | 2026-11-29 | 28 (lead) | R73 amendment 1: kit r40 (mobile-data download), HF `91d73a87`, sha checked; waiting for the run. |
+
+| 2026-11-30 | 29 (annie) | README refresh (`7483db6` and this commit): rows for c3 patches 0011 to 0013 and app 0008 to 0010; README and campaigns/README name R77 as latest scored and R73 on kit r40 as next. Closes the README open item of 2026-11-28/29. The results.csv E-T25 rows for Llama-2 and DeepSeek stay open. |
