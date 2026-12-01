@@ -510,3 +510,12 @@ amendment 2; (2) amendment 2 for the gate only, third run on r40; (3) stop. Lead
 Owner (2026-12-01, "1번으로 가죠"): residency first. Joint round 14 (Bonnie + Ebony, `reports/memo-14-work/`), one question: keep the
 plain-mapped served file resident on the phone between replies under choice A, and a gate (or declared rest) that can pass. Ends in one
 memo (memo-14) with a test list and a try list for Tom; then a new kit and R73 amendment 2 before the next run.
+
+## Update 2026-12-01 (lead): joint round 14 done (memo-14)
+
+`reports/memo-14-residency.md` merges Bonnie's and Ebony's work (`memo-14-work/`). Findings: the loss is re-read mostly in the prefill and
+the first 1 to 7 tokens; zram full, so reclaim takes file pages; the r40 hold is cut short by the 5.4 per-call WILLNEED cap; the 0.65 gate
+is below the idle floor. Ceiling of any residency lever: the clean token, 4.7 to 6.3 tok/s. Test list B1 to B5 (instrument, touch on/off,
+chunked advice, mlock probe, gate rehearsal) for one kit r41 and an unscored probe round R78; then R73 amendment 2. Waiting for the owner.
+
+| 2026-12-01 | 32 (lead) | Joint round 14 merged into memo-14 (residency); test list B1-B5 for r41; question to the owner. |

@@ -1,0 +1,154 @@
+## 1. per-token fit, profiled runs: us = a + b*majflt (tok_fields_c1: us idx 2, majflt idx 5)
+run1 yi15-6b     n=32 med_us=158773 clean(maj<=2) n=31 med=158532 sum_maj=1608 a=159317 b=112.6 us/fault r=0.99 mhz4 med=1881.0 sum_us=5279ms decode_ms=5299
+run1 llama2-7b   n=32 med_us=208567 clean(maj<=2) n=19 med=207862 sum_maj=55874 a=349320 b=176.4 us/fault r=0.86 mhz4 med=1555.0 sum_us=21037ms decode_ms=21096
+run1 deepseek7b  n=32 med_us=205980 clean(maj<=2) n=19 med=204949 sum_maj=61709 a=247974 b=193.3 us/fault r=0.92 mhz4 med=1555.0 sum_us=19865ms decode_ms=19908
+run2 yi15-6b     n=32 med_us=184962 clean(maj<=2) n=28 med=184650 sum_maj=144 a=184121 b=97.4 us/fault r=0.35 mhz4 med=1555.0 sum_us=5906ms decode_ms=5924
+run2 llama2-7b   n=32 med_us=212248 clean(maj<=2) n=28 med=209832 sum_maj=17072 a=221552 b=20.1 us/fault r=0.91 mhz4 med=1555.0 sum_us=7432ms decode_ms=7505
+run2 deepseek7b  n=32 med_us=210810 clean(maj<=2) n=20 med=207909 sum_maj=57970 a=190908 b=273.8 us/fault r=0.97 mhz4 med=1555.0 sum_us=21980ms decode_ms=22024
+
+## 2. per-run fit, gated runs: decode_ms = a + b*dec_read_mb ; and = a + b*dec_maj
+run1 yi15-6b     n=11 a=6069 ms (5.27 tok/s at 0 read; 190 ms/tok) b=2.96 ms/MB (338 MB/s) r=0.966 | maj: a=5476 b=357 us/fault r=0.975 | KB/fault med=66.4
+run1 llama2-7b   n=10 a=10085 ms (3.17 tok/s at 0 read; 315 ms/tok) b=2.25 ms/MB (444 MB/s) r=0.979 | maj: a=10726 b=170 us/fault r=0.881 | KB/fault med=78.3
+run1 deepseek7b  n=11 a=10661 ms (3.00 tok/s at 0 read; 333 ms/tok) b=1.96 ms/MB (509 MB/s) r=0.945 | maj: a=6094 b=275 us/fault r=0.951 | KB/fault med=99.9
+run2 yi15-6b     n=11 a=5792 ms (5.52 tok/s at 0 read; 181 ms/tok) b=2.55 ms/MB (393 MB/s) r=0.985 | maj: a=5411 b=333 us/fault r=0.957 | KB/fault med=10.7
+run2 llama2-7b   n=11 a=8543 ms (3.75 tok/s at 0 read; 267 ms/tok) b=3.00 ms/MB (333 MB/s) r=0.887 | maj: a=5552 b=196 us/fault r=0.729 | KB/fault med=20.5
+run2 deepseek7b  n=11 a=9968 ms (3.21 tok/s at 0 read; 311 ms/tok) b=2.32 ms/MB (432 MB/s) r=0.912 | maj: a=6849 b=243 us/fault r=0.925 | KB/fault med=70.3
+
+## 3. medians per subject and session (gated runs, n=11: 10 claim + 1 profiled)
+sess model tps decode_ms dec_read dec_maj pf_read ttft wait_lost res_b short_first(want-fi_f) av_b sf_b sf_f ca_a
+run1 yi15-6b 4.4 6858 398 5258 1463 22814 1563 2175 350 3190 274 0 3514
+run1 llama2-7b 1.2 25026 6685 89138 3134 41722 3044 1002 168 2672 662 192 3842
+run1 deepseek7b 1.4 22382 5199 60018 2827 29709 2632 1424 594 2647 646 1 3897
+run2 yi15-6b 5.1 6039 21 2002 1627 26391 1193 2058 242 3184 438 7 3614
+run2 llama2-7b 3.1 10101 576 27333 1525 37614 1219 2692 164 3352 477 0 3889
+run2 deepseek7b 1.4 22024 5349 54855 2456 32356 1875 2180 529 3106 663 69 3908
+
+## 4. what predicts the decode read? r of dec_read_mb with: wait_lost, want-res_b, want-fi_f, pf_read, sf_f, av_b
+run1 yi15-6b lost 0.65 start_short 0.68 first_short 0.65 pf_read 0.79 sf_f 0.11 av_b -0.84 cap_a_1555 4
+run1 llama2-7b lost -0.25 start_short 0.0 first_short -0.07 pf_read 0.19 sf_f 0.6 av_b 0.2 cap_a_1555 10
+run1 deepseek7b lost 0.78 start_short 0.69 first_short 0.59 pf_read 0.62 sf_f -0.32 av_b -0.94 cap_a_1555 11
+run2 yi15-6b lost 0.48 start_short 0.4 first_short 0.87 pf_read 0.41 sf_f 0.55 av_b -0.43 cap_a_1555 10
+run2 llama2-7b lost -0.16 start_short -0.16 first_short 0.51 pf_read 0.11 sf_f -0.4 av_b 0.16 cap_a_1555 10
+run2 deepseek7b lost -0.07 start_short 0.18 first_short 0.43 pf_read 0.28 sf_f 0.41 av_b 0.1 cap_a_1555 11
+prefill re-read vs start shortfall (pf_read_mb - (want-res_b)), median per cell = pages read twice in the prefill:
+run1 {'yi': 84, 'll': 406, 'de': 362}
+run2 {'yi': 259, 'll': 88, 'de': 465}
+
+## 5. the wait: previous run end -> this run start (gated runs whose predecessor is the same model)
+sess model n  d_model_cache(before hold: lost)  d_cached  other_file_growth(lost_net-d_cached)  d_avail  d_swapfree  d_zram_orig  mapped_loss(fi_a_prev-fi_b)
+run1 yi15-6b 11 1563 208 778 223 270 -270 2599 lost_net 1155
+run1 llama2-7b 11 3044 1106 1616 1225 526 -526 3241 lost_net 2751
+run1 deepseek7b 11 2632 998 1168 1252 571 -571 3380 lost_net 2339
+run2 yi15-6b 11 1193 480 826 382 421 -421 1680 lost_net 1275
+run2 llama2-7b 11 1219 342 706 406 432 -432 2611 lost_net 1060
+run2 deepseek7b 11 1875 629 1032 652 444 -444 2989 lost_net 1580
+
+## 6. hold: MB read per advise call vs MB advised per call (per pass)
+advised 0-256 KB/call: n=19 read KB/call median=45 max=155
+advised 256-512 KB/call: n=25 read KB/call median=64 max=175
+advised 512-1024 KB/call: n=41 read KB/call median=99 max=343
+advised 1024-2048 KB/call: n=55 read KB/call median=162 max=425
+advised 2048-4096 KB/call: n=48 read KB/call median=215 max=586
+advised 4096-8192 KB/call: n=34 read KB/call median=245 max=510
+advised 8192-1073741824 KB/call: n=45 read KB/call median=374 max=1001
+all passes: max read KB/call = 1001 n = 267
+hold stop reasons: {'rounds': 22, 'stall': 44} final_ms med 4018.0 back/want med 0.54
+
+## 7. gate: heat series per gated wait
+run1 t= 0s n=33 min=0.880 med=0.937 max=1.100
+run1 t=15s n=33 min=0.829 med=0.909 max=1.062
+run1 t=30s n=33 min=0.751 med=0.829 max=1.005
+run1 t=45s n=33 min=0.705 med=0.776 max=0.945
+run1 t=60s n=33 min=0.710 med=0.758 max=0.892
+run1 t=90s n=33 min=0.683 med=0.749 max=0.860
+run1 min of wait: min/med/max 0.683 0.735 0.849 | waits with any poll < {0.65: 0, 0.7: 2, 0.75: 23, 0.8: 30, 0.85: 33}
+   gate '<0.75 within 30s': 0/33   gate '<0.8 within 30s': 12/33   gate '<0.85 within 30s': 18/33   gate '<0.9 within 30s': 23/33
+   gate '<0.75 within 45s': 11/33   gate '<0.8 within 45s': 19/33   gate '<0.85 within 45s': 26/33   gate '<0.9 within 45s': 30/33
+   gate '<0.75 within 60s': 15/33   gate '<0.8 within 60s': 26/33   gate '<0.85 within 60s': 30/33   gate '<0.9 within 60s': 33/33
+run1 time to within 0.03 of the wait minimum: med 50601 p90 70533
+run1 cap_before at gate end: {'1555/1555': 11, '2150/2150': 1, '2419/2841': 21} | idle baseline: [0.903, 0.874, 0.889, 0.813, 0.806, 0.77, 0.768]
+run2 t= 0s n=33 min=0.870 med=0.963 max=1.073
+run2 t=15s n=33 min=0.876 med=0.941 max=1.032
+run2 t=30s n=33 min=0.796 med=0.859 max=0.977
+run2 t=45s n=33 min=0.756 med=0.829 max=0.927
+run2 t=60s n=33 min=0.758 med=0.821 max=0.895
+run2 t=90s n=33 min=0.748 med=0.820 max=0.888
+run2 min of wait: min/med/max 0.739 0.804 0.888 | waits with any poll < {0.65: 0, 0.7: 0, 0.75: 2, 0.8: 15, 0.85: 31}
+   gate '<0.75 within 30s': 0/33   gate '<0.8 within 30s': 2/33   gate '<0.85 within 30s': 13/33   gate '<0.9 within 30s': 25/33
+   gate '<0.75 within 45s': 0/33   gate '<0.8 within 45s': 11/33   gate '<0.85 within 45s': 27/33   gate '<0.9 within 45s': 31/33
+   gate '<0.75 within 60s': 1/33   gate '<0.8 within 60s': 12/33   gate '<0.85 within 60s': 30/33   gate '<0.9 within 60s': 33/33
+run2 time to within 0.03 of the wait minimum: med 40124 p90 51046
+run2 cap_before at gate end: {'1555/1555': 26, '2150/2150': 1, '2419/2841': 6} | idle baseline: [0.91, 0.852, 0.882, 0.801, 0.796, 0.751, 0.747]
+heat at gate by cap_before (both sessions):
+   1555/1555 37 0.749 0.8 0.888
+   2150/2150 2 0.811 0.8 0.849
+   2419/2841 27 0.683 0.7 0.788
+
+## 8. clock cap inside the decode window (clk_1hz max4, rows with ttft <= ms <= ttft+decode), gated runs
+run1 yi15-6b share of decode seconds by cap: {1555: 0.35, 1670: 0.05, 1785: 0.52, 2150: 0.08} | runs with min cap >=1555: 11 / 11 | runs whose whole decode is at 1555: 3
+run1 llama2-7b share of decode seconds by cap: {1075: 0.24, 1190: 0.02, 1420: 0.13, 1555: 0.61} | runs with min cap >=1555: 10 / 11 | runs whose whole decode is at 1555: 10
+run1 deepseek7b share of decode seconds by cap: {1555: 0.68, 1670: 0.19, 1785: 0.12, 1900: 0.01} | runs with min cap >=1555: 11 / 11 | runs whose whole decode is at 1555: 9
+run2 yi15-6b share of decode seconds by cap: {1555: 0.73, 1785: 0.27} | runs with min cap >=1555: 11 / 11 | runs whose whole decode is at 1555: 10
+run2 llama2-7b share of decode seconds by cap: {1555: 1.0} | runs with min cap >=1555: 11 / 11 | runs whose whole decode is at 1555: 11
+run2 deepseek7b share of decode seconds by cap: {1555: 0.98, 1900: 0.01, 1996: 0.0, 2150: 0.0} | runs with min cap >=1555: 11 / 11 | runs whose whole decode is at 1555: 11
+
+## 9. loss inside the wait: lost MB at the 45 s pass and at the 90 s pass (hold per_pass), and previous-run-end heat
+run1 yi15-6b n 11 lost@45s med 991 (613-1836) lost@90s med 1563 (1276-2713) ratio med 0.54 MB/s first 45 s med 22.0
+run1 llama2-7b n 11 lost@45s med 2739 (1880-2964) lost@90s med 3044 (1909-3271) ratio med 0.94 MB/s first 45 s med 60.9
+run1 deepseek7b n 11 lost@45s med 2314 (1411-3048) lost@90s med 2632 (1616-3505) ratio med 0.88 MB/s first 45 s med 51.4
+run1 wait_end: {'timeout': 33, None: 6} thermal status before run: [0, 1, 2, 3]
+run2 yi15-6b n 11 lost@45s med 595 (355-1912) lost@90s med 1193 (720-3181) ratio med 0.51 MB/s first 45 s med 13.2
+run2 llama2-7b n 11 lost@45s med 937 (623-1477) lost@90s med 1219 (713-2171) ratio med 0.75 MB/s first 45 s med 20.8
+run2 deepseek7b n 11 lost@45s med 1285 (631-3082) lost@90s med 1875 (879-2996) ratio med 0.79 MB/s first 45 s med 28.6
+run2 wait_end: {'timeout': 33, None: 6} thermal status before run: [0, 1, 2, 3]
+
+## 10. runs without a wait (second warm-up, 100 % resident at start): the transient is there without a wait
+run1 yi15-6b res_b 3333 want 3333 pf_read 855 dec_read 369 tps 4.31 anon_b 114 sf_b 0 heat 0.943
+run1 llama2-7b res_b 3751 want 3751 pf_read 2854 dec_read 5785 tps 1.39 anon_b 84 sf_b 269 heat 1.01
+run1 deepseek7b res_b 3760 want 3760 pf_read 2047 dec_read 6711 tps 1.32 anon_b 135 sf_b 111 heat 1.0
+run2 yi15-6b res_b 3333 want 3333 pf_read 98 dec_read 4 tps 4.95 anon_b 78 sf_b 0 heat 0.917
+run2 llama2-7b res_b 3754 want 3754 pf_read 1863 dec_read 5886 tps 1.19 anon_b 62 sf_b 287 heat 1.053
+run2 deepseek7b res_b 3761 want 3761 pf_read 340 dec_read 1230 tps 2.22 anon_b 183 sf_b 3 heat 1.0
+
+## 11. app anon (RssAnon MB from the mem strings) before -> after the run, and zram
+run1 yi15-6b anon before med 112 zram orig MB before med 3820 after 4093 zram used MB 972 1066
+run1 llama2-7b anon before med 98 zram orig MB before med 3432 after 3965 zram used MB 956 1167
+run1 deepseek7b anon before med 106 zram orig MB before med 3449 after 4063 zram used MB 908 1123
+run2 yi15-6b anon before med 102 zram orig MB before med 3657 after 4090 zram used MB 883 1036
+run2 llama2-7b anon before med 102 zram orig MB before med 3618 after 4082 zram used MB 991 1136
+run2 deepseek7b anon before med 110 zram orig MB before med 3432 after 4062 zram used MB 935 1152
+
+## 12. transient size: decode_ms - 32 x clean token (profiled median of the session), gated claim runs
+run1 yi15-6b clean token 159 ms (6.30 tok/s); run median 3.91 tok/s; transient ms med 2801 (23 to 10662); share of decode time med 0.34
+run1 llama2-7b clean token 209 ms (4.79 tok/s); run median 1.23 tok/s; transient ms med 18388 (13138 to 221751); share of decode time med 0.73
+run1 deepseek7b clean token 206 ms (4.85 tok/s); run median 1.37 tok/s; transient ms med 15998 (3215 to 19850); share of decode time med 0.71
+run2 yi15-6b clean token 185 ms (5.41 tok/s); run median 5.09 tok/s; transient ms med 123 (-568 to 4329); share of decode time med 0.02
+run2 llama2-7b clean token 212 ms (4.71 tok/s); run median 2.94 tok/s; transient ms med 3657 (1345 to 8156); share of decode time med 0.35
+run2 deepseek7b clean token 211 ms (4.74 tok/s); run median 1.44 tok/s; transient ms med 14774 (2640 to 21639); share of decode time med 0.69
+
+## 13. decode read against the shortfall at run start (want - res_b), gated runs, both sessions pooled per subject
+yi15-6b n=22 dec_read = -515 + 0.80 x start_short, r=0.51 | start_short<=1300 MB: n=15 tps med 5.0 dec_read med 32 | >1300: n=7 tps med 4.0 dec_read med 974
+llama2-7b n=21 dec_read = -1891 + 2.94 x start_short, r=0.81 | start_short<=1300 MB: n=9 tps med 2.8 dec_read med 666 | >1300: n=12 tps med 1.4 dec_read med 5742.5
+deepseek7b n=22 dec_read = 851 + 1.85 x start_short, r=0.45 | start_short<=1300 MB: n=3 tps med 1.6 dec_read med 3607 | >1300: n=19 tps med 1.4 dec_read med 5225
+
+## 14. lever prices (*estimated*): tok/s = 32000 / (32 x clean + (1 - f) x transient); f = share of the transient removed (judgement bands, memo section 3)
+run1 now: 4.06 / 1.28 / 1.42 | clean: 6.30 / 4.79 / 4.85 | transient ms per token: 88 / 575 / 500
+  L1 touch in the wait               5.4-6.3 (-61..-88 ms) / 1.6-3.8 (-172..-517 ms) / 1.4-2.2 (-0..-250 ms)
+  L2 settle passes before token 1    5.2-6.1 (-53..-83 ms) / 2.3-4.2 (-345..-546 ms) / 2.5-4.3 (-300..-475 ms)
+  L3 hold with chunked advice        4.4-5.2 (-18..-53 ms) / 1.4-2.0 (-57..-287 ms) / 1.4-1.7 (-0..-100 ms)
+  L4 mlock 64 MiB                    4.1-4.1 (-0..-2 ms) / 1.3-1.3 (-0..-11 ms) / 1.4-1.4 (-0..-10 ms)
+  L5 KV kept, no per-run refault     4.1-4.1 (-0..-0 ms) / 1.3-2.0 (-0..-287 ms) / 1.4-2.2 (-0..-250 ms)
+  L6 rest 45 s instead of 90 s       4.4-4.9 (-18..-44 ms) / 1.3-1.6 (-29..-144 ms) / 1.4-1.7 (-0..-100 ms)
+  L7 layer-ahead read in decode      4.1-4.5 (-0..-26 ms) / 1.3-1.6 (-0..-172 ms) / 1.4-1.8 (-0..-150 ms)
+  L8 ring-aware eviction             4.1-4.9 (-0..-44 ms) / 1.6-3.4 (-172..-488 ms) / 1.8-3.6 (-150..-425 ms)
+  L10 whole-model anon copy (owner)  6.0-6.3 (-79..-88 ms) / 3.8-4.8 (-517..-575 ms) / 3.9-4.9 (-450..-500 ms)
+run2 now: 5.30 / 3.06 / 1.49 | clean: 5.41 / 4.71 / 4.74 | transient ms per token: 4 / 114 / 462
+  L1 touch in the wait               5.4-5.4 (-3..-4 ms) / 3.4-4.5 (-34..-103 ms) / 1.5-2.3 (-0..-231 ms)
+  L2 settle passes before token 1    5.4-5.4 (-2..-4 ms) / 3.9-4.6 (-69..-109 ms) / 2.5-4.3 (-277..-439 ms)
+  L3 hold with chunked advice        5.3-5.4 (-1..-2 ms) / 3.2-3.7 (-11..-57 ms) / 1.5-1.7 (-0..-92 ms)
+  L4 mlock 64 MiB                    5.3-5.3 (-0..-0 ms) / 3.1-3.1 (-0..-2 ms) / 1.5-1.5 (-0..-9 ms)
+  L5 KV kept, no per-run refault     5.3-5.3 (-0..-0 ms) / 3.1-3.7 (-0..-57 ms) / 1.5-2.3 (-0..-231 ms)
+  L6 rest 45 s instead of 90 s       5.3-5.4 (-1..-2 ms) / 3.1-3.4 (-6..-29 ms) / 1.5-1.7 (-0..-92 ms)
+  L7 layer-ahead read in decode      5.3-5.3 (-0..-1 ms) / 3.1-3.4 (-0..-34 ms) / 1.5-1.9 (-0..-139 ms)
+  L8 ring-aware eviction             5.3-5.4 (-0..-2 ms) / 3.4-4.4 (-34..-97 ms) / 1.9-3.6 (-139..-392 ms)
+  L10 whole-model anon copy (owner)  5.4-5.4 (-3..-4 ms) / 4.5-4.7 (-103..-114 ms) / 3.9-4.7 (-416..-462 ms)
