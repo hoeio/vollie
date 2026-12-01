@@ -484,3 +484,13 @@ all native libraries byte-identical to r39. `prereg/R73-amendment-1.md` (`10bc71
 | 2026-11-29 | 28 (lead) | R73 amendment 1: kit r40 (mobile-data download), HF `91d73a87`, sha checked; waiting for the run. |
 
 | 2026-11-30 | 29 (annie) | README refresh (`7483db6` and this commit): rows for c3 patches 0011 to 0013 and app 0008 to 0010; README and campaigns/README name R77 as latest scored and R73 on kit r40 as next. Closes the README open item of 2026-11-28/29. The results.csv E-T25 rows for Llama-2 and DeepSeek stay open. |
+
+## Update 2026-12-01 (lead): R73 ran and is scored
+
+Kit r40, JSON `reports/device/vollie-research-r40-2026-12-01T1426.json` (`23695ced…bd58`). Result `reports/R73-result.md`. All 30
+claim runs void (gate timeout: heat 0.68 to 0.86 against 0.65; warm start, battery 30.8 °C), so all three subjects "not measured"; S7
+miss. Descriptive: profiled median token 6.30 / 4.79 / 4.85 tok/s, but void-run medians 3.90 / 1.24 / 1.37, because 1.3 to 3.5 GB of
+the mapped model was lost in each gate wait and paged back in (major faults); `avail` 2.0 GB at start. Owner asked: (1) re-run under
+amendment 2 (restart, 60 min rest), (2) research round on residency, (3) stop. Lead recommends (1).
+
+| 2026-12-01 | 30 (lead) | R73 scored: all claim runs void (gate timeout), not measured; residency loss is the descriptive finding; question to the owner. |
