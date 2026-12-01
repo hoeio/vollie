@@ -504,3 +504,9 @@ r16 gate cannot pass in this design (lead's prereg fault). Owner asked (R73-resu
 amendment 2; (2) amendment 2 for the gate only, third run on r40; (3) stop. Lead recommends (1).
 
 | 2026-12-01 | 31 (lead) | R73 run 2 scored: void again (gate), residency loss reproduces; question to the owner. |
+
+## Update 2026-12-01 (lead): owner chose R73 §6.1 option (1), joint round 14 on residency
+
+Owner (2026-12-01, "1번으로 가죠"): residency first. Joint round 14 (Bonnie + Ebony, `reports/memo-14-work/`), one question: keep the
+plain-mapped served file resident on the phone between replies under choice A, and a gate (or declared rest) that can pass. Ends in one
+memo (memo-14) with a test list and a try list for Tom; then a new kit and R73 amendment 2 before the next run.
