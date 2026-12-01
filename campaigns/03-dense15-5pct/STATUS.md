@@ -494,3 +494,13 @@ the mapped model was lost in each gate wait and paged back in (major faults); `a
 amendment 2 (restart, 60 min rest), (2) research round on residency, (3) stop. Lead recommends (1).
 
 | 2026-12-01 | 30 (lead) | R73 scored: all claim runs void (gate timeout), not measured; residency loss is the descriptive finding; question to the owner. |
+
+## Update 2026-12-01 (lead): R73 run 2 scored
+
+JSON `vollie-research-r40-2026-12-01T1759.json` (`c5bf7b05…292c`), scored as a second attempt under the same prereg (no amendment 2
+existed). Again all 30 claim runs void by gate timeout (idle headroom 0.75 to 0.91 before any load); not measured; S7 miss. Descriptive:
+void-run medians 5.09 / 2.94 / 1.44 tok/s, median token 5.41 / 4.71 / 4.74; residency loss reproduces (0.7 to 3.2 GB per wait). The
+r16 gate cannot pass in this design (lead's prereg fault). Owner asked (R73-result §6.1): (1) residency joint round, then a new kit and
+amendment 2; (2) amendment 2 for the gate only, third run on r40; (3) stop. Lead recommends (1).
+
+| 2026-12-01 | 31 (lead) | R73 run 2 scored: void again (gate), residency loss reproduces; question to the owner. |

@@ -65,3 +65,38 @@ The round does not give the number it was built for. Choose:
 
 The lead recommends **1** first (one more run, about 1.5 h), because this run cannot tell whether the faults come from the phone's
 state today or from choice A itself; option 2 follows if residency fails again in a cool, freshly-started phone.
+
+## 6. Run 2 (appended 2026-12-01, scored against the same prereg and amendment 1)
+
+No amendment 2 was written before this run, so it is scored as a second attempt under the same files and rules.
+
+- **JSON:** `reports/device/vollie-research-r40-2026-12-01T1759.json`, sha256
+  `c5bf7b055c5f8673f35a8fdf341e65db66d601b57ca4d802c8496bbe43ea292c`; kit r40, 17:59:44 to 19:24:21, not stopped early.
+- Conditions: power saving off, charger out, files' sha equal §0, load path choice A. Battery 28.9 to 28.0 °C at idle baseline, but
+  idle headroom 0.91 to 0.75 (never below the 0.65 gate line, even before the first load). `avail` 1,900 MB at start.
+- **Voids: again all 30 claim runs have `gate_timeout` true** (heat at the gate 0.75 to 0.89) → all three "not measured"; S7 miss
+  again; S1 to S6 not measured. Brier for run 2: 0.64.
+
+| descriptive (void runs) | Yi | Llama-2 | DeepSeek |
+|---|---|---|---|
+| median of 10 runs (run 1) | **5.09** (3.02 to 5.78) (3.90) | **2.94** (2.04 to 3.81) (1.24) | **1.44** (1.09 to 3.29) (1.37) |
+| profiled median token → tok/s (run 1) | 184,962 us → 5.41 (6.30) | 212,248 → 4.71 (4.79) | 210,810 → 4.74 (4.85) |
+| major faults per claim run | 8.3 k to 25.6 k | 36 k to 71 k | 28 k to 98 k |
+| `wait_lost_mb` | 720 to 3,181 | 713 to 2,171 | 879 to 2,883 |
+
+Readings:
+- **The residency loss reproduces** in a second session: 0.7 to 3.2 GB of the mapped model lost in each 90 s wait, paged back in during
+  the decode; the rate again follows the faults (DeepSeek 28 k faults → 3.29 tok/s, 98 k → 1.34). Choice A's whole-reply rate on this
+  phone is set by residency, not by the per-token compute (median token 4.7 to 5.4 tok/s, near Bonnie's path-A 5.07 / 4.59 / 4.52).
+- **The gate cannot pass in this design.** 60 of 60 claim runs timed out, and the idle headroom before any load was already above 0.65
+  in run 2. The r16 gate (0.65, 90 s) was carried over from campaigns 1 and 2; the lead did not check that it can pass with a dense
+  3.3 to 3.8 GiB model on this phone. That is the prereg's fault, scored as written; it is not fixed by rescoring these data.
+
+### 6.1 For the owner (replaces §5's choices)
+
+1. **Residency first (recommended):** one joint round (Bonnie + Ebony) on keeping a plain-mapped 3.3 to 3.8 GiB file resident on this
+   phone between replies, and on a gate that can pass (or a declared fixed rest instead of a gate). Tom then builds the next kit, and
+   R73 runs again under amendment 2, written before that run.
+2. **Amendment 2 only:** change only the gate (for example, gate timeout reported, not void; a fixed rest per run), same kit r40, and
+   run R73 a third time. It would give a valid number for choice A as it behaves today, residency loss included.
+3. Stop and record: choice A's stock decode on this phone is residency-bound at about 1.4 to 5.1 tok/s (void runs, two sessions).
