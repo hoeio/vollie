@@ -552,3 +552,12 @@ Owner (2026-12-03): "연구를 계속 시키세요". One joint round (pre-2026-1
 lever toward 12 tok/s under the frozen files? Bonnie re-bases the CPU ladder and A′ UD prices on R78's *device* readings; Ebony scouts
 new byte-per-token routes and reviews. Work in `reports/memo-15-work/`; ends in memo-15 with test and try lists. R73b results re-base
 it again when they arrive.
+
+## Update 2026-12-03 (lead): R73b scored, the first valid choice-A decode
+
+JSON `vollie-research-r42-2026-12-03T0023.json` (`7846b089…29e0`); `R73-result.md` §7. No void; residency held. **Choice A stock decode
+6.24 / 4.67 / 4.75 tok/s (*device*, medians of 10)**; S1 to S3, S6, S7 hit, S4 and S5 miss (Brier 0.11). Re-based. Path-A check: Yi
++23 %, Llama-2 +2 %, DeepSeek +5 % (model holds by rule). The second JSON the owner sent is R78's report re-saved (identical sha).
+Round 15: Bonnie done (`memo-15-work/bonnie-rebase.md`), Ebony running; memo-15 to be merged on the R73b base.
+
+| 2026-12-03 | 36 (lead) | R73b scored: choice A 6.24 / 4.67 / 4.75 tok/s (*device*); re-base done. |

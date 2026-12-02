@@ -100,3 +100,37 @@ Readings:
 2. **Amendment 2 only:** change only the gate (for example, gate timeout reported, not void; a fixed rest per run), same kit r40, and
    run R73 a third time. It would give a valid number for choice A as it behaves today, residency loss included.
 3. Stop and record: choice A's stock decode on this phone is residency-bound at about 1.4 to 5.1 tok/s (void runs, two sessions).
+
+## 7. R73b (amendment 2, kit r42), appended 2026-12-03: scored
+
+- **JSON:** `reports/device/vollie-research-r42-2026-12-03T0023.json`, sha256
+  `7846b089d149c1a14198a422db5bad562fe4e19faf20fd77c70c0626261029e0`; kit r42, app 1.42.0+42, 00:23:39 to 01:20:35, not stopped early.
+  (A second file the owner sent, `vollie-residency-r42-2026-12-02T2124.json`, is byte-identical to R78's JSON, sha `3b71bd84…6d08`;
+  it is R78's report saved again, not a new run.)
+- **Parser:** `tools/c3_decode_parse.py` (`17c1439c…356a`, amendment 2), unchanged.
+- **Conditions:** power saving off, charger out in every run, file sha at end equal on all three, load path choice A (`CPU_Mapped`, no
+  copy). `avail` at start 2,395 MB. Residency held: `wait_lost_mb` 0 in 28 of 30 claim runs (1,546 and 24 MB in two DeepSeek runs),
+  MB missing at start 0 in all, start share 1.000. Bonnie's rest flag true in all (recorded, not applied). Min A78 cap in the runs mostly
+  1,555 MHz (Yi 1,555 to 1,785; DeepSeek two at 1,785). Placement: no C-only run (labels U/UP), reported, not voided.
+- **Voids:** none. 10 valid claim runs per model.
+
+| # | prediction (prereg 2026-11-28) | P | result | inside |
+|---|---|---|---|---|
+| S1 | Yi median 5.8 (4.6 to 7.0) | 0.75 | **6.239** | hit |
+| S2 | Llama-2 median 5.2 (4.1 to 6.3) | 0.75 | **4.666** | hit |
+| S3 | DeepSeek median 5.2 (4.1 to 6.3) | 0.75 | **4.748** | hit |
+| S4 | each ≥ 5.99 / 5.40 / 5.37 | 0.4 | yes / no / no | miss |
+| S5 | spread ≤ 10 % each | 0.6 | 22.9 / 17.1 / 20.8 % | miss |
+| S6 | Llama-2 and DeepSeek below Yi | 0.8 | yes | hit |
+| S7 | ≥ 6 valid on all three | 0.8 | 10 / 10 / 10 | hit |
+
+Five hits, two misses; Brier 0.11 (*estimated*, arithmetic).
+
+**Rules as written:**
+- **Re-base:** choice A's stock decode is now **6.24 / 4.67 / 4.75 tok/s (*device*, R73b medians)**; every choice-A stock estimate in
+  the ladders is re-based to these.
+- **Path-A model check:** Yi +23.1 % (outside ±12 %), Llama-2 +1.7 %, DeepSeek +5.0 % (inside). Only one subject above +12 %, so the
+  rule says Bonnie's one-thread-ratio model holds; Y1b and R1 are not re-priced by this rule.
+- **Placement:** fewer than 3 C-only runs on every model: no C-only median.
+
+**Meaning:** not a goal claim. Choice A on the phone, residency held, mostly at the 1,555 MHz cap: 6.24 / 4.67 / 4.75 tok/s against 12.
