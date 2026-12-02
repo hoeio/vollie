@@ -527,3 +527,12 @@ Owner approved memo-14's plan ("좋습니다"). Tom built kit r41 (`memo-14-work
 `vollie-kits` `r41/` (`b2266bc7`), APK sha checked `b71e58a3…fa5d`. Waiting for tag `prereg-R78` and the run (restart, 60 min rest, ~68 min).
 
 | 2026-12-02 | 33 (lead) | Kit r41 built, R78 pre-registered and uploaded (HF `b2266bc7`); waiting for the run. |
+
+## Update 2026-12-02 (lead): R78 ran and is scored
+
+JSON `vollie-residency-r41-2026-12-02T2124.json` (`3b71bd84…6d08`); result `reports/R78-result.md`. No void. 5 hits, 4 misses. Touch
+on: 0 MB lost per wait on all three; chunking replaces the hold by rule (caveat: the touch pass recovers fastest); mlock 64 MiB works;
+neither gate passes the rule → fixed 60 s rest. Descriptive: decode 5.38 / 4.63-4.70 / 4.35-4.61 tok/s with residency held (restarted
+phone, 2.9 GB avail at start). Next: kit r42 (R73 action with touch, chunked hold, fixed rest) and R73 amendment 2; waiting for the owner.
+
+| 2026-12-02 | 34 (lead) | R78 scored: touch holds on all three; fixed rest chosen; R73 amendment 2 proposed. |
