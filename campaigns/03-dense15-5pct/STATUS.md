@@ -545,3 +545,10 @@ identical to r41): action "c3 decode R73b" = R73's 39 runs with touch, chunked h
 Waiting for the run (restart, 60 min rest, ~70 min).
 
 | 2026-12-02 | 35 (lead) | Kit r42 and R73 amendment 2 pushed and uploaded (HF `852a1cc2`); waiting for the R73b run. |
+
+## Update 2026-12-03 (lead): owner asked for more research while R73b runs; joint round 15 opened
+
+Owner (2026-12-03): "연구를 계속 시키세요". One joint round (pre-2026-11-23 method), question: with residency held (R78), what is the next
+lever toward 12 tok/s under the frozen files? Bonnie re-bases the CPU ladder and A′ UD prices on R78's *device* readings; Ebony scouts
+new byte-per-token routes and reviews. Work in `reports/memo-15-work/`; ends in memo-15 with test and try lists. R73b results re-base
+it again when they arrive.
