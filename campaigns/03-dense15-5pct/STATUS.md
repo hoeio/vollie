@@ -519,3 +519,11 @@ is below the idle floor. Ceiling of any residency lever: the clean token, 4.7 to
 chunked advice, mlock probe, gate rehearsal) for one kit r41 and an unscored probe round R78; then R73 amendment 2. Waiting for the owner.
 
 | 2026-12-01 | 32 (lead) | Joint round 14 merged into memo-14 (residency); test list B1-B5 for r41; question to the owner. |
+
+## Update 2026-12-02 (lead): kit r41 and R78 prereg; uploaded
+
+Owner approved memo-14's plan ("좋습니다"). Tom built kit r41 (`memo-14-work/tom-r41-build.md`; app patch 0011; parser
+`tools/c3_residency_parse.py`; native libs identical to r40). Prereg `prereg/R78-residency-probe-device.md` (`1c79524`). Kit on HF
+`vollie-kits` `r41/` (`b2266bc7`), APK sha checked `b71e58a3…fa5d`. Waiting for tag `prereg-R78` and the run (restart, 60 min rest, ~68 min).
+
+| 2026-12-02 | 33 (lead) | Kit r41 built, R78 pre-registered and uploaded (HF `b2266bc7`); waiting for the run. |
