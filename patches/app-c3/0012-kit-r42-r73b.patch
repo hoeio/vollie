@@ -1,0 +1,221 @@
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,8 +46,8 @@
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r41';
+-  static const app = '1.41.0+41';
++  static const kit = 'r42';
++  static const app = '1.42.0+42';
+ 
+   /// r28: the owner's label for the session, chosen on the start screen before the kit can start (memo-31 §7: session A
+   /// with Samsung's deep-sleeping list, session B without). Recorded in the report and in every cap probe.
+@@ -346,6 +346,21 @@
+       ],
+     ];
+   }
++
++  /// Kit r42 (R73 amendment 2; R78-result.md §3, §5; memo-14-work/tom-r42-build.md): R73's run list ([runs]: ids, order,
++  /// env, warm-ups, profiled run) with R78's decisions in every gated run: a fixed [r78Rest] s rest instead of r16's gate
++  /// (no early exit, no timeout, no charger pause), touch two-speed in the rest (R78's B2 on arm, wanted set without
++  /// token_embd), then the chunked hold (WILLNEED calls <= 128 KB) and touch_end's synchronous pass (R78's tpass) right
++  /// before the run. proto 'r73b' carries R78's instrument (rest polls, gates recorded, proc_count, tok_io when profiled).
++  static List<RunSpec> get runsR73b => [
++        for (final s in runs)
++          (
++            id: s.id, model: s.model, proto: 'r73b', group: s.group, phase: s.phase, arm: s.arm, kind: s.kind,
++            env: s.gate ? {...s.env, ..._noEmbd, ..._touch2, ..._chunk} : s.env,
++            repack: s.repack, threads: s.threads, reps: s.reps, pause: s.pause, gate: s.gate,
++            gateRule: s.gate ? 'rest$r78Rest' : s.gateRule, hold: s.hold, block: s.block,
++          ),
++      ];
+ 
+   /// The routed-expert tensors (*_exps) of each file as [start, end) byte ranges, from the frozen files' tensor tables
+   /// (gguf-py: data offset, data offset + bytes, adjacent tensors merged); the residency counter splits the page cache
+@@ -1216,7 +1231,8 @@
+   String? get residencyReport => _prefs.getString(Research.residencyKey);
+ 
+   /// [r78] false: R73's decode run (unchanged); true: kit r41's residency probe R78 ([Research.runsR78]).
+-  Future<void> researchRun({bool r78 = false}) async {
++  /// [r73b] true (kit r42): R73 under amendment 2 ([Research.runsR73b]); saved as R73's report (research key and file).
++  Future<void> researchRun({bool r78 = false, bool r73b = false}) async {
+     if (_loadedPath == null || isBusy || optimizing != null || researching) return;
+     final dir = _kitDir!;
+     final home = _loadedPath!;
+@@ -1246,6 +1262,7 @@
+     } catch (_) {
+       Research.runtime = 'c2';
+     }
++    final plan = r78 ? Research.runsR78 : r73b ? Research.runsR73b : Research.runs;
+     // r27: the storage step first (exec check, internal copies), before the idle baseline and every warm-up.
+     final ({Map<String, String>? paths, Map<String, Object?> rec}) storage;
+     try {
+@@ -1345,7 +1362,7 @@
+       'owner_note': Research.ownerNote,
+       'thp': DeviceProfile.sysRead('/sys/kernel/mm/transparent_hugepage/enabled'),
+       'mem_start': DeviceProfile.memInfo(),
+-      'specs': (r78 ? Research.runsR78 : Research.runs).map(Research._specJson).toList(),
++      'specs': plan.map(Research._specJson).toList(),
+       'block_order': Research.blockOrder.map((m) => m.id).toList(),
+       'baseline_note': 'arm off = r22 knob-off arm (campaign 1 shipping settings minus numerics, r39: repack by the app rule (choice A), GGML_C2_IO=1), '
+           'loaded with the model\'s load env (OLMoE VOLLIE_HEAD2_REPACK=1: head in CPU_REPACK, R61); '
+@@ -1450,6 +1467,26 @@
+         'skipped': 'prefix reuse (llamadart re-ingests an identical prompt), 3 threads (time)',
+       };
+     }
++    if (r73b) {
++      report['kind'] = 'c3_decode_r73b';
++      report['r73b'] = {
++        'plan': 'campaign 3 R73 under amendment 2 (kit r42; R78-result.md §3, §5): R73\'s run list, env, prompt, template and '
++            'kv clear unchanged; every gated run: fixed ${Research.r78Rest} s rest (no r16 gate, no gate_timeout, no charger '
++            'pause; charger recorded), touch two-speed in the rest, then the chunked hold, then touch_end\'s synchronous pass',
++        'rest': 'polls every ${Research.r78Poll} s from 0 to the rest\'s end inclusive (rest_samples, rest_meminfo, rest_zram)',
++        'rest_fields': ['ms', 'headroom', 'max4_mhz', 'max7_mhz', 'batt_c', 'plugged', 'model_rss_kb', 'file_res_mb',
++                        'want_res_mb', 'smaps_ms', 'mincore_ms'],
++        'touch': 'VOLLIE_TOUCH=1, period 3 s, 12 s from 30 s (row touch_switch); c2-touch line per pass',
++        'hold': 'r23 hold rule with WILLNEED calls <= VOLLIE_HOLD_CHUNK_KB=128 (hold_stats); then mincore (recover.after_chunk_mb, '
++            'chunk_ms); then llama_vollie_touch_end: one synchronous pass over the wanted set (touch_end, recover.tpass_ms); '
++            'then mincore (recover.after_mb)',
++        'want': 'pages resident at the previous run\'s end of this model, token_embd excluded (VOLLIE_WANT_NO_EMBD=1, want_embd_mb)',
++        'wait_lost_mb': 'wanted MB lost at the rest\'s end, before the hold',
++        'gate_bonnie': 'recorded, not applied: valid if any headroom poll <= 0.90 and no charger (polls, before, after)',
++        'tok_io': 'profiled run only: getrusage inblock and majflt per token, mincore at tokens 0, 8, 16, 24; claim runs none',
++        'embd_ranges': Research.embdRanges,
++      };
++    }
+     Future<void> save() => _prefs.setString(r78 ? Research.residencyKey : Assistant._researchKey, jsonEncode(report));
+     void show(String s) {
+       final t = DateTime.now().difference(started).inSeconds;
+@@ -1848,7 +1885,8 @@
+         await save();
+         return;
+       }
+-      final r78s = s.proto == 'r78';
++      final r73b = s.proto == 'r73b';
++      final r78s = s.proto == 'r78' || r73b; // r42: R73b runs carry R78's instrument
+       try {
+         final blockStart = s.group != group;
+         if (blockStart) {
+@@ -1985,6 +2023,9 @@
+             if (want == null) 'note': 'no previous run of this model: nothing to hold',
+           };
+         }
++        // r42 (R73b): the chunked hold's result, before touch_end's pass
++        ({int ms, int? mb})? chunkEnd;
++        if (r73b && r0 != null) chunkEnd = (ms: DateTime.now().difference(r0).inMilliseconds, mb: resNow(path, want).wantMb);
+         // r28: the touch helper's last pass, after the hold and before every pre-run read (blocks until the pass is done)
+         if (s.gate) row['touch_end'] = DeviceProfile.touchEnd();
+         if (r78s && r0 != null) {
+@@ -1998,7 +2039,9 @@
+           final after = resNow(path, want);
+           final ms = DateTime.now().difference(r0).inMilliseconds;
+           final wmb = want == null ? null : mb(want.fold<int>(0, (a, b) => a + b));
+-          final arm = s.hold
++          final arm = r73b
++              ? 'chunk+tpass'
++              : s.hold
+               ? (s.env.containsKey('VOLLIE_HOLD_CHUNK_KB') ? 'chunk' : 'hold')
+               : s.env.containsKey('VOLLIE_TOUCH') ? (s.env['VOLLIE_TOUCH_S'] == '0' ? 'tpass' : 'touch') : 'none';
+           row['recover'] = {
+@@ -2006,6 +2049,10 @@
+             'ms': ms, 'mincore_ms': after.ms,
+             'mb_per_s': after.wantMb == null || ms == 0 ? null : (after.wantMb! - mb(before)) * 1000 / ms,
+             'start_share': wmb == null || wmb == 0 || after.wantMb == null ? null : after.wantMb! / wmb,
++            if (chunkEnd != null) ...{
++              'chunk_ms': chunkEnd.ms, 'after_chunk_mb': chunkEnd.mb,
++              'tpass_ms': (row['touch_end'] as Map?)?['ms'], 'tpass_pages': (row['touch_end'] as Map?)?['pages'],
++            },
+           };
+           if (wmb != null) row['wait_lost_mb'] = wmb - mb(before); // at the rest's end, before any recovery
+         }
+@@ -2176,7 +2223,7 @@
+       report['idle_baseline'] = {'fields': ['ms', 'headroom', 'batt_c', 'plugged', 'status'], 'samples': base};
+       report['thermal_zones'] = zones.map((z) => {'zone': z.zone, 'type': z.type, 'temp': z.temp, 'error': z.error}).toList();
+       await save();
+-      for (final s in r78 ? Research.runsR78 : Research.runs) {
++      for (final s in plan) {
+         for (var i = 0; i < s.reps && !_stopTest; i++) {
+           await measure(s, i);
+         }
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -411,7 +411,7 @@
+           builder: (_, v, __) => OutlinedButton.icon(
+             onPressed: busy || optimizing || v == null ? null : assistant.capProbe,
+             icon: const Icon(Icons.speed_rounded),
+-            label: const Text('Run cap probe r41 (6 min, no model)'),
++            label: const Text('Run cap probe r42 (6 min, no model)'),
+           ),
+         ),
+       if (!assistant.researching && assistant.capProbeReport != null)
+@@ -453,7 +453,7 @@
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r41 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r42 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -469,14 +469,20 @@
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run research kit r41: choose the session label first' : 'Run research kit r41 (R73: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                    label: Text(v == null ? 'Run research kit r42: choose the session label first' : 'Run research kit r42 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+                   ),
+                   // r41 (R78): the residency probe, a separate action
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r78: true),
+                     icon: const Icon(Icons.memory_rounded),
+-                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r41: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r42: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
+                   ),
++                  // r42 (R73 amendment 2): R73's run list with 60 s rests, touch and the chunked hold + touch pass
++                  OutlinedButton.icon(
++                    onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r73b: true),
++                    icon: const Icon(Icons.timer_rounded),
++                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r42: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
++                  ),
+                 ]),
+               ),
+       if (assistant.kitModelReady && !assistant.researching)
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.41.0+41
++version: 1.42.0+42
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -175,4 +175,20 @@
+     expect([for (final a in ['hold', 'chunk', 'tpass']) arms.where((x) => x == a).length], [4, 4, 4]);
+     expect(Research.embdRanges.keys.toSet(), {for (final m in Research.kitModels) m.file});
+   });
++  test('kit r42: R73b run list (R73 ids and order, 60 s rests, touch two-speed + chunked hold in gated runs)', () {
++    final a = Research.runs, b = Research.runsR73b;
++    expect(b.length, 39);
++    for (var i = 0; i < a.length; i++) {
++      expect([b[i].id, b[i].model, b[i].group, b[i].phase, b[i].kind, b[i].gate, b[i].hold, b[i].threads],
++          [a[i].id, a[i].model, a[i].group, a[i].phase, a[i].kind, a[i].gate, a[i].hold, a[i].threads]);
++      expect(b[i].proto, 'r73b');
++      expect(b[i].gateRule, a[i].gate ? 'rest60' : 'none');
++      final extra = {for (final e in b[i].env.entries) if (a[i].env[e.key] != e.value) e.key: e.value};
++      expect(a[i].env.keys.every(b[i].env.containsKey), true); // R73's env kept
++      expect(extra, a[i].gate
++          ? {'VOLLIE_WANT_NO_EMBD': '1', 'VOLLIE_TOUCH': '1', 'VOLLIE_TOUCH_S': '3', 'VOLLIE_TOUCH_S2': '12',
++             'VOLLIE_TOUCH_SWITCH_S': '30', 'VOLLIE_HOLD_CHUNK_KB': '128'}
++          : isEmpty);
++    }
++  });
+ }

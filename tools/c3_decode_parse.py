@@ -2,6 +2,9 @@
 # vollie-research-r39-<time>.json). Sections: conditions, files, load path per model (choice A: the app's rule and the
 # buffer types llama.cpp printed), runs (decode tok/s, prompt tokens, gate, residency, clocks, per-worker labels),
 # "R73 inputs" per model (median of the scored runs, identity, voids), and the profiled run's per-token split.
+# Kit r42 (R73 amendment 2, "c3 decode R73b" -> the same research file name): a fixed 60 s rest replaces r16's gate, touch
+# two-speed in the rest, then the chunked hold and touch_end's pass. Added: the valid-run line per model (no error, charger
+# out, power saving off, no gate timeout; Bonnie's rest flag is printed, never applied) and the "Rest, touch and hold" table.
 # usage: python3 -I tools/c3_decode_parse.py <report.json>      python3 -I tools/c3_decode_parse.py --selftest
 # Every number printed is *device* (from the phone's report); medians and ratios are arithmetic on them.
 import json, re, statistics, sys
@@ -85,6 +88,24 @@ def hwmax(rep):
     return hw
 
 
+def dec_read_mb(row):
+    """MB read from storage in the decode: c2-io-blk inblock end - first token, else getrusage first -> end"""
+    for l in row.get('c2', []):
+        m = re.match(r'c2-io-blk .*inblock=(\d+)/(\d+)/(\d+)', l)
+        if m:
+            return (int(m.group(3)) - int(m.group(2))) * 512 / 1e6
+    ru = row.get('ru') or {}
+    if ru.get('first') and ru.get('end'):
+        return (ru['end'][5] - ru['first'][5]) * 512 / 1e6
+    return None
+
+
+def valid(r):
+    """a claim run the prereg's voids leave: phase on, no error, charger out, power saving not on, no gate timeout"""
+    return (r.get('phase') == 'on' and not r.get('error') and not r.get('plugged_run')
+            and (r.get('power') or {}).get('powerSave') is not True and not r.get('gate_timeout'))
+
+
 def buffers(lines):
     """the buffer types named in the load's 'model buffer size' lines, e.g. 'CPU_Mapped' (choice A) or 'CPU_REPACK'"""
     t = set()
@@ -115,6 +136,9 @@ def report(rep):
     plugged = [r['pos'] for r in runs if r.get('plugged_run')]
     psave = [r['pos'] for r in runs if (r.get('power') or {}).get('powerSave') is True]
     L.append('void echoes: charger in runs %s; power saving on in runs %s' % (plugged or 'none', psave or 'none'))
+    if rep.get('kind') == 'c3_decode_r73b':
+        L.append('r73b (amendment 2): mem at start %s; process count at run start (pids visible) %s' % (
+            rep.get('mem_start'), sorted({(r.get('proc_count') or {}).get('pids') for r in runs if 'proc_count' in r}, key=str)))
     L.append('')
     L.append('## Files and load path (choice A)')
     rows, bad = [], []
@@ -156,6 +180,15 @@ def report(rep):
                      m, len(sc), f3(med(tps)), f3(min(tps) if tps else None), f3(max(tps) if tps else None), len(clean),
                      f3(med(clean)), offc, len(texts), sorted({r.get('prompt_tokens') for r in sc}, key=str),
                      sum(1 for r in sc if r.get('gate_timeout'))))
+        va = [r for r in runs if r.get('model') == m and valid(r)]
+        vt = [r.get('decode_tps') for r in va if r.get('decode_tps') is not None]
+        vc = [r.get('decode_tps') for r in va if r.get('decode_tps') is not None and workers(r, hw)
+              and all(x[6] == 'C' for x in workers(r, hw))]
+        L.append('%s valid: %d runs, median %s tok/s, spread (max / min - 1) %s; C-only %d runs, median %s%s; Bonnie rest flag '
+                 'false in %d (recorded, not applied)' % (
+                     m, len(vt), f3(med(vt)), f3(max(vt) / min(vt) - 1 if vt and min(vt) > 0 else None), len(vc), f3(med(vc)),
+                     '' if len(vc) >= 3 else ' (fewer than 3: not reported)',
+                     sum(1 for r in va if (r.get('gate_bonnie') or {}).get('valid') is False)))
         pr = [r for r in runs if r.get('model') == m and r.get('phase') == 'prof']
         for r in pr:
             t = [x for x in r.get('tok', []) if len(x) > 4]
@@ -165,6 +198,28 @@ def report(rep):
                     f3(med([x[2] - x[3] for x in t]), 0), min(x[7] for x in t), min(x[8] for x in t)))
             else:
                 L.append('  profiled %s: no per-token lines' % r.get('id'))
+    rest = [r for r in runs if r.get('rest_samples')]
+    if rest:
+        L.append('')
+        L.append('## Rest, touch and hold (r42; MB, ms; rest = %s s polls)' % sorted({r.get('rest_s') for r in rest}))
+        rows = []
+        for r in rest:
+            rc, gb = r.get('recover') or {}, r.get('gate_bonnie') or {}
+            sm = r['rest_samples']
+            miss = rc['want_mb'] - rc['after_mb'] if rc.get('want_mb') is not None and rc.get('after_mb') is not None else None
+            ch = rc['after_chunk_mb'] - rc['before_mb'] if rc.get('after_chunk_mb') is not None and rc.get('before_mb') is not None else None
+            tp = rc['after_mb'] - rc['after_chunk_mb'] if rc.get('after_mb') is not None and rc.get('after_chunk_mb') is not None else None
+            caps = [x[3] for x in sm if isinstance(x[3], int) and x[3] > 0]
+            bt = [x[4] for x in sm if isinstance(x[4], (int, float))]
+            npass = sum(1 for l in r.get('c2', []) if l.startswith('c2-touch '))
+            rows.append((r.get('pos'), r.get('id'), gb.get('valid', '-'), gb.get('min_headroom', '-'), gb.get('charger_out', '-'),
+                         r.get('wait_lost_mb', '-'), '-' if miss is None else miss, f3(dec_read_mb(r), 0),
+                         '%s/%s' % ('-' if ch is None else ch, rc.get('chunk_ms', '-')),
+                         '%s/%s' % ('-' if tp is None else tp, rc.get('tpass_ms', '-')), f3(rc.get('start_share')), npass,
+                         min(caps) if caps else '-', max(bt) if bt else '-', f3(r.get('decode_tps'))))
+        table(L, ['pos', 'id', 'rest valid (Bonnie)', 'min headroom', 'charger out', 'wait_lost_mb', 'MB missing at start',
+                  'decode read MB', 'chunk MB/ms', 'tpass MB/ms', 'start share', 'touch passes', 'min cap7 MHz', 'max batt C',
+                  'decode tok/s'], rows)
     return '\n'.join(L)
 
 
@@ -198,6 +253,23 @@ def selftest():
     assert 'profiled yi15-6b_off_prof: 1 tokens, median us/token 150000, head 9000, rest 141000, min mhz4/mhz7 2419/2841' in r, r
     assert 'void echoes: charger in runs none; power saving on in runs none' in r, r
     print('selftest r73 ok')
+    # r42 (R73b): rest rows, a charger void, Bonnie's flag recorded only
+    rep['kind'], rep['kit'], rep['mem_start'] = 'c3_decode_r73b', 'r42', 'avail=2874MB'
+    rs = rep['runs']
+    for r in rs[1:]:
+        r.update({'wait_end': 'rest', 'rest_s': 60, 'proc_count': {'pids': 1},
+                  'rest_samples': [[0, 0.95, 2419, 2841, 30.0, False], [60000, 0.88, 2419, 1555, 31.5, False]],
+                  'gate_bonnie': {'valid': r['pos'] != 3, 'min_headroom': 0.88, 'charger_out': True},
+                  'recover': {'arm': 'chunk+tpass', 'want_mb': 3330, 'before_mb': 3000, 'after_chunk_mb': 3100, 'chunk_ms': 900,
+                              'tpass_ms': 2500, 'after_mb': 3320, 'start_share': 0.997},
+                  'wait_lost_mb': 330})
+        r['c2'] = r['c2'] + ['c2-io-blk run=x inblock=0/1000/3000', 'c2-touch run=x pass=1', 'c2-touch run=x pass=2']
+    rs[4]['plugged_run'] = True
+    r = report(rep)
+    assert 'yi15-6b valid: 3 runs, median 6.000 tok/s, spread (max / min - 1) 0.400; C-only 1 runs, median 6.000 (fewer than 3: not reported); Bonnie rest flag false in 1' in r, r
+    assert '| 2 | yi15-6b_off_on | True | 0.88 | True | 330 | 10 | 1 | 100/900 | 220/2500 | 0.997 | 2 | 1555 | 31.5 | 6.000 |' in r, r
+    assert 'r73b (amendment 2): mem at start avail=2874MB; process count at run start (pids visible) [1]' in r, r
+    print('selftest r42 ok')
 
 
 if __name__ == '__main__':
