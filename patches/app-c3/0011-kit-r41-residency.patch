@@ -1,0 +1,716 @@
+diff --git a/lib/device.dart b/lib/device.dart
+--- a/lib/device.dart
++++ b/lib/device.dart
+@@ -198,7 +198,10 @@
+   /// ([now]), as posix_fadvise(POSIX_FADV_WILLNEED) on each run of such pages (asynchronous readahead into the page
+   /// cache the model's own mapping shares; nothing is copied into the app). Returns the pages asked for and the calls
+   /// that failed; null off Android.
+-  static ({int pages, int calls, int fails})? willNeedLost(String path, Uint8List want, Uint8List now, int pageSize) {
++  /// Kit r41 (memo-14 B3): [chunkPages] > 0 splits each run into calls of at most that many pages (Linux 5.4 reads at most
++  /// about max_sectors_kb per WILLNEED call and drops the rest silently); 0 = one call per run, as before.
++  static ({int pages, int calls, int fails})? willNeedLost(String path, Uint8List want, Uint8List now, int pageSize,
++      [int chunkPages = 0]) {
+     final libc = _libc;
+     if (libc == null) return null;
+     final open = libc.lookupFunction<Int32 Function(Pointer<Uint8>, Int32), int Function(Pointer<Uint8>, int)>('open');
+@@ -221,8 +224,12 @@
+         while (j < n && want[j] != 0 && now[j] == 0) {
+           j++;
+         }
+-        calls++;
+-        if (fadvise(fd, i * pageSize, (j - i) * pageSize, 3 /* POSIX_FADV_WILLNEED */) != 0) fails++;
++        for (var k = i; k < j;) {
++          final e = chunkPages > 0 ? math.min(j, k + chunkPages) : j;
++          calls++;
++          if (fadvise(fd, k * pageSize, (e - k) * pageSize, 3 /* POSIX_FADV_WILLNEED */) != 0) fails++;
++          k = e;
++        }
+         pages += j - i;
+         i = j;
+       }
+@@ -248,9 +255,60 @@
+           sysUs: q[2] * 1000000 + q[3], nvcsw: q[16], nivcsw: q[17]);
+     } finally {
+       free(b);
++    }
++  }
++
++  /// Kit r41 (memo-14 B1): this process's blocks read from storage (ru_inblock, 512 B units) and major faults, one
++  /// getrusage(RUSAGE_SELF). Null off Android.
++  static ({int inblock, int majflt})? ruIo() {
++    final libc = _libc;
++    if (libc == null) return null;
++    final getrusage = libc.lookupFunction<Int32 Function(Int32, Pointer<Uint8>), int Function(int, Pointer<Uint8>)>('getrusage');
++    final b = _malloc!(144);
++    try {
++      if (getrusage(0, b) != 0) return null;
++      final q = b.cast<Int64>().asTypedList(18);
++      return (inblock: q[11], majflt: q[9]);
++    } finally {
++      _free!(b);
+     }
++  }
++
++  /// Kit r41 (memo-14 B4, L6 probe): maps [len] bytes of [path] at [off] (page aligned) MAP_SHARED read-only and mlocks
++  /// them: locked page-cache pages are unevictable for every mapper of the file, the model's mapping included. Returns
++  /// the address (0 = no mapping), mlock's rc and errno, and ms. Bit-identical: nothing the model computes with changes.
++  static Map<String, Object?> mlockSlice(String path, int off, int len) {
++    final libc = _libc;
++    if (libc == null) return {'error': 'not Android'};
++    final open = libc.lookupFunction<Int32 Function(Pointer<Uint8>, Int32), int Function(Pointer<Uint8>, int)>('open');
++    final close = libc.lookupFunction<Int32 Function(Int32), int Function(int)>('close');
++    final mmap = libc.lookupFunction<Pointer<Void> Function(Pointer<Void>, IntPtr, Int32, Int32, Int32, IntPtr),
++        Pointer<Void> Function(Pointer<Void>, int, int, int, int, int)>('mmap');
++    final mlock = libc.lookupFunction<Int32 Function(Pointer<Void>, IntPtr), int Function(Pointer<Void>, int)>('mlock');
++    final errno = libc.lookupFunction<Pointer<Int32> Function(), Pointer<Int32> Function()>('__errno');
++    final t0 = DateTime.now();
++    final name = _cString(path);
++    final fd = open(name, 0 /* O_RDONLY */);
++    _free!(name);
++    if (fd < 0) return {'addr': 0, 'open_errno': errno().value};
++    final a = mmap(nullptr, len, 1 /* PROT_READ */, 1 /* MAP_SHARED */, fd, off);
++    final me = a.address == -1 ? errno().value : 0;
++    close(fd);
++    if (a.address == -1) return {'addr': 0, 'mmap_errno': me};
++    final rc = mlock(a, len);
++    return {'addr': a.address, 'rc': rc, 'errno': rc == 0 ? 0 : errno().value, 'ms': DateTime.now().difference(t0).inMilliseconds};
+   }
+ 
++  /// Kit r41: munlock + munmap of [mlockSlice]'s mapping; rc of each.
++  static Map<String, int> munlockSlice(int addr, int len) {
++    final libc = _libc;
++    if (libc == null || addr == 0) return const {};
++    final munlock = libc.lookupFunction<Int32 Function(Pointer<Void>, IntPtr), int Function(Pointer<Void>, int)>('munlock');
++    final munmap = libc.lookupFunction<Int32 Function(Pointer<Void>, IntPtr), int Function(Pointer<Void>, int)>('munmap');
++    final p = Pointer<Void>.fromAddress(addr);
++    return {'munlock': munlock(p, len), 'munmap': munmap(p, len)};
++  }
++
+   /// Kit r27 (T2, the owner's exec check): the /proc/self/mountinfo row of the mount holding [path] (the longest mount
+   /// point that prefixes its resolved path): mount point, mount options, fs type, super options, noexec. Error text
+   /// instead when unreadable.
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,8 +46,8 @@
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r40';
+-  static const app = '1.40.0+40';
++  static const kit = 'r41';
++  static const app = '1.41.0+41';
+ 
+   /// r28: the owner's label for the session, chosen on the start screen before the kit can start (memo-31 §7: session A
+   /// with Samsung's deep-sleeping list, session B without). Recorded in the report and in every cap probe.
+@@ -296,6 +296,57 @@
+       ? _r68
+       : [for (var b = 0; b < refPlan.length; b++) ..._refBlock(b + 1, models[refPlan[b]]!, runtime)];
+ 
++  /// Kit r41 (R78, campaign 3 memo-14 §4-§5; memo-14-work/tom-r41-build.md): the residency probe, a separate action
++  /// ([researchRun] with r78 true); R73's run list above is unchanged. Choice A, R73's env, 4 threads on cpus 4-7, greedy,
++  /// official32. Waits are fixed rests (gate rule 'rest<s>', [r78Rest]) sampled every 5 s (B1) with both gates computed and
++  /// never applied (B5). After the rest a recovery arm, then the run. App-side knobs (read by the app, unknown to the
++  /// runtime, off when unset): VOLLIE_TOUCH_S2 / VOLLIE_TOUCH_SWITCH_S (the touch period changes to S2 at SWITCH_S s into
++  /// the rest: the helper is restarted, its final pass logged), VOLLIE_HOLD_CHUNK_KB (B3: WILLNEED calls of at most this many
++  /// KB), VOLLIE_WANT_NO_EMBD=1 (try: token_embd's pages left out of the hold's and the touch's wanted set).
++  static const r78Rest = 60, r78Poll = 5;
++  static const _touch2 = {'VOLLIE_TOUCH': '1', 'VOLLIE_TOUCH_S': '3', 'VOLLIE_TOUCH_S2': '12', 'VOLLIE_TOUCH_SWITCH_S': '30'};
++  static const _tpass = {'VOLLIE_TOUCH': '1', 'VOLLIE_TOUCH_S': '0'}; // no periodic pass: touch_end's one synchronous pass
++  static const _chunk = {'VOLLIE_HOLD_CHUNK_KB': '128'};
++  static const _noEmbd = {'VOLLIE_WANT_NO_EMBD': '1'};
++  /// B3 arms of the B2 touch-off waits, in rotation over the session (4 each over 12 waits; every model gets all three).
++  static const r78Arms = ['hold', 'chunk', 'tpass'];
++  /// B2: two quads per model, ABBA then BAAB (true = touch on).
++  static const r78Quads = [true, false, false, true, false, true, true, false];
++  /// token_embd.weight [start, end) bytes per served file (gguf header, host, memo-14-work/tom-r41-build.md).
++  static const embdRanges = {
++    'yi15-6b-q4_0.gguf': [216551552, 364007552],
++    'llama2-7b-q4_0.gguf': [108278912, 182006912],
++    'deepseek7b-q4_0.gguf': [348067552, 583997152],
++  };
++  static List<RunSpec> get runsR78 {
++    var off = 0;
++    RunSpec r(KitModel m, String id, String phase, String kind, Map<String, String> extra, bool gate, String rule, bool hold) => (
++          id: '${m.id}_r78_$id', model: m.id, proto: 'r78', group: 'r78_${m.id}', phase: phase, arm: 'off', kind: kind,
++          env: {...m.settings, ..._io, ..._kv, ..._sched, ...pinOn, ...execOn, if (gate) ..._noEmbd, ...extra,
++                if (kind == 'profiled32') ..._profOn},
++          repack: m.repack, threads: threads, reps: 1, pause: 0, gate: gate, gateRule: rule, hold: hold, block: 'r78',
++        );
++    return [
++      for (final m in kitModels) ...[
++        r(m, 'wu', 'warmup', 'official32', const {}, false, 'none', false),
++        if (m.id == kitModels.first.id) r(m, 'mlock', 'probe', 'mlock90', const {}, false, 'none', false),
++        for (final on in r78Quads)
++          if (on)
++            r(m, 'b2on', 'on', 'official32', _touch2, true, 'rest$r78Rest', false)
++          else
++            switch (r78Arms[off++ % 3]) {
++              'chunk' => r(m, 'b2off_chunk', 'on', 'official32', _chunk, true, 'rest$r78Rest', true),
++              'tpass' => r(m, 'b2off_tpass', 'on', 'official32', _tpass, true, 'rest$r78Rest', false),
++              _ => r(m, 'b2off_hold', 'on', 'official32', const {}, true, 'rest$r78Rest', true),
++            },
++        r(m, 'prof', 'prof', 'profiled32', const {}, true, 'rest$r78Rest', true),
++        r(m, 'profnw', 'prof', 'profiled32', const {}, false, 'none', false),
++        r(m, 'r15', 'try', 'official32', const {}, true, 'rest15', false),
++        r(m, 'r30', 'try', 'official32', const {}, true, 'rest30', false),
++      ],
++    ];
++  }
++
+   /// The routed-expert tensors (*_exps) of each file as [start, end) byte ranges, from the frozen files' tensor tables
+   /// (gguf-py: data offset, data offset + bytes, adjacent tensors merged); the residency counter splits the page cache
+   /// into experts and the rest. olmoe-Mi: 48 tensors in 32 runs, 2,768,240,640 B.
+@@ -413,6 +464,36 @@
+         'psi_memory': DeviceProfile.sysRead('/proc/pressure/memory'), 'psi_cpu': DeviceProfile.sysRead('/proc/pressure/cpu'),
+       };
+ 
++  /// r41 (R78, B1): /proc/meminfo in full (kB per field), {} when unreadable.
++  static Map<String, int> _memAll() {
++    try {
++      return {
++        for (final l in File('/proc/meminfo').readAsLinesSync())
++          if (l.contains(':')) l.split(':').first: int.tryParse(l.split(':').last.trim().split(' ').first) ?? -1,
++      };
++    } catch (_) {
++      return const {};
++    }
++  }
++  /// r41 (R78, try): processes this app can see (numeric /proc entries; Android may hide other apps' ones) and the ms.
++  static Map<String, int> _procCount() {
++    final t0 = DateTime.now();
++    var n = -1;
++    try {
++      n = Directory('/proc').listSync().where((e) => int.tryParse(e.path.split('/').last) != null).length;
++    } catch (_) {}
++    return {'pids': n, 'ms': DateTime.now().difference(t0).inMilliseconds};
++  }
++  /// r41 (R78, B4): this process's VmLck line of /proc/self/status (kB), -1 when unreadable.
++  static int _vmLck() {
++    try {
++      final l = File('/proc/self/status').readAsLinesSync().firstWhere((l) => l.startsWith('VmLck:'));
++      return int.tryParse(l.split(':').last.trim().split(' ').first) ?? -1;
++    } catch (_) {
++      return -1;
++    }
++  }
++
+   /// Set for every run and every load: the runtime's lines go to stderr (the kit's log file), whatever the native logger.
+   static const _always = {'VOLLIE_LINES': 'stderr'};
+ 
+@@ -435,7 +516,10 @@
+     'VOLLIE_POOL', 'VOLLIE_CPUMASK', 'VOLLIE_SCHED', 'VOLLIE_EXEC_MAP', 'VOLLIE_NO_ATTACH',
+     'VOLLIE_TOUCH', 'VOLLIE_TOUCH_S', 'VOLLIE_TOUCH_HOST', 'VOLLIE_NICE',
+   ];
+-  static Set<String> get _knobs => {..._knownKnobs, for (final r in runs) ...r.env.keys, for (final m in kitModels) ...m.load.keys};
++  static Set<String> get _knobs => {
++        ..._knownKnobs, for (final r in runs) ...r.env.keys, for (final r in runsR78) ...r.env.keys,
++        for (final m in kitModels) ...m.load.keys,
++      };
+ 
+   /// Every knob unset (the stock runtime), then [_always]. Called at every load and before every kit run.
+   static void clearKnobs() {
+@@ -858,15 +942,15 @@
+ 
+   /// Copies the last kit report (plain JSON) into the phone's Downloads folder (MediaStore; Android 10+). Returns the
+   /// name it was saved under, or throws.
+-  Future<String> saveResearchToDownloads({bool probe = false, bool c3 = false}) async {
+-    final r = _prefs.getString(c3 ? Research.c3ProbeKey : probe ? Research.probeKey : Assistant._researchKey);
++  Future<String> saveResearchToDownloads({bool probe = false, bool c3 = false, bool residency = false}) async {
++    final r = _prefs.getString(residency ? Research.residencyKey : c3 ? Research.c3ProbeKey : probe ? Research.probeKey : Assistant._researchKey);
+     final dir = _kitDir ?? (c3 ? Directory.systemTemp.path : null);
+     if (r == null || dir == null) throw StateError('no report');
+     String started = 'report';
+     try {
+       started = ((jsonDecode(r) as Map)['started'] as String).replaceAll(':', '').substring(0, 15);
+     } catch (_) {}
+-    final name = '${c3 ? 'vollie-c3probe' : probe ? 'vollie-capprobe' : 'vollie-research'}-${Research.kit}-$started.json';
++    final name = '${residency ? 'vollie-residency' : c3 ? 'vollie-c3probe' : probe ? 'vollie-capprobe' : 'vollie-research'}-${Research.kit}-$started.json';
+     final tmp = File('$dir/$name');
+     tmp.writeAsStringSync(r);
+     try {
+@@ -1127,7 +1211,12 @@
+     }
+   }
+ 
+-  Future<void> researchRun() async {
++  /// r41: the R78 residency report's key ([researchRun] with r78 true); R73's report keeps [Assistant._researchKey].
++  static const residencyKey = 'residency_report';
++  String? get residencyReport => _prefs.getString(Research.residencyKey);
++
++  /// [r78] false: R73's decode run (unchanged); true: kit r41's residency probe R78 ([Research.runsR78]).
++  Future<void> researchRun({bool r78 = false}) async {
+     if (_loadedPath == null || isBusy || optimizing != null || researching) return;
+     final dir = _kitDir!;
+     final home = _loadedPath!;
+@@ -1256,7 +1345,7 @@
+       'owner_note': Research.ownerNote,
+       'thp': DeviceProfile.sysRead('/sys/kernel/mm/transparent_hugepage/enabled'),
+       'mem_start': DeviceProfile.memInfo(),
+-      'specs': Research.runs.map(Research._specJson).toList(),
++      'specs': (r78 ? Research.runsR78 : Research.runs).map(Research._specJson).toList(),
+       'block_order': Research.blockOrder.map((m) => m.id).toList(),
+       'baseline_note': 'arm off = r22 knob-off arm (campaign 1 shipping settings minus numerics, r39: repack by the app rule (choice A), GGML_C2_IO=1), '
+           'loaded with the model\'s load env (OLMoE VOLLIE_HEAD2_REPACK=1: head in CPU_REPACK, R61); '
+@@ -1331,7 +1420,37 @@
+       notes.add('build info missing: $e');
+     }
+     report['runtime'] = Research.runtime;
+-    Future<void> save() => _prefs.setString(Assistant._researchKey, jsonEncode(report));
++    if (r78) {
++      report['kind'] = 'c3_residency_r78';
++      report['r78'] = {
++        'plan': 'campaign 3 R78, residency probe under choice A (memo-14 §4 B1-B5, §5 try; memo-14-work/tom-r41-build.md). '
++            'Per model (Yi, Llama-2, DeepSeek): load, 1 warm-up (no wait); Yi only: B4 mlock probe; B2 touch on/off in two '
++            'quads ABBA BAAB with ${Research.r78Rest} s rests (on = VOLLIE_TOUCH, period 3 s then 12 s from 30 s; off waits carry '
++            'B3\'s recovery arms in rotation hold / chunk / tpass); a profiled run after a ${Research.r78Rest} s rest (hold); '
++            'a profiled run with no wait; one run after a 15 s and one after a 30 s rest (no touch, no recovery). Unscored',
++        'rest': 'fixed rest (gate rule rest<s>), no early exit, no charger pause (charger recorded); polls every '
++            '${Research.r78Poll} s from 0 to the rest\'s end inclusive (rest_samples, rest_meminfo, rest_zram)',
++        'rest_fields': ['ms', 'headroom', 'max4_mhz', 'max7_mhz', 'batt_c', 'plugged', 'model_rss_kb', 'file_res_mb',
++                        'want_res_mb', 'smaps_ms', 'mincore_ms'],
++        'recover': 'after the rest: hold (r23 rule, one WILLNEED per range) | chunk (the same, calls <= VOLLIE_HOLD_CHUNK_KB) | '
++            'tpass (VOLLIE_TOUCH_S=0: touch_end\'s one synchronous pass over the wanted set) | touch (B2 on: the helper\'s final '
++            'pass) | none; mincore at the rest\'s end and after the recovery (row recover)',
++        'b3_rotation': Research.r78Arms,
++        'b2_quads': Research.r78Quads,
++        'tok_io_fields': ['ms', 'inblock', 'majflt', 'file_res_mb', 'want_res_mb', 'mincore_ms'],
++        'tok_io_rule': 'profiled runs only, one stream chunk per token: getrusage(RUSAGE_SELF) inblock and majflt at each '
++            'chunk; mincore of the file at chunks 0, 8, 16, 24 (the last three fields)',
++        'gate_bonnie': 'fixed ${Research.r78Rest} s rest; valid if any headroom poll <= 0.90 and no charger (polls, before, after)',
++        'gate_ebony': 'first poll at >= 30 s with cap lifted (policy 4 and 7 scaling_max_freq = cpuinfo_max_freq), plateau '
++            '(Research.plateau) and model Rss >= 0.98 of the wanted set: class ok; else the class of the last poll '
++            '(capped / no_plateau / not_resident); short = rest < 30 s; window = the rest (60 s here, not 180 s)',
++        'mlock': 'B4, once (Yi, after its warm-up): one 64 MiB slice at the file\'s middle (64 MiB aligned) mapped and '
++            'mlocked in-process; 90 s; VmLck, mincore of the slice and of the 64 MiB before and after it every 5 s',
++        'embd_ranges': Research.embdRanges,
++        'skipped': 'prefix reuse (llamadart re-ingests an identical prompt), 3 threads (time)',
++      };
++    }
++    Future<void> save() => _prefs.setString(r78 ? Research.residencyKey : Assistant._researchKey, jsonEncode(report));
+     void show(String s) {
+       final t = DateTime.now().difference(started).inSeconds;
+       final warn = powerLabel == 'power-save on' ? 'POWER SAVING IS ON (recorded as power-save on) · ' : '';
+@@ -1526,8 +1645,9 @@
+     // [union]: 1 = advised by an earlier pass of this wait. Returns the wanted pages resident at this pass (before its own
+     // advice), or null. Each pass is also one entry of [per]: when, lost, resident, advised, and how many of the pages
+     // advised by earlier passes are resident now (so "how much of what was advised came back" can be read).
+-    int? holdPass(String path, Map<String, int> acc, List<Map<String, int>> per, Uint8List union, int tMs) {
+-      final want = lastVec[path];
++    int? holdPass(String path, Map<String, int> acc, List<Map<String, int>> per, Uint8List union, int tMs,
++        {Uint8List? want0, int chunk = 0}) {
++      final want = want0 ?? lastVec[path]; // r41: R78 passes its wanted set (token_embd knob) and B3's chunk
+       if (want == null) return null;
+       final u0 = DeviceProfile.rusage();
+       final t0 = DateTime.now();
+@@ -1549,7 +1669,7 @@
+           if (union[i] == 0) advNew++;
+         }
+       }
+-      final a = lost == 0 ? null : DeviceProfile.willNeedLost(path, want, now.v, now.pageSize);
++      final a = lost == 0 ? null : DeviceProfile.willNeedLost(path, want, now.v, now.pageSize, chunk);
+       for (var i = 0; i < n && a != null; i++) {
+         if (want[i] != 0 && now.v[i] == 0) union[i] = 1;
+       }
+@@ -1585,6 +1705,126 @@
+     Map<String, Object?>? lastRes;
+     String? group;
+ 
++    // r41 (R78): the wanted set with token_embd's pages cleared when VOLLIE_WANT_NO_EMBD=1 (MB cleared in want_embd_mb).
++    Uint8List? wantOf(String path, Uint8List? v, Map<String, Object?> row) {
++      final rg = Research.embdRanges[path.split('/').last];
++      if (v == null || rg == null || getNativeEnv('VOLLIE_WANT_NO_EMBD') != '1') return v;
++      final w = Uint8List.fromList(v);
++      var n = 0;
++      for (var i = rg[0] ~/ pageSize; i < (rg[1] + pageSize - 1) ~/ pageSize && i < w.length; i++) {
++        n += w[i];
++        w[i] = 0;
++      }
++      row['want_embd_mb'] = mb(n);
++      return w;
++    }
++    // r41 (R78): mincore of [path]: MB of the file and of [want] resident, and the ms; v = the vector.
++    ({int fileMb, int? wantMb, int ms, Uint8List? v}) resNow(String path, Uint8List? want) {
++      final t0 = DateTime.now();
++      final pv = DeviceProfile.pageVector(path);
++      if (pv == null) return (fileMb: -1, wantMb: null, ms: DateTime.now().difference(t0).inMilliseconds, v: null);
++      var tot = 0, inW = 0;
++      for (var i = 0; i < pv.v.length; i++) {
++        tot += pv.v[i];
++        if (want != null && i < want.length && want[i] != 0) inW += pv.v[i];
++      }
++      return (fileMb: mb(tot), wantMb: want == null ? null : mb(inW), ms: DateTime.now().difference(t0).inMilliseconds, v: pv.v);
++    }
++    final cpuMax = [for (final p in [4, 7]) (int.tryParse(DeviceProfile.sysRead('/sys/devices/system/cpu/cpufreq/policy$p/cpuinfo_max_freq')) ?? -1) ~/ 1000];
++    // r41 (R78, B1 B2 B5): a fixed rest of [restS] s, a poll every r78Poll s from 0 to restS inclusive: headroom, caps,
++    // battery, the model mapping's smaps Rss, mincore (file and wanted set), /proc/meminfo in full, zram mm_stat. The
++    // two-speed touch switches at VOLLIE_TOUCH_SWITCH_S. Ebony's state gate is evaluated at each poll (never applied).
++    // Returns the last poll's page vector (the state at the rest's end).
++    Future<Uint8List?> restWait(int restS, String path, Uint8List? want, Map<String, Object?> row) async {
++      final t0 = DateTime.now();
++      final samples = <List<Object?>>[], mem = <Map<String, int>>[], zram = <String>[];
++      final hs = <double>[];
++      Uint8List? last;
++      String? cls, fail;
++      int? clsMs;
++      final wantKb = want == null ? null : want.fold<int>(0, (a, b) => a + b) * pageSize ~/ 1024;
++      final swS = int.tryParse(getNativeEnv('VOLLIE_TOUCH_SWITCH_S') ?? ''), s2 = getNativeEnv('VOLLIE_TOUCH_S2');
++      for (var k = 0; k * Research.r78Poll <= restS && !_stopTest; k++) {
++        final due = t0.add(Duration(seconds: k * Research.r78Poll)).difference(DateTime.now());
++        if (due > Duration.zero) await Future<void>.delayed(due);
++        final ms = DateTime.now().difference(t0).inMilliseconds;
++        if (swS != null && s2 != null && row['touch_switch'] == null && ms >= swS * 1000) {
++          setNativeEnv('VOLLIE_TOUCH_S', s2); // the helper restarts with the new period; its final pass is logged
++          row['touch_switch'] = {'at_ms': ms, 'period_s': s2, ...DeviceProfile.touchBegin(want)};
++        }
++        final h = (await DeviceProfile.thermal()).headroom;
++        final caps = [for (final p in [4, 7]) (int.tryParse(DeviceProfile.sysRead('/sys/devices/system/cpu/cpufreq/policy$p/scaling_max_freq')) ?? -1) ~/ 1000];
++        final b = await DeviceProfile.battery();
++        final sm = DeviceProfile.smaps(path);
++        final rss = sm['model'] is List ? (sm['model'] as List)[1] as int : -1;
++        final r = resNow(path, want);
++        if (r.v != null) last = r.v;
++        samples.add([ms, h == null ? null : (h * 1000).round() / 1000, caps[0], caps[1], b.tempC, b.plugged, rss, r.fileMb,
++                     r.wantMb, sm['ms'], r.ms]);
++        mem.add(Research._memAll());
++        zram.add(DeviceProfile.sysRead('/sys/block/zram0/mm_stat'));
++        if (h != null) hs.add(h);
++        if (cls == null && ms >= 30000) {
++          final capOk = caps[0] == cpuMax[0] && caps[1] == cpuMax[1];
++          final pl = Research.plateau(hs);
++          final resOk = wantKb == null || rss >= 0.98 * wantKb;
++          if (capOk && pl && resOk) {
++            cls = 'ok';
++            clsMs = ms;
++          } else {
++            fail = !capOk ? 'capped' : !pl ? 'no_plateau' : 'not_resident';
++          }
++        }
++        show('${row['id']} · rest ${ms ~/ 1000} of $restS s · headroom ${h == null ? '?' : (h * 100).round()}%');
++      }
++      row['rest_s'] = restS;
++      row['rest_samples'] = samples;
++      row['rest_meminfo'] = mem;
++      row['rest_zram'] = zram;
++      row['heat_series'] = [for (final x in samples) [x[0], x[1]]];
++      row['heat'] = hs.isEmpty ? null : hs.last;
++      row['gate_ebony'] = {'class': cls ?? fail ?? 'short', 'at_ms': clsMs, 'from_ms': 30000, 'window_ms': restS * 1000,
++                           'max_ms': 180000, 'res_min': 0.98, 'want_kb': wantKb, 'cpuinfo_max_mhz': cpuMax};
++      return last;
++    }
++    // r41 (R78, B4): one 64 MiB slice of the loaded model's file mlocked in-process for 90 s.
++    Future<Map<String, Object?>> mlockProbe(String path) async {
++      const len = 64 << 20;
++      final off = (File(path).lengthSync() ~/ 2) ~/ len * len;
++      final l = DeviceProfile.memlockLimit();
++      final out = <String, Object?>{'len': len, 'off': off, 'rlimit_memlock': l == null ? null : {'soft': l.soft, 'hard': l.hard},
++                                    'vmlck_kb_before': Research._vmLck()};
++      final lk = DeviceProfile.mlockSlice(path, off, len);
++      out['lock'] = lk;
++      out['vmlck_kb_locked'] = Research._vmLck();
++      final ps = pageSize;
++      int mbIn(Uint8List v, int a, int b) {
++        var n = 0;
++        for (var i = math.max(0, a ~/ ps); i < b ~/ ps && i < v.length; i++) {
++          n += v[i];
++        }
++        return n * ps ~/ 1000000;
++      }
++      final samples = <List<Object?>>[];
++      final t0 = DateTime.now();
++      for (var k = 0; k <= 18 && !_stopTest; k++) {
++        final due = t0.add(Duration(seconds: 5 * k)).difference(DateTime.now());
++        if (due > Duration.zero) await Future<void>.delayed(due);
++        final ms = DateTime.now().difference(t0).inMilliseconds;
++        final v = DeviceProfile.pageVector(path);
++        final h = (await DeviceProfile.thermal()).headroom;
++        samples.add([ms, Research._vmLck(), if (v == null) ...[null, null, null, null] else ...[
++          mbIn(v.v, off - len, off), mbIn(v.v, off, off + len), mbIn(v.v, off + len, off + 2 * len), mbIn(v.v, 0, v.v.length * ps)],
++          h == null ? null : (h * 1000).round() / 1000]);
++        show('B4 mlock probe ${ms ~/ 1000} of 90 s');
++      }
++      out['fields'] = ['ms', 'vmlck_kb', 'before_mb', 'slice_mb', 'after_mb', 'file_mb', 'headroom'];
++      out['samples'] = samples;
++      out['unlock'] = DeviceProfile.munlockSlice((lk['addr'] as int?) ?? 0, len);
++      out['vmlck_kb_after'] = Research._vmLck();
++      return out;
++    }
++
+     Future<void> measure(RunSpec s, int i) async {
+       final rep = repOf[s.id] = (repOf[s.id] ?? -1) + 1;
+       final threads = s.threads > 0 ? s.threads : w;
+@@ -1598,6 +1838,17 @@
+       };
+       byTag[tag] = row;
+       show('${s.group} ${s.model} · ${s.id} ${i + 1}/${s.reps}');
++      if (s.kind == 'mlock90') { // r41 (R78, B4): no inference; the model loaded by the block's warm-up stays loaded
++        try {
++          row['mlock'] = await mlockProbe(path);
++        } catch (e) {
++          row['error'] = '$e';
++        }
++        rows.add(row);
++        await save();
++        return;
++      }
++      final r78s = s.proto == 'r78';
+       try {
+         final blockStart = s.group != group;
+         if (blockStart) {
+@@ -1625,12 +1876,13 @@
+         row['env_set'] = Research._envNow();
+         // r27: VOLLIE_EXEC_MAP applied now, before the gate wait (the wait and the run have the run's protection)
+         row['exec_sync'] = DeviceProfile.execSync();
++        // r41: R78's wanted set (token_embd knob); R73: the pages resident at the previous run's end, as before
++        final want = r78s ? wantOf(path, lastVec[path], row) : lastVec[path];
+         // r28: VOLLIE_TOUCH's helper from the wait's start (rc -1 when the knob is unset: nothing runs)
+-        if (s.gate) row['touch_begin'] = DeviceProfile.touchBegin(lastVec[path]);
++        if (s.gate) row['touch_begin'] = DeviceProfile.touchBegin(want);
+         row['threads_loaded'] = [_loadedThreads, _loadedRead];
+         final c0 = DateTime.now();
+         row['zones_gate_start'] = DeviceProfile.zoneTemps(zones); // r39 (K-e)
+-        final want = lastVec[path];
+         if (want != null) row['want_mb'] = wantPages(want) * pageSize ~/ 1000000; // resident at the previous run's end
+         final hold = <String, int>{};
+         final per = <Map<String, int>>[];
+@@ -1642,7 +1894,15 @@
+           holdPass(path, hold, per, union, ms);
+           hold['wait_passes'] = (hold['wait_passes'] ?? 0) + 1;
+         }
+-        if (s.gate) {
++        Uint8List? restEnd; // r41 (R78): the page vector at the rest's end
++        DateTime? r0;
++        if (s.gate && s.gateRule.startsWith('rest')) {
++          restEnd = await restWait(int.parse(s.gateRule.substring(4)), path, want, row);
++          r0 = DateTime.now();
++          row['cool_ms'] = r0.difference(c0).inMilliseconds;
++          row['gate_rule'] = s.gateRule;
++          row['wait_end'] = 'rest';
++        } else if (s.gate) {
+           final g = await kitGate(Assistant.coolHeadroom, Research.gateWait, s.gateRule, s.hold && want != null ? inWait : null);
+           row['cool_ms'] = DateTime.now().difference(c0).inMilliseconds;
+           row['gate_rule'] = s.gateRule;
+@@ -1676,7 +1936,8 @@
+           int? prev;
+           var rounds = 0, back = 0;
+           while (true) {
+-            final b = holdPass(path, hold, per, union, DateTime.now().difference(c0).inMilliseconds);
++            final b = holdPass(path, hold, per, union, DateTime.now().difference(c0).inMilliseconds, want0: want,
++                chunk: r78s ? (int.tryParse(getNativeEnv('VOLLIE_HOLD_CHUNK_KB') ?? '') ?? 0) * 1024 ~/ pageSize : 0);
+             if (b == null) {
+               stop = 'mincore failed';
+               break;
+@@ -1726,6 +1987,28 @@
+         }
+         // r28: the touch helper's last pass, after the hold and before every pre-run read (blocks until the pass is done)
+         if (s.gate) row['touch_end'] = DeviceProfile.touchEnd();
++        if (r78s && r0 != null) {
++          // r41 (R78, B3): what the recovery arm brought back between the rest's end and now
++          var before = 0;
++          if (want != null && restEnd != null) {
++            for (var k = 0; k < want.length && k < restEnd.length; k++) {
++              if (want[k] != 0) before += restEnd[k];
++            }
++          }
++          final after = resNow(path, want);
++          final ms = DateTime.now().difference(r0).inMilliseconds;
++          final wmb = want == null ? null : mb(want.fold<int>(0, (a, b) => a + b));
++          final arm = s.hold
++              ? (s.env.containsKey('VOLLIE_HOLD_CHUNK_KB') ? 'chunk' : 'hold')
++              : s.env.containsKey('VOLLIE_TOUCH') ? (s.env['VOLLIE_TOUCH_S'] == '0' ? 'tpass' : 'touch') : 'none';
++          row['recover'] = {
++            'arm': arm, 'want_mb': wmb, 'before_mb': mb(before), 'after_mb': after.wantMb, 'after_file_mb': after.fileMb,
++            'ms': ms, 'mincore_ms': after.ms,
++            'mb_per_s': after.wantMb == null || ms == 0 ? null : (after.wantMb! - mb(before)) * 1000 / ms,
++            'start_share': wmb == null || wmb == 0 || after.wantMb == null ? null : after.wantMb! / wmb,
++          };
++          if (wmb != null) row['wait_lost_mb'] = wmb - mb(before); // at the rest's end, before any recovery
++        }
+         show('${s.group} ${s.model} · ${s.id} ${i + 1}/${s.reps}');
+         row['power'] = await DeviceProfile.powerState(); // r28 (T-B)
+         row['smaps_before'] = DeviceProfile.smaps(path); // r27 (T1): mapped (smaps Rss) against resident (mincore)
+@@ -1741,6 +2024,7 @@
+         row['mem_before'] = DeviceProfile.memInfo();
+         row['core_before'] = Research._coreState(); // r39 (K-f)
+         row['mem_sys_before'] = Research._memSys(); // r39 (K-i)
++        if (r78s) row['proc_count'] = Research._procCount(); // r41 (R78, try): lmkd kills between runs
+         harvest(row); // untagged lines since the last run belong to this row
+         row['proc_before'] = DeviceProfile.procStat(); // r28 (T-B)
+         final f0 = DeviceProfile.pageFaults();
+@@ -1763,7 +2047,19 @@
+         final tm = Timer.periodic(const Duration(seconds: 1), (_) => clk.add(Research._clk(sw.elapsedMilliseconds, df)));
+         late final LlamaCompletion c;
+         try {
+-        c = await _kitComplete(Assistant._benchPrompt, Assistant._benchTokens, false, (ch) {
++        // r41 (R78, B1): profiled runs get one chunk per token and per-token getrusage + mincore every 8 tokens
++        final tokIo = r78s && s.kind == 'profiled32' ? <List<Object?>>[] : null;
++        if (tokIo != null) row['tok_io'] = tokIo;
++        c = await _kitComplete(Assistant._benchPrompt, Assistant._benchTokens, tokIo != null, (ch) {
++          if (tokIo != null && ch.text.isNotEmpty) {
++            final u = DeviceProfile.ruIo();
++            final e = <Object?>[sw.elapsedMilliseconds, u?.inblock, u?.majflt];
++            if (tokIo.length % 8 == 0) {
++              final r = resNow(path, want);
++              e.addAll([r.fileMb, r.wantMb, r.ms]);
++            }
++            tokIo.add(e);
++          }
+           if (ch.text.isNotEmpty && firstMs == null) {
+             firstMs = sw.elapsedMicroseconds / 1000;
+             // r27 (memo-28 §3.5): no vmstat / /proc/self/io here (both unreadable on this phone)
+@@ -1813,6 +2109,15 @@
+         row['vmstat_after'] = DeviceProfile.vmstat();
+         row['plugged_after'] = b1.plugged;
+         row['plugged_run'] = b0.plugged || b1.plugged; // r24: a charger at the run's start or end (list / flag in the parser)
++        if (r78s && row['rest_samples'] is List) {
++          // r41 (R78, B5): Bonnie's rule, recorded, never applied
++          final sm = (row['rest_samples'] as List).cast<List<Object?>>();
++          final hh = [for (final x in sm) if (x[1] is num) (x[1] as num).toDouble()];
++          final out = !(row['plugged_run'] as bool) && !sm.any((x) => x[5] == true);
++          final le = hh.any((h) => h <= 0.90);
++          row['gate_bonnie'] = {'rest_s': row['rest_s'], 'min_headroom': hh.isEmpty ? null : hh.reduce(math.min),
++                                'any_le_090': le, 'charger_out': out, 'valid': le && out};
++        }
+         final u = c.usage;
+         row['tokens'] = u?.completionTokens;
+         row['prompt_tokens'] = u?.promptTokens;
+@@ -1871,7 +2176,7 @@
+       report['idle_baseline'] = {'fields': ['ms', 'headroom', 'batt_c', 'plugged', 'status'], 'samples': base};
+       report['thermal_zones'] = zones.map((z) => {'zone': z.zone, 'type': z.type, 'temp': z.temp, 'error': z.error}).toList();
+       await save();
+-      for (final s in Research.runs) {
++      for (final s in r78 ? Research.runsR78 : Research.runs) {
+         for (var i = 0; i < s.reps && !_stopTest; i++) {
+           await measure(s, i);
+         }
+@@ -1907,7 +2212,7 @@
+       report['power_end'] = await DeviceProfile.powerState();
+       await save();
+       try {
+-        File('$dir/research-${Research.kit}-${started.toIso8601String().replaceAll(':', '').substring(0, 15)}.json')
++        File('$dir/${r78 ? 'residency' : 'research'}-${Research.kit}-${started.toIso8601String().replaceAll(':', '').substring(0, 15)}.json')
+             .writeAsStringSync(jsonEncode(report));
+       } catch (_) {
+         // the clipboard copy and "Save to Downloads" are the channels
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -411,7 +411,7 @@
+           builder: (_, v, __) => OutlinedButton.icon(
+             onPressed: busy || optimizing || v == null ? null : assistant.capProbe,
+             icon: const Icon(Icons.speed_rounded),
+-            label: const Text('Run cap probe r40 (6 min, no model)'),
++            label: const Text('Run cap probe r41 (6 min, no model)'),
+           ),
+         ),
+       if (!assistant.researching && assistant.capProbeReport != null)
+@@ -453,7 +453,7 @@
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r40 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r41 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -465,11 +465,19 @@
+               )
+             : ValueListenableBuilder<bool?>(
+                 valueListenable: Research.deepSleep,
+-                builder: (_, v, __) => OutlinedButton.icon(
+-                  onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+-                  icon: const Icon(Icons.science_rounded),
+-                  label: Text(v == null ? 'Run research kit r40: choose the session label first' : 'Run research kit r40 (R73: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+-                ),
++                builder: (_, v, __) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
++                  OutlinedButton.icon(
++                    onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
++                    icon: const Icon(Icons.science_rounded),
++                    label: Text(v == null ? 'Run research kit r41: choose the session label first' : 'Run research kit r41 (R73: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                  ),
++                  // r41 (R78): the residency probe, a separate action
++                  OutlinedButton.icon(
++                    onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r78: true),
++                    icon: const Icon(Icons.memory_rounded),
++                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r41: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
++                  ),
++                ]),
+               ),
+       if (assistant.kitModelReady && !assistant.researching)
+         Padding(
+@@ -505,6 +513,20 @@
+           label: const Text('Save research results to Downloads'),
+         ),
+       ],
++      if (!assistant.researching && assistant.residencyReport != null)
++        TextButton.icon(
++          onPressed: () async {
++            final m = ScaffoldMessenger.of(context);
++            try {
++              final where = await assistant.saveResearchToDownloads(residency: true);
++              m.showSnackBar(SnackBar(content: Text('Saved to $where. Send that file.')));
++            } catch (e) {
++              m.showSnackBar(SnackBar(content: Text('Could not save the file ($e).')));
++            }
++          },
++          icon: const Icon(Icons.save_alt_rounded),
++          label: const Text('Save residency R78 results to Downloads'),
++        ),
+       if (assistant.phoneTestReport != null && !assistant.phoneTesting)
+         TextButton.icon(
+           onPressed: () {
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.40.0+40
++version: 1.41.0+41
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -140,4 +140,39 @@
+     expect(Research.plateau([0.9, 0.88, 0.86, 0.84]), false); // still falling 0.02 per reading
+     expect(Research.plateau([0.80, 0.80, 0.80, 0.80]), false); // flat but never fell
+   });
++  test('kit r41: R78 residency run list (B2 ABBA BAAB with B3 arms in rotation, B4 once, R73 list unchanged)', () {
++    final rs = Research.runsR78;
++    expect(Research.runs.length, 39); // R73's list as in r40
++    expect(rs.length, 3 * 13 + 1);
++    expect(rs.where((r) => r.kind == 'mlock90').map((r) => r.model).toList(), ['yi15-6b']);
++    expect(rs.indexWhere((r) => r.kind == 'mlock90'), 1); // after Yi's warm-up, before its measured runs
++    final arms = <String>[];
++    for (final m in ['yi15-6b', 'llama2-7b', 'deepseek7b']) {
++      final b = rs.where((r) => r.model == m && r.kind != 'mlock90').toList();
++      expect(b.map((r) => r.id.split('_r78_').last.split('_').first).toList(),
++          ['wu', 'b2on', 'b2off', 'b2off', 'b2on', 'b2off', 'b2on', 'b2on', 'b2off', 'prof', 'profnw', 'r15', 'r30']);
++      final a = [for (final r in b) if (r.id.contains('b2off_')) r.id.split('b2off_').last];
++      expect(a.toSet(), {'hold', 'chunk', 'tpass'}); // every model gets all three B3 arms
++      arms.addAll(a);
++      for (final r in b) {
++        expect(r.proto, 'r78');
++        expect(r.threads, 4);
++        expect(r.repack, null);
++        expect(r.env['VOLLIE_CPUMASK'], '0x10,0x20,0x40,0x80');
++        for (final k in ['VOLLIE_KV_DONTNEED', 'VOLLIE_SCHED', 'GGML_C2_IO', 'VOLLIE_POOL', 'VOLLIE_EXEC_MAP']) {
++          expect(r.env[k], '1');
++        }
++        expect(r.env['VOLLIE_WANT_NO_EMBD'], r.gate ? '1' : null);
++        expect(r.gateRule, r.gate ? (r.id.endsWith('r15') ? 'rest15' : r.id.endsWith('r30') ? 'rest30' : 'rest60') : 'none');
++        expect(r.env['GGML_CPU_PROF'], r.kind == 'profiled32' ? '1' : null);
++        expect(r.env['VOLLIE_TOUCH_S'], r.id.endsWith('b2on') ? '3' : r.id.endsWith('tpass') ? '0' : null);
++        expect(r.env['VOLLIE_HOLD_CHUNK_KB'], r.id.endsWith('chunk') ? '128' : null);
++        expect(r.hold, r.id.endsWith('hold') || r.id.endsWith('chunk') || r.id.endsWith('_prof'));
++        expect(r.env.keys.any((k) => const {'VOLLIE_NICE', 'VOLLIE_HEAD2', 'GGML_HEAD2', 'GGML_EXPERT_SKIP',
++            'VOLLIE_SKIP_MASS', 'VOLLIE_VOCAB_CONTROL'}.contains(k)), false);
++      }
++    }
++    expect([for (final a in ['hold', 'chunk', 'tpass']) arms.where((x) => x == a).length], [4, 4, 4]);
++    expect(Research.embdRanges.keys.toSet(), {for (final m in Research.kitModels) m.file});
++  });
+ }
