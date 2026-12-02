@@ -561,3 +561,12 @@ JSON `vollie-research-r42-2026-12-03T0023.json` (`7846b089…29e0`); `R73-result
 Round 15: Bonnie done (`memo-15-work/bonnie-rebase.md`), Ebony running; memo-15 to be merged on the R73b base.
 
 | 2026-12-03 | 36 (lead) | R73b scored: choice A 6.24 / 4.67 / 4.75 tok/s (*device*); re-base done. |
+
+## Update 2026-12-03 (lead): joint round 15 done (memo-15)
+
+`reports/memo-15-next-lever.md` merges Bonnie's re-base and Ebony's routes and review. Decode at the 1,555 MHz cap is compute-bound
+(75 %); the cap is about 30 % of the gap. Goal line now 83.3 ms per token run-level. Best reachable (*estimated*): choice A about 6.6 /
+4.9 / 5.0 capped, 7.3 / 5.9 / 6.3 uncapped; P(12 on all three) under 0.001. R1 reopened as a device test on the plain loop (E-T29).
+Host tests E-T30, T3, E-T31, E-T32 next; device cells E-T29 and T1 in one later probe; prefix reuse needs an owner decision. Waiting.
+
+| 2026-12-03 | 37 (lead) | Joint round 15 merged into memo-15; host tests proposed; question to the owner. |

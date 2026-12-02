@@ -19,12 +19,16 @@
   for) and **at the cap** (the protocol as it runs today). A byte cut that leaves the arithmetic alone is worth
   0.32 of its bus price at the cap.
 - Goal: 12 tok/s. Bonnie counts 83.3 ms per token at run level; the brief's 79.2 ms is graph time. I give
-  differences in ms, which do not depend on that choice, and tok/s against her stock (185.6 / 212.8 / 214.3 ms at
-  the cap, *device*; 151.8 / 174.6 / 174.7 uncapped, *estimated*).
+  differences in ms, which do not depend on that choice.
+- **Base (lead, 2026-12-03): R73b's claim medians, 6.24 / 4.67 / 4.75 tok/s = 160.3 / 214.3 / 210.6 ms (*device*,
+  `R73-result.md` §7), mostly at the 1,555 cap; Yi ran at 1,555 to 1,785.** tok/s "on R73b" = 1000 ÷ (that token +
+  the cap price); for Yi the uncapped price is the other end of the range. The tok/s printed beside each column in
+  the tables are against Bonnie's model stock (185.6 / 212.8 / 214.3 at the cap, 151.8 / 174.6 / 174.7 uncapped),
+  written before R73b; her Yi figure is 16 % under R73b's median.
 
 ## Answer first
 
-1. **The frontier adds no route.** Four searches areas, one result each way: nothing published since memo-13
+1. **The frontier adds no route.** Four search areas, one answer: nothing published since memo-13
    (2026-11-26) cuts the bytes of a frozen 4-bit dense file inside +5 % by a method we have not priced. The newer
    activation-sparsity papers (WINA, KACS, DAWS) are better **rankers** for the input-column rule that R72 parked;
    the newer self-speculation papers (CLaSp, KnapSpec, ConfLayers) choose the skipped layers better and leave the
@@ -37,20 +41,22 @@
    (*device*, R77, void cell). ggml's plain path is one `vec_dot` per row, so skipping a row is a `continue`; no
    kernel, no copy. In the same R77 block, Y1b on the scattered 70 % row list cost 0.95 of dense Y1b per touched
    weight (2.36 against 2.49, void cells): the phone showed no scatter penalty where the host showed 1.5.
-   **Price (*estimated*): −11.3 / −11.3 / −10.7 ms at the cap (5.74 / 4.96 / 4.91 tok/s), −8.3 / −8.3 / −7.8 ms
-   uncapped.** Its perplexity is inside E-T25's UD cells (the up-first rule alone: +0.5 to +2.1 % on my memo-13
+   **Price (*estimated*): −11.3 / −11.3 / −10.7 ms at the cap, −8.3 / −8.3 / −7.8 ms uncapped; on R73b's medians
+   6.6 to 6.7 / 4.93 / 5.00 tok/s from 6.24 / 4.67 / 4.75.** Its perplexity is inside E-T25's UD cells (the up-first rule alone: +0.5 to +2.1 % on my memo-13
    screen; UD with both rules 1.0150 to 1.0237 full set, *host*). One device cell decides it (E-T29). P 0.4.
-3. **My unusual idea is closed by its own screen (*host*): constant heads.** Replace a fixed set of attention
+3. **My unusual idea survives only as a small item (*host*): constant heads.** Replace a fixed set of attention
    heads by a constant vector, so that their `q` (and on Llama-2 and DeepSeek `k`, `v`) rows, which are contiguous
    128-row ranges, are never read: bytes and arithmetic fall together, in place on choice A. Had 20 % of the
-   heads fitted, it was worth −3.0 / −9.1 / −8.6 ms at the cap. It does not fit: **5 % of the heads costs
-   – / +6.4 / +4.2 %** and 10 % costs – / +49 / +23 % (Yi: see §3). No head on Llama-2 or DeepSeek puts more than
-   0.9 of its attention on the first position; there are no dormant heads to take.
+   heads fitted, it was worth −3.0 / −9.1 / −8.6 ms at the cap. It does not reach that. Chosen over the whole
+   model, 5 % of the heads costs −1.0 / +6.4 / +4.2 % and 10 % costs −0.5 / +49 / +23 % (Yi holds 20 % at +2.0 %, but
+   only `q` rows fall there: 2 % of its body). Chosen evenly per layer, Llama-2 holds **2 heads per layer at +0.8 %
+   (± 1.3)** and 4 per layer costs +6.7 %; DeepSeek and Yi were not run that way. Price of 2 per layer:
+   **−0.9 / −2.8 / −2.7 ms at the cap** for about one budget point. A taker for a spare point, not a route.
 4. **A small free item for arm A′: rank `down`'s columns by |h| × the column's norm (WINA's score) instead of
-   |h|.** *Host*: `down` at half its columns costs +1.0 % instead of +1.4 % on Llama-2 and +0.2 % instead of +0.9 %
-   on DeepSeek (Yi: §4). It buys budget, not milliseconds; keep 0.35 is still outside (+5.8 / +4.1 %).
-5. **Nothing here moves the verdict.** Best stack I can write on choice A at the cap: stock + R1 on the plain
-   loop, 5.7 / 5.0 / 4.9 tok/s. P(12 on all three) stays under 0.001 (judgement; Bonnie's figure, which I share).
+   |h|.** *Host*: `down` at half its columns costs +1.0 % instead of +1.4 % on Llama-2, +0.2 % instead of +0.9 %
+   on DeepSeek, and no change on Yi (+1.7 against +1.8 %). It buys budget, not milliseconds; keep 0.35 is still outside (+5.8 / +4.1 %).
+5. **Nothing here moves the verdict.** Best stack I can write on choice A: R73b's stock (6.24 / 4.67 / 4.75 tok/s,
+   *device*) + R1 on the plain loop, **6.6 to 6.7 / 4.93 / 5.00 tok/s** (*estimated*). P(12 on all three) stays under 0.001 (judgement; Bonnie's figure, which I share).
 
 ## 1. What was already closed (checked before proposing)
 
@@ -97,24 +103,32 @@ dynamic head rule with a wall-clock result.
 
 | rule (*host*, ratio to this script's dense, 4 chunks) | body weights not read | Yi | Llama-2 | DeepSeek |
 |---|---|---|---|---|
-| 5 % of heads, constant | 0.5 % / 1.2 % / 1.2 % | YI_H05 | 1.064 ± 0.025 | 1.042 ± 0.031 |
-| 10 % | 1.0 % / 2.5 % / 2.5 % | YI_H10 | 1.494 ± 0.045 | 1.231 ± 0.027 |
+| 5 % of heads, constant | 0.5 % / 1.2 % / 1.2 % | 0.990 ± 0.019 | 1.064 ± 0.025 | 1.042 ± 0.031 |
+| 10 % | 1.0 % / 2.5 % / 2.5 % | 0.996 ± 0.018 | 1.494 ± 0.045 | 1.231 ± 0.027 |
 | 15 % | – / 3.7 % / – | – | 2.43 | – |
-| 20 % | 1.9 % / 5.0 % / 5.0 % | YI_H20 | 3.37 | 2.20 |
-| 30 % | 2.9 % / 7.5 % / 7.5 % | YI_H30 | 5.08 | 3.67 |
+| 20 % | 1.9 % / 5.0 % / 5.0 % | 1.020 ± 0.016 | 3.37 | 2.20 |
+| 30 % | 2.9 % / 7.5 % / 7.5 % | 1.416 | 5.08 | 3.67 |
 | 10 %, zero instead of the constant | | – | 1.370 ± 0.044 | – |
-| UD + 10 % | | YI_UDH | 1.519 | 1.254 |
-| same share in every layer: 2 / 4 / 6 heads of 32 | 1.6 % / 3.1 % / 4.7 % | – | L2_L | – |
-| for comparison, UD (both rules) on these chunks | | YI_UD | 1.025 ± 0.015 | 1.013 ± 0.008 |
+| UD + 10 % | | 1.007 ± 0.020 | 1.519 | 1.254 |
+| same share in every layer: 2 / 4 / 6 heads of 32 | 1.6 % / 3.1 % / 4.7 % | – | **1.008 ± 0.013** / 1.067 ± 0.008 / 1.172 ± 0.025 | not run |
+| for comparison, UD (both rules) on these chunks | | 1.034 ± 0.005 | 1.025 ± 0.015 | 1.013 ± 0.008 |
 
 - The global criterion takes nearly all of layers 2 to 5 first (Llama-2 at 10 %: 31, 30, 21, 9 heads of layers 2
-  to 5). The per-layer criterion is the check that this concentration is not the cause.
-- Attention on the first position, mean over heads: 0.55 (Llama-2), 0.42 (DeepSeek), YI_SINK (Yi); **no head
-  above 0.9 on any subject**. The "dormant head" of the 2026 papers is defined per input; a static set is not
+  to 5), and that concentration is the cause of the early collapse on the MHA subjects: with the same number of
+  heads in every layer, Llama-2 holds **2 heads per layer (6.25 % of the heads, 1.55 % of the body) at +0.8 %
+  (± 1.3)**; 4 per layer costs +6.7 %. DeepSeek and Yi were not run with this criterion (time).
+- Price of 2 heads per layer (*estimated*): **−0.9 / −2.8 / −2.7 ms at the cap, −0.8 / −2.3 / −2.2 uncapped**, at
+  cost 1.0 with no kernel risk, for about 1 point of budget. Per budget point that is a third to a quarter of R1.
+- Attention on the first position, mean over heads: 0.55 (Llama-2), 0.42 (DeepSeek), 0.45 (Yi); **no head above 0.9 on
+  Llama-2 or DeepSeek, 2 % of heads on Yi**. The "dormant head" of the 2026 papers is defined per input; a static set is not
   there to take, and a per-input set needs the `q` rows it wants to save.
-- **Closed.** 5 % of the heads already costs more than the budget's share that 1.2 % of the body could justify
+- **State: small, not closed.** With the global criterion Yi passes (20 % at +2.0 %, 2 % of its body) and the MHA
+  subjects fail; with the per-layer criterion Llama-2 holds about 1.5 % of its body. Under the global criterion
+  on Llama-2 and DeepSeek 5 % of the heads costs more than the budget's share that 1.2 % of the body could justify
   (R1 buys 6.7 % of the body's arithmetic for about +2 %). P that another static criterion fits 20 % of the
-  heads inside +2 % on the two MHA subjects: 0.03 (judgement).
+  heads inside +2 % on the two MHA subjects: 0.03 (judgement). P that 2 heads per layer hold inside +1.5 % on all
+  three at the gate: 0.4. Worth one host run (E-T32) before anyone builds it; it is the taker for a spare budget
+  point, not a route.
 
 ## 4. Weighted mask for `down` (*host*)
 
@@ -123,11 +137,12 @@ score; the norms are computed once when the copy is built, no sidecar).
 
 | rule (*host*, 4 chunks, ratio to dense) | Yi | Llama-2 | DeepSeek |
 |---|---|---|---|
-| D50, by \|h\| | YI_D50 | 1.0141 ± 0.0044 | 1.0091 ± 0.0112 |
-| D50w, by \|h\| × column norm | YI_D50W | 1.0097 ± 0.0044 | 1.0016 ± 0.0086 |
-| D35w (keep 0.35) | YI_D35W | 1.058 ± 0.024 | 1.041 ± 0.015 |
+| D50, by \|h\| | 1.0183 ± 0.0040 | 1.0141 ± 0.0044 | 1.0091 ± 0.0112 |
+| D50w, by \|h\| × column norm | 1.0173 ± 0.0084 | 1.0097 ± 0.0044 | 1.0016 ± 0.0086 |
+| D35w (keep 0.35) | 1.055 ± 0.023 | 1.058 ± 0.024 | 1.041 ± 0.015 |
 
-- The weighted mask is better at keep 0.5 on every subject run (by 0.44 and 0.75 points on the MHA subjects).
+- The weighted mask is better at keep 0.5 by 0.10 / 0.44 / 0.75 points: inside the noise on Yi, not decisive on
+  any one subject, the same sign on all three.
   The differences are paired on the same tokens; the standard errors above are of each ratio, not of the difference.
 - Keep 0.35 stays outside a shared budget (memo-13 had +5.0 / +3.7 % with the plain mask). So the weighted mask
   does not buy bytes; it leaves more of the +5 % for R1.
@@ -155,12 +170,20 @@ score; the norms are computed once when the copy is built, no sidecar).
 | R1 on the plain loop (*estimated*) | cap, ms | tok/s | uncapped, ms | tok/s |
 |---|---|---|---|---|
 | centre | −11.3 / −11.3 / −10.7 | 5.74 / 4.96 / 4.91 | −8.3 / −8.3 / −7.8 | 6.97 / 6.01 / 5.99 |
+| **centre, on R73b's medians** | | **6.71 / 4.93 / 5.00** (Yi 6.58 with the uncapped price) | | |
+| low cases, on R73b's medians | | 6.52 to 6.61 / 4.82 to 4.87 / 4.90 to 4.95 | | |
 | skipped rows save no bus bytes | −9.1 / −9.1 / −8.6 | 5.66 / 4.91 / 4.86 | −1.4 / −1.4 / −1.3 | 6.65 / 5.77 / 5.77 |
 | a scattered row costs 1.2 per touched weight | −6.8 / −6.8 / −6.4 | 5.59 / 4.85 / 4.81 | −7.4 / −7.4 / −7.0 | 6.93 / 5.98 / 5.96 |
 
 Numerics: the up-first rule alone has no full-set value (E-T25 ran both rules together); test E-T30.
 
 ## 6. Review of Bonnie's `bonnie-rebase.md`
+
+Her file was written before R73b. R73b agrees with it on Llama-2 and DeepSeek (4.67 / 4.75 against her 4.70 / 4.67
+at the cap) and not on Yi (6.24 against 5.39 at 1,555 and 6.11 at 1,785, *estimated*): Yi decoded at 1,555 to 1,785
+and read at or above her 1,785 line. The lead's R73b rule ("the one-thread-ratio model holds; Y1b and R1 are not
+re-priced by this rule") is about the path-A model; point 1 below is a different ground (R1 was never timed on the
+plain loop).
 
 Agreed: the re-base itself (R78 is a capped decode; the plain path is 1.30, not 2.2; Y1b leaves; width 2 loses
 at the cap; the cap is the largest single item; P under 0.001). Four points where I differ or add:
@@ -194,8 +217,7 @@ Not checked: her fit's arithmetic (I did not re-run `bonnie_rebase.py`), the R73
 | E-T30 | **The up-first rule alone, perplexity.** Patch 0010 with the `down` half off: full set `-b 512`, 40 chunks `-ub 1`, three subjects, both builds. Queue it with Bonnie's T3 (`down` alone) | host, two knobs on 0010 | any cell above same-build stock × 1.035 → R1 stopped. My screen: +0.5 to +0.8 / +1.9 to +2.1 / +1.3 to +1.5 % |
 | E-T31 | **Weighted `down` mask** in 0010 (\|h\| × column norm): 40 chunks at `-b 512` and `-ub 1`, three subjects, against the plain mask | host, a few lines | gain under 0.2 points on two of three subjects → drop; keep the plain mask |
 | – | host sanity for E-T29 (optional, minutes): the plain-rows arm in `ud_bench`, identity and hot cost | host | hot cost per touched weight above 1.05 → a bug, not a result. The cold host figure decides nothing (memo-05) |
-
-Closed today, no test needed: constant heads (§3).
+| E-T32 | **Constant heads, per-layer criterion**, on DeepSeek and Yi in `ebony_heads.py` (`HEADS_V=L`), then 2 heads per layer as an env-gated numerics knob in llama.cpp, 40 chunks at `-b 512` and `-ub 1`, three subjects | host; 20 min per subject for the screen | any subject above same-build stock × 1.015 at 2 heads per layer → closed (under −3 ms is not worth more budget) |
 
 ### 7.2 Try list (env-gated, off by default, model-generic, all three subjects)
 
@@ -209,7 +231,7 @@ Bonnie's Y1 (prefix reuse), Y3 and Y4 stand; I add nothing to them.
 ## 8. Ranked next questions (input to the lead; I stop here)
 
 1. Does the plain row loop keep its cost on a scattered 70 % row list at four threads (E-T29)? It decides the only
-   numerics lever of the headline arm, +0.24 to +0.35 tok/s at the cap.
+   numerics lever of the headline arm, +0.3 to +0.5 / +0.26 / +0.25 tok/s on R73b's base.
 2. Bonnie's question 3 (why plain is 1.30 at four threads and 1.83 to 1.94 on one). The same answer says whether
    K1 keeps 1.36 against it, and so whether R3 or R1 is the larger half of UD at the cap.
 3. A per subject, and its form, from R73b's cap states (§6 point 3). It moves the uncapped column by up to 8 ms.

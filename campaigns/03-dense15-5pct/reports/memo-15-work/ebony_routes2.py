@@ -7,6 +7,7 @@ B  = (104.0, 121.7, 114.4)            # body bytes / 29.9 GB/s, ms (Bonnie; memo
 Kc = (122.5, 143.2, 136.1)            # K / 1,555 MHz, ms (Bonnie section 2)
 FU = (3 * 2419 + 2841) / 4            # uncapped mean clock, MHz
 Ku = tuple(k * 1555 / FU for k in Kc)
+R73B = tuple(1000 / x for x in (6.239, 4.666, 4.748))   # R73b claim medians (*device*): 160.3 / 214.3 / 210.6 ms, mostly at the 1,555 cap (Yi 1,555 to 1,785)
 TOK = {'cap': (185.6, 212.8, 214.3), 'unc': (151.8, 174.6, 174.7)}   # stock run-level token (cap *device*, uncapped *estimated*)
 d, ff, L, nkv = 4096, 11008, (32, 32, 30), (4, 32, 32)
 def shares(i):                         # shares of the body's weights: q, k (= v), o, one FFN matrix
@@ -20,6 +21,7 @@ def show(name, sb, sk, extra=0.0):
     f = lambda v: ' / '.join(f'{x:+.1f}' for x in v)
     t = lambda v, key: ' / '.join(f'{1000 / (TOK[key][i] + v[i]):.2f}' for i in range(3))
     print(f'{name:58s} cap {f(cap)} ms -> {t(cap, "cap")} tok/s | uncapped {f(unc)} ms -> {t(unc, "unc")}')
+    print(f'{"":58s} on R73b: ' + ' / '.join(f'{1000 / (R73B[i] + cap[i]):.2f}' for i in range(3)) + ' tok/s (cap delta)')
 S = [shares(i) for i in range(3)]
 g = [s[3] for s in S]
 print('shares q, k, o, one FFN matrix:', [tuple(round(x, 4) for x in s) for s in S])
