@@ -536,3 +536,12 @@ neither gate passes the rule → fixed 60 s rest. Descriptive: decode 5.38 / 4.6
 phone, 2.9 GB avail at start). Next: kit r42 (R73 action with touch, chunked hold, fixed rest) and R73 amendment 2; waiting for the owner.
 
 | 2026-12-02 | 34 (lead) | R78 scored: touch holds on all three; fixed rest chosen; R73 amendment 2 proposed. |
+
+## Update 2026-12-02 (lead): kit r42 and R73 amendment 2; uploaded
+
+Owner approved ("좋습니다, 진행하세요"). Tom built kit r42 (`memo-14-work/tom-r42-build.md`, app patch 0012, parser r42 case; native libs
+identical to r41): action "c3 decode R73b" = R73's 39 runs with touch, chunked hold + touch pass, fixed 60 s rest, no gate void.
+`prereg/R73-amendment-2.md` (`30cf135`), bands unchanged. HF `vollie-kits` `r42/` (`852a1cc2`), APK sha checked `fe8957d9…9c95`.
+Waiting for the run (restart, 60 min rest, ~70 min).
+
+| 2026-12-02 | 35 (lead) | Kit r42 and R73 amendment 2 pushed and uploaded (HF `852a1cc2`); waiting for the R73b run. |
