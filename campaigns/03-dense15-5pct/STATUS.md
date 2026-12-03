@@ -583,3 +583,12 @@ New patch `patches/llama.cpp-c3/0014-ud-modes-const-heads.patch` (`cec528b0…a2
 probe of E-T29 (R1 on the plain loop) and T1 (K1 `down` vs plain, four threads); waiting for the owner.
 
 | 2026-12-04 | 38 (lead) | memo-15 host tests: R1 and R3 alone pass; E-T31 and E-T32 killed; patch 0014. |
+
+## Update 2026-12-04 (lead): kit r43 and R79 prereg; uploaded
+
+Owner approved R79 ("좋습니다"). Tom built kit r43 (`memo-15-work/tom-r43-build.md`): patch 0015 makes R1 really skip `gate` rows on the
+plain path at one token (before, 0010/0014 computed all rows and zeroed); 0016 adds the T1 K1 `down` cell; CPU module changed
+(`cf5fbfd4…a43d`), identity on host. No R3 decode arm (no `down` copy path). Prereg `prereg/R79-r1-plain-t1-device.md` (`a6c29c3`).
+HF `vollie-kits` `r43/` (`d7617ab3`), APK sha checked `44ff821c…e7e7`. Waiting for the run (restart, 60 min rest, ~65 min, two JSONs).
+
+| 2026-12-04 | 39 (lead) | Kit r43 built, R79 pre-registered and uploaded (HF `d7617ab3`); waiting for the run. |
