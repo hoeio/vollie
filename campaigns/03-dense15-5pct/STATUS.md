@@ -570,3 +570,16 @@ Round 15: Bonnie done (`memo-15-work/bonnie-rebase.md`), Ebony running; memo-15 
 Host tests E-T30, T3, E-T31, E-T32 next; device cells E-T29 and T1 in one later probe; prefix reuse needs an owner decision. Waiting.
 
 | 2026-12-03 | 37 (lead) | Joint round 15 merged into memo-15; host tests proposed; question to the owner. |
+
+## Update 2026-12-04 (lead): memo-15 host tests done (Tom)
+
+`reports/memo-15-work/tom-host-tests.md` (*host*, repack freeze build; ratios to same-build stock, Yi / Llama-2 / DeepSeek):
+- E-T30 R1 alone: full set 1.0142 / 1.0167 / 1.0113; 40 ch `-ub 1` 1.0146 / 1.0149 / 1.0152 → passes (line 1.035).
+- T3 R3 alone: full set 1.0071 / 1.0158 / 1.0079; `-ub 1` 1.0110 / 1.0156 / 1.0112 → passes (line 1.05).
+- E-T31 weighted `down` mask: gain 0.13 / 0.03 / 0.09 points → **killed** (needs 0.2 on two).
+- E-T32 2 constant heads per layer: 40 ch screen 1.0253 / 1.0112 (full) / 1.0664 → **killed** on Yi and DeepSeek (line 1.015); fits Llama-2 only.
+- R1 and R3 combine sub-additively (UD both: +1.79 / +2.35 / +1.50 %).
+New patch `patches/llama.cpp-c3/0014-ud-modes-const-heads.patch` (`cec528b0…a2e8`, knobs off by default, identity checked). Next: device
+probe of E-T29 (R1 on the plain loop) and T1 (K1 `down` vs plain, four threads); waiting for the owner.
+
+| 2026-12-04 | 38 (lead) | memo-15 host tests: R1 and R3 alone pass; E-T31 and E-T32 killed; patch 0014. |

@@ -1,0 +1,61 @@
+| test | subject | setting | stock | test | ratio | kill |
+|---|---|---|---|---|---|---|
+| E-T30 R1 alone | yi15-6b | b512 | 8.3875 | 8.5068 | 1.0142 | no |
+| E-T30 R1 alone | yi15-6b | b512-40 | 7.6966 | 7.8021 | 1.0137 | no |
+| E-T30 R1 alone | yi15-6b | ub1-40 | 7.6817 | 7.7940 | 1.0146 | no |
+| E-T30 R1 alone | yi15-6b | ub32-40 | 7.6839 | 7.8073 | 1.0161 | no |
+| E-T30 R1 alone | llama2-7b | b512 | 7.7435 | 7.8729 | 1.0167 | no |
+| E-T30 R1 alone | llama2-7b | b512-40 | 7.4071 | 7.4964 | 1.0121 | no |
+| E-T30 R1 alone | llama2-7b | ub1-40 | 7.4075 | 7.5176 | 1.0149 | no |
+| E-T30 R1 alone | llama2-7b | ub32-40 | 7.4077 | 7.5094 | 1.0137 | no |
+| E-T30 R1 alone | deepseek7b | b512 | 8.7311 | 8.8300 | 1.0113 | no |
+| E-T30 R1 alone | deepseek7b | b512-40 | 8.2231 | 8.3343 | 1.0135 | no |
+| E-T30 R1 alone | deepseek7b | ub1-40 | 8.2192 | 8.3443 | 1.0152 | no |
+| E-T30 R1 alone | deepseek7b | ub32-40 | 8.2250 | 8.3182 | 1.0113 | no |
+| T3 R3 alone | yi15-6b | b512 | 8.3875 | 8.4474 | 1.0071 | no |
+| T3 R3 alone | yi15-6b | b512-40 | 7.6966 | 7.7361 | 1.0051 | no |
+| T3 R3 alone | yi15-6b | ub1-40 | 7.6817 | 7.7663 | 1.0110 | no |
+| T3 R3 alone | yi15-6b | ub32-40 | 7.6839 | 7.7355 | 1.0067 | no |
+| T3 R3 alone | llama2-7b | b512 | 7.7435 | 7.8659 | 1.0158 | no |
+| T3 R3 alone | llama2-7b | b512-40 | 7.4071 | 7.5208 | 1.0154 | no |
+| T3 R3 alone | llama2-7b | ub1-40 | 7.4075 | 7.5232 | 1.0156 | no |
+| T3 R3 alone | llama2-7b | ub32-40 | 7.4077 | 7.5339 | 1.0170 | no |
+| T3 R3 alone | deepseek7b | b512 | 8.7311 | 8.8000 | 1.0079 | no |
+| T3 R3 alone | deepseek7b | b512-40 | 8.2231 | 8.3208 | 1.0119 | no |
+| T3 R3 alone | deepseek7b | ub1-40 | 8.2192 | 8.3116 | 1.0112 | no |
+| T3 R3 alone | deepseek7b | ub32-40 | 8.2250 | 8.3273 | 1.0124 | no |
+| E-T31 weighted down | yi15-6b | b512 | 8.3875 | 8.4365 | 1.0058 | no |
+| E-T31 weighted down | yi15-6b | b512-40 | 7.6966 | 7.7318 | 1.0046 | no |
+| E-T31 weighted down | yi15-6b | ub1-40 | 7.6817 | 7.7220 | 1.0052 | no |
+| E-T31 weighted down | yi15-6b | ub32-40 | 7.6839 | 7.7045 | 1.0027 | no |
+| E-T31 weighted down | llama2-7b | b512 | 7.7435 | 7.8634 | 1.0155 | no |
+| E-T31 weighted down | llama2-7b | b512-40 | 7.4071 | 7.5265 | 1.0161 | no |
+| E-T31 weighted down | llama2-7b | ub1-40 | 7.4075 | 7.5317 | 1.0168 | no |
+| E-T31 weighted down | llama2-7b | ub32-40 | 7.4077 | 7.5257 | 1.0159 | no |
+| E-T31 weighted down | deepseek7b | b512 | 8.7311 | 8.7918 | 1.0070 | no |
+| E-T31 weighted down | deepseek7b | b512-40 | 8.2231 | 8.3138 | 1.0110 | no |
+| E-T31 weighted down | deepseek7b | ub1-40 | 8.2192 | 8.3189 | 1.0121 | no |
+| E-T31 weighted down | deepseek7b | ub32-40 | 8.2250 | 8.3267 | 1.0124 | no |
+| E-T32 2 const heads/layer | yi15-6b | b512-40 | 7.6966 | 7.8912 | 1.0253 | KILL |
+| E-T32 2 const heads/layer | yi15-6b | ub1-40 | 7.6817 | 7.8895 | 1.0271 | KILL |
+| E-T32 2 const heads/layer | yi15-6b | ub32-40 | 7.6839 | 7.8832 | 1.0259 | KILL |
+| E-T32 2 const heads/layer | llama2-7b | b512 | 7.7435 | 7.8304 | 1.0112 | no |
+| E-T32 2 const heads/layer | llama2-7b | b512-40 | 7.4071 | 7.4639 | 1.0077 | no |
+| E-T32 2 const heads/layer | llama2-7b | ub1-40 | 7.4075 | 7.4657 | 1.0079 | no |
+| E-T32 2 const heads/layer | llama2-7b | ub32-40 | 7.4077 | 7.4634 | 1.0075 | no |
+| E-T32 2 const heads/layer | deepseek7b | b512-40 | 8.2231 | 8.7693 | 1.0664 | KILL |
+| E-T32 2 const heads/layer | deepseek7b | ub1-40 | 8.2192 | 8.7628 | 1.0661 | KILL |
+| E-T32 2 const heads/layer | deepseek7b | ub32-40 | 8.2250 | 8.7675 | 1.0660 | KILL |
+
+E-T31 gain over T3 (budget points = 100 x (ratio T3 - ratio weighted)); kill if under 0.2 on two subjects
+b512 yi15-6b +0.13 llama2-7b +0.03 deepseek7b +0.09 -> KILL
+ub1-40 yi15-6b +0.58 llama2-7b -0.11 deepseek7b -0.09 -> KILL
+ub32-40 yi15-6b +0.40 llama2-7b +0.11 deepseek7b +0.01 -> KILL
+
+identity (0014 build, knobs unset) and 0010 regression (VOLLIE_UD=1, no mode):
+id-llama2-b512: [5.8104, 6.3386, 7.0099, 7.9916] vs [5.8104, 6.3386, 7.0099, 7.9916] -> IDENTICAL
+id-llama2-ub32: [5.7851, 6.335, 7.0107, 7.9935] vs [5.7851, 6.335, 7.0107, 7.9935] -> IDENTICAL
+id-llama2-ub1: [5.7791, 6.3466] vs [5.7791, 6.3466] -> IDENTICAL
+id-yi-b512: [5.0145, 6.9742, 7.415, 8.4733] vs [5.0145, 6.9742, 7.415, 8.4733] -> IDENTICAL
+id-deepseek-b512: [5.1429, 6.9611, 6.599, 7.0437] vs [5.1429, 6.9611, 6.599, 7.0437] -> IDENTICAL
+reg-llama2-ud-ub32: [5.8795, 6.5189, 7.0982, 8.1371] vs [5.8795, 6.5189, 7.0982, 8.1371] -> IDENTICAL

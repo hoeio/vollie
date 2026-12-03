@@ -1,0 +1,139 @@
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 6a11678e5..68f6934df 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1886,20 +1886,104 @@ static float vollie_ud_kth(const float * x, int64_t n, int64_t k, std::vector<fl
+     return buf[k - 1];
+ }
+ 
+-static void vollie_ud_op(ggml_tensor * dst, const ggml_tensor * h, const ggml_tensor * up, int ith, int nth, void *) {
++// vollie c3 0014 (memo-15 E-T30, T3, E-T31, declared numerics change): VOLLIE_UD_MODE picks one half of 0010's rule.
++// Unset: both rules, exactly 0010. "up": the |up| row rule alone (R1). "down": the |h| column rule alone (R3).
++// "downw": the column rule on |h| x ||down column|| (WINA's score), norms from the VOLLIE_UD_CN table. Only with VOLLIE_UD=1.
++static int vollie_ud_mode() {
++    static const int m = [] {
++        const char * e = getenv("VOLLIE_UD_MODE");
++        if (!e || !*e) return 0;
++        if (!strcmp(e, "up")) return 1;
++        if (!strcmp(e, "down")) return 2;
++        if (!strcmp(e, "downw")) return 3;
++        GGML_ABORT("VOLLIE_UD_MODE must be up, down or downw");
++    }();
++    return m;
++}
++
++// VOLLIE_UD_CN: int32 L, n_ff; float32[L * n_ff] (memo-15-work/tom_sidecar.py)
++static const std::vector<std::vector<float>> & vollie_ud_cn() {
++    static const std::vector<std::vector<float>> t = [] {
++        std::vector<std::vector<float>> v;
++        const char * path = getenv("VOLLIE_UD_CN");
++        if (!path) GGML_ABORT("VOLLIE_UD_MODE=downw needs VOLLIE_UD_CN");
++        FILE * f = fopen(path, "rb");
++        int32_t hdr[2];
++        if (!f || fread(hdr, 4, 2, f) != 2) GGML_ABORT("VOLLIE_UD_CN: cannot read %s", path);
++        v.assign(hdr[0], std::vector<float>(hdr[1]));
++        for (auto & r : v) if (fread(r.data(), 4, r.size(), f) != r.size()) GGML_ABORT("VOLLIE_UD_CN: short file");
++        fclose(f);
++        LLAMA_LOG_INFO("vollie-ud-cn: %d layers x %d columns from %s\n", hdr[0], hdr[1], path);
++        return v;
++    }();
++    return t;
++}
++
++static void vollie_ud_op(ggml_tensor * dst, const ggml_tensor * h, const ggml_tensor * up, int ith, int nth, void * userdata) {
+     GGML_ASSERT(h->type == GGML_TYPE_F32 && up->type == GGML_TYPE_F32 && ggml_are_same_shape(h, up));
+     GGML_ASSERT(ggml_is_contiguous(h) && ggml_is_contiguous(up) && ggml_is_contiguous(dst));
+     const int64_t n = h->ne[0], nr = ggml_nrows(h);
+     const int64_t ku = llround(0.7 * n), kh = llround(0.5 * n);
+-    std::vector<float> buf;
++    const int mode = vollie_ud_mode();
++    const float * cn = (const float *) userdata;    // only for mode 3
++    std::vector<float> buf, sc;
+     for (int64_t r = ith; r < nr; r += nth) {
+         const float * hr = (const float *) h->data + r * n;
+         const float * ur = (const float *) up->data + r * n;
+         float * o = (float *) dst->data + r * n;
+-        const float tu = vollie_ud_kth(ur, n, ku, buf);
+-        for (int64_t i = 0; i < n; ++i) o[i] = fabsf(ur[i]) >= tu ? hr[i] : 0.0f;
+-        const float th = vollie_ud_kth(o, n, kh, buf);
+-        for (int64_t i = 0; i < n; ++i) if (fabsf(o[i]) < th) o[i] = 0.0f;
++        if (mode <= 1) {
++            const float tu = vollie_ud_kth(ur, n, ku, buf);
++            for (int64_t i = 0; i < n; ++i) o[i] = fabsf(ur[i]) >= tu ? hr[i] : 0.0f;
++        } else {
++            for (int64_t i = 0; i < n; ++i) o[i] = hr[i];
++        }
++        if (mode == 0 || mode == 2) {
++            const float th = vollie_ud_kth(o, n, kh, buf);
++            for (int64_t i = 0; i < n; ++i) if (fabsf(o[i]) < th) o[i] = 0.0f;
++        } else if (mode == 3) {
++            sc.resize(n);
++            for (int64_t i = 0; i < n; ++i) sc[i] = fabsf(o[i]) * cn[i];
++            const float th = vollie_ud_kth(sc.data(), n, kh, buf);
++            for (int64_t i = 0; i < n; ++i) if (sc[i] < th) o[i] = 0.0f;
++        }
++    }
++}
++
++// vollie c3 0014 (memo-15 E-T32, declared numerics change): constant heads, VOLLIE_HEADS=<table> only.
++// The listed heads of each layer have their attention output (before wo) replaced by a fixed vector, at every
++// position. Reference path: q/k/v are still computed in full. Table: int32 L, n_head, head_dim, K; per layer
++// int32[K] heads, float32[K * head_dim] (memo-15-work/tom_sidecar.py).
++struct vollie_heads_layer { int32_t hd = 0; std::vector<int32_t> idx; std::vector<float> c; };
++
++static const std::vector<vollie_heads_layer> * vollie_heads() {
++    static const std::vector<vollie_heads_layer> * t = [] () -> const std::vector<vollie_heads_layer> * {
++        const char * path = getenv("VOLLIE_HEADS");
++        if (!path || !*path) return nullptr;
++        FILE * f = fopen(path, "rb");
++        int32_t hdr[4];
++        if (!f || fread(hdr, 4, 4, f) != 4) GGML_ABORT("VOLLIE_HEADS: cannot read %s", path);
++        auto * v = new std::vector<vollie_heads_layer>(hdr[0]);
++        for (auto & l : *v) {
++            l.hd = hdr[2]; l.idx.resize(hdr[3]); l.c.resize((size_t) hdr[3] * hdr[2]);
++            if (fread(l.idx.data(), 4, l.idx.size(), f) != l.idx.size() || fread(l.c.data(), 4, l.c.size(), f) != l.c.size())
++                GGML_ABORT("VOLLIE_HEADS: short file");
++            for (int32_t h : l.idx) GGML_ASSERT(h >= 0 && h < hdr[1]);
++        }
++        fclose(f);
++        LLAMA_LOG_INFO("vollie-heads: %d layers, %d of %d heads each, head_dim %d, from %s\n", hdr[0], hdr[3], hdr[1], hdr[2], path);
++        return v;
++    }();
++    return t;
++}
++
++static void vollie_heads_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata) {
++    GGML_ASSERT(a->type == GGML_TYPE_F32 && ggml_is_contiguous(a) && ggml_is_contiguous(dst));
++    const auto * l = (const vollie_heads_layer *) userdata;
++    const int64_t n = a->ne[0], nr = ggml_nrows(a);
++    for (int64_t r = ith; r < nr; r += nth) {
++        float * o = (float *) dst->data + r * n;
++        memcpy(o, (const float *) a->data + r * n, n * sizeof(float));
++        for (size_t j = 0; j < l->idx.size(); ++j) memcpy(o + (int64_t) l->idx[j] * l->hd, l->c.data() + j * l->hd, l->hd * sizeof(float));
+     }
+ }
+ 
+@@ -2009,7 +2093,8 @@ ggml_tensor * llm_graph_context::build_ffn(
+                 cur = ggml_swiglu_split(ctx0, cur, tmp);
+                 cb(cur, "ffn_swiglu", il);
+                 if (vollie_ud_on()) {
+-                    cur = ggml_map_custom2(ctx0, cur, tmp, vollie_ud_op, GGML_N_TASKS_MAX, nullptr);
++                    cur = ggml_map_custom2(ctx0, cur, tmp, vollie_ud_op, GGML_N_TASKS_MAX,
++                            vollie_ud_mode() == 3 ? (void *) vollie_ud_cn().at(il).data() : nullptr);
+                     cb(cur, "ffn_vollie_ud", il);
+                 }
+                 type_gate = LLM_FFN_SEQ;
+@@ -3246,6 +3331,13 @@ ggml_tensor * llm_graph_context::build_attn(
+         cur = llama_mul_mat_hadamard(ctx0, cur, inp->self_v_rot);
+     }
+ 
++    if (const auto * vh = vollie_heads()) {   // ponytail: KV-cache attention only (all three subjects); other build_attn variants untouched
++        const auto & l = vh->at(il);
++        GGML_ASSERT(cur->ne[0] == (int64_t) hparams.n_head(il) * l.hd && (int64_t) hparams.n_embd_head_v(il) == l.hd);
++        cur = ggml_map_custom1(ctx0, cur, vollie_heads_op, GGML_N_TASKS_MAX, (void *) &l);
++        cb(cur, "kqv_out_vollie_heads", il);
++    }
++
+     if (wo) {
+         if (arch == LLM_ARCH_GLM4 || arch == LLM_ARCH_GLM4_MOE || arch == LLM_ARCH_JAIS2) {
+             // GLM4, GLM4_MOE, and JAIS2 seem to have numerical issues with half-precision accumulators
