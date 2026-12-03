@@ -5,6 +5,11 @@
 # Kit r42 (R73 amendment 2, "c3 decode R73b" -> the same research file name): a fixed 60 s rest replaces r16's gate, touch
 # two-speed in the rest, then the chunked hold and touch_end's pass. Added: the valid-run line per model (no error, charger
 # out, power saving off, no gate timeout; Bonnie's rest flag is printed, never applied) and the "Rest, touch and hold" table.
+# Kit r43 (R79, memo-15-work/tom-r43-build.md): "c3 decode R79" (kind c3_decode_r79, the same research file name) adds the
+# "R79" section: per model the valid-run medians of stock and R1, R1 / stock, the ABBA quad ratios, the per-op FFN times from
+# 0015's "| ffn gate .. up .. down .. ud .. r1sel=" split (E-T29: R1 gate / stock gate, kill above 0.85), and the reply texts.
+# The kit's c3 probe report (vollie-c3probe-r43-*.json, block t1) gets the "R79 T1" section: K1 `down` / ggml plain per trip
+# (T1), the per-thread rates of the K1 arms and the placement labels (reported, not a void).
 # usage: python3 -I tools/c3_decode_parse.py <report.json>      python3 -I tools/c3_decode_parse.py --selftest
 # Every number printed is *device* (from the phone's report); medians and ratios are arithmetic on them.
 import json, re, statistics, sys
@@ -223,6 +228,100 @@ def report(rep):
     return '\n'.join(L)
 
 
+FFN = re.compile(r'\| ffn gate (\d+):(\d+)\+(\d+) up (\d+):(\d+)\+(\d+) down (\d+):(\d+)\+(\d+) ud (\d+):(\d+)\+(\d+) r1sel=(\d+)')
+
+
+def ffn_of(row):
+    """median per token over the run's per-token lines: us (compute + wait, thread 0) of gate, up, down, ud, and r1sel"""
+    t = []
+    for l in row.get('prof') or []:
+        m = FFN.search(l)
+        if m:
+            v = [int(x) for x in m.groups()]
+            t.append((v[1] + v[2], v[4] + v[5], v[7] + v[8], v[10] + v[11], v[12]))
+    return [med([x[k] for x in t]) for k in range(5)] if t else None
+
+
+def r79report(rep):
+    L = ['', '## R79: stock against R1 (choice A; valid runs; every number *device*, ratios arithmetic)']
+    runs = rep.get('runs', [])
+    for m in (rep.get('models') or {}):
+        va = [r for r in runs if r.get('model') == m and valid(r) and r.get('arm') in ('stock', 'r1')]
+        arm = {a: [r for r in va if r.get('arm') == a] for a in ('stock', 'r1')}
+        tps = {a: [r.get('decode_tps') for r in arm[a] if r.get('decode_tps') is not None] for a in arm}
+        ms, mr = med(tps['stock']), med(tps['r1'])
+        L.append('%s: valid stock %d, R1 %d; median decode stock %s, R1 %s tok/s; R1 / stock %s' % (
+            m, len(tps['stock']), len(tps['r1']), f3(ms), f3(mr), f3(mr / ms if ms and mr else None)))
+        seq = [r for r in runs if r.get('model') == m and r.get('arm') in ('stock', 'r1')]
+        q = []
+        for i in range(0, len(seq) - 3, 4):
+            g = [r for r in seq[i:i + 4] if valid(r) and r.get('decode_tps')]
+            s_ = [r['decode_tps'] for r in g if r['arm'] == 'stock']
+            r_ = [r['decode_tps'] for r in g if r['arm'] == 'r1']
+            q.append(f3(statistics.mean(r_) / statistics.mean(s_)) if s_ and r_ else '-')
+        L.append('  quad ratios R1 / stock (mean of the valid runs of each quad of four): %s' % ', '.join(q))
+        f = {a: [x for x in (ffn_of(r) for r in arm[a]) if x] for a in arm}
+        fm = {a: [med([x[k] for x in f[a]]) for k in range(5)] if f[a] else None for a in f}
+        for a in ('stock', 'r1'):
+            if fm[a]:
+                L.append('  %s per-op us/token (median of run medians, %d runs): gate %s, up %s, down %s, ud %s, r1sel %s' % (
+                    a, len(f[a]), *(f3(x, 0) for x in fm[a])))
+        if fm['stock'] and fm['r1'] and fm['stock'][0]:
+            g = fm['r1'][0] / fm['stock'][0]
+            L.append('  E-T29: R1 gate / stock gate %s (kill line: above 0.85 -> %s); (R1 gate + ud) / stock gate %s; '
+                     'down R1 / stock %s' % (f3(g), 'killed' if g > 0.85 else 'not killed',
+                                             f3((fm['r1'][0] + fm['r1'][3]) / fm['stock'][0]),
+                                             f3(fm['r1'][2] / fm['stock'][2] if fm['stock'][2] else None)))
+        tx = {a: sorted({r.get('text') for r in arm[a]}, key=str) for a in arm}
+        L.append('  reply texts: stock %d distinct, R1 %d distinct; R1 text equal to a stock text: %s (R1 changes numerics, '
+                 'reported only)' % (len(tx['stock']), len(tx['r1']), 'yes' if set(tx['r1']) & set(tx['stock']) else 'no'))
+    return '\n'.join(L)
+
+
+TRIP = re.compile(r'ud trip blk=t1 pos=(\d+) cores=(\S+) kern=k1 subj=(\S+) .* st1_ms=(\S+) lever_ms=(\S+) st2_ms=(\S+) stock_diff=(\S+) t_vs_stock=(\S+)')
+
+
+def t1report(rep):
+    L = ['# R79 T1 probe: kit %s, app %s, started %s; power %s; charger at start %s' % (
+        rep.get('kit'), rep.get('app'), rep.get('started'), rep.get('label'), rep.get('plugged_start'))]
+    for b in rep.get('blocks', []):
+        if b.get('block') != 't1':
+            continue
+        lines = b.get('lines') or []
+        L.append('block t1: gate timeout %s, ms %s%s' % ((b.get('gate') or {}).get('timeout'), b.get('ms'),
+                                                         ', HANG' if b.get('hang') else ', error %s' % b['error'] if b.get('error') else ''))
+        for l in lines:
+            if ' ud identity ' in l or ' ud skip ' in l or ' ud error' in l:
+                L.append('  ' + l.split('c3-probe: ', 1)[-1])
+        arms = {}
+        for l in lines:
+            m = re.search(r'ud arm blk=t1 pos=(\d+) .* kern=(\S+) ', l)
+            if m:
+                arms[int(m.group(1))] = l
+        rows, by = [], {}
+        for l in lines:
+            m = TRIP.search(l)
+            if not m:
+                continue
+            pos, cores, subj = int(m.group(1)), m.group(2), m.group(3)
+            t = float(m.group(8))
+            a = arms.get(pos, '')
+            rt = re.search(r' rate=(\S+)', a)
+            rv = [float(x.split(':')[1]) for x in rt.group(1).split(',')] if rt else []
+            off = re.search(r' thr=(\S+)', a)
+            noff = sum(1 for x in off.group(1).split(',') if not x.split(':')[4].startswith('0/')) if off else '-'
+            ramp = re.search(r' ramp_ok=(\d)', a)
+            rows.append((pos, cores, subj, m.group(4), m.group(5), m.group(6), m.group(7), f3(t),
+                         f3(min(rv) / max(rv)) if rv and max(rv) > 0 else '-', noff, ramp.group(1) if ramp else '-'))
+            by.setdefault(cores, []).append(t)
+        table(L, ['pos', 'cores', 'subj', 'plain1 ms', 'K1 ms', 'plain2 ms', 'plain diff', 'K1 / plain (T1)',
+                  'K1 rate min / max', 'threads off-core', 'ramp_ok'], rows)
+        for c, v in by.items():
+            L.append('T1 on %s: K1 / plain median %s over %d trips (min %s, max %s); R3 cost ratio per kept weight = this / 0.5 = %s' % (
+                c, f3(med(v)), len(v), f3(min(v)), f3(max(v)), f3(med(v) / 0.5)))
+    return '\n'.join(L)
+
+
 def selftest():
     def run(pos, model, phase, tps, pool_hist7='c7=40', cap7=2841, niv=3, text='The ocean is salty.'):
         return {'pos': pos, 'id': '%s_off_%s' % (model, phase), 'model': model, 'phase': phase, 'decode_tps': tps,
@@ -270,10 +369,41 @@ def selftest():
     assert '| 2 | yi15-6b_off_on | True | 0.88 | True | 330 | 10 | 1 | 100/900 | 220/2500 | 0.997 | 2 | 1555 | 31.5 | 6.000 |' in r, r
     assert 'r73b (amendment 2): mem at start avail=2874MB; process count at run start (pids visible) [1]' in r, r
     print('selftest r42 ok')
+    # r43 (R79): arms, quads, ffn split, E-T29, texts
+    rep['kind'] = 'c3_decode_r79'
+    def ff(g, d, ud, sel):
+        return 'cpu-prof ab=A tok=1 us/token=1 head=0 router=0 majflt=0 minflt=0 mhz=1/1 nodes=1 barriers=1 kern=0 fuse=0 chunk2=0 | MUL_MAT 1:1+1 | ffn gate 32:%d+0 up 32:1000+0 down 32:%d+0 ud 32:%d+0 r1sel=%d' % (g, d, ud, sel)
+    rs = [run(1, 'yi15-6b', 'warmup', 5.0)]
+    for i, (a, t) in enumerate(zip('SRRSRSSR', (5.0, 5.5, 5.6, 5.1, 5.4, 4.9, 5.0, 5.5))):
+        r = run(i + 2, 'yi15-6b', 'on', t, text='A.' if a == 'S' else 'B.')
+        r['arm'] = 'stock' if a == 'S' else 'r1'
+        r['prof'] = [ff(1000, 2000, 0, 0)] * 3 if a == 'S' else [ff(700, 2000, 60, 30)] * 3
+        rs.append(r)
+    rep['runs'] = rs
+    r = r79report(rep)
+    assert 'yi15-6b: valid stock 4, R1 4; median decode stock 5.000, R1 5.500 tok/s; R1 / stock 1.100' in r, r
+    assert 'quad ratios R1 / stock (mean of the valid runs of each quad of four): 1.099, 1.101' in r, r
+    assert 'stock per-op us/token (median of run medians, 4 runs): gate 1000, up 1000, down 2000, ud 0, r1sel 0' in r, r
+    assert 'E-T29: R1 gate / stock gate 0.700 (kill line: above 0.85 -> not killed); (R1 gate + ud) / stock gate 0.760; down R1 / stock 1.000' in r, r
+    assert 'reply texts: stock 1 distinct, R1 1 distinct; R1 text equal to a stock text: no' in r, r
+    print('selftest r43 ok')
+    pr = {'kit': 'r43', 'app': '1.43.0+43', 'started': 't0', 'label': 'power-save off', 'plugged_start': False, 'blocks': [
+        {'block': 't1', 'ms': 30000, 'gate': {'timeout': False}, 'lines': [
+            'c3-probe: ud identity blk=t1 rows=256 k_in=11008 k1_real=12/12',
+            'c3-probe: ud arm blk=t1 pos=1 t_ms=1 cores=4,5,6,7 threads=4 kern=k1 subj=yi15-6b rows=4096 thr=4:0.998:6:0:0/156@-1,5:0.995:8:0:0/156@-1,6:0.997:3:0:0/156@-1,7:0.997:3:0:3/156@1 ramp_s=0.3 ramp_ok=1 max_mhz=x rate=4:100.0,5:100.0,6:100.0,7:50.0',
+            'c3-probe: ud trip blk=t1 pos=1 cores=4,5,6,7 kern=k1 subj=yi15-6b rows=4096 k_in=11008 d=0.5000 st1_ms=1.0 lever_ms=0.8 st2_ms=1.0 stock_diff=0.0 t_vs_stock=0.8000 k=1.6000']}]}
+    r = t1report(pr)
+    assert '| 1 | 4,5,6,7 | yi15-6b | 1.0 | 0.8 | 1.0 | 0.0 | 0.800 | 0.500 | 1 | 1 |' in r, r
+    assert 'T1 on 4,5,6,7: K1 / plain median 0.800 over 1 trips (min 0.800, max 0.800); R3 cost ratio per kept weight = this / 0.5 = 1.600' in r, r
+    print('selftest t1 ok')
 
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--selftest']:
         selftest()
     else:
-        print(report(json.load(open(sys.argv[1]))))
+        rep = json.load(open(sys.argv[1]))
+        if rep.get('kind') == 'c3_probe':
+            print(t1report(rep))
+        else:
+            print(report(rep) + (r79report(rep) if rep.get('kind') == 'c3_decode_r79' else ''))

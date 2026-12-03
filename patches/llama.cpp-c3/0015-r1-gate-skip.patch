@@ -1,0 +1,305 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 5184802dd..c92aa707f 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1719,6 +1719,61 @@ static void ggml_cpu_router_prep(const struct ggml_cgraph * cgraph, enum ggml_ty
+     }
+ }
+ 
++// vollie c3 0015 (memo-15 E-T29: R1 on the plain path; numerics = 0014's VOLLIE_UD_MODE=up, unchanged). llama-graph marks
++// the `gate` MUL_MAT of a SiLU-gated FFN (op_params[2] = VOLLIE_R1_TAG, src[2] = the `up` output) only when VOLLIE_UD=1 and
++// VOLLIE_UD_MODE=up. A marked op with one token (ne11 == 1) that reaches this stock path (plain rows: no extra buffer took
++// it) finds 0014's threshold on every thread (the round(0.7 n)-th largest |up|) and runs the stock vec_dot on the rows with
++// |up| >= it only; the other rows are written 0 and their bytes are never read. 0014's UD op after swiglu zeroes exactly
++// those rows, so what reaches `down` is 0014's. Unmarked ops (all of them with the knobs unset) and batches take stock's path.
++#define VOLLIE_R1_TAG 0x56523131
++static _Thread_local uint32_t * vollie_r1_buf = NULL; // ponytail: per-thread scratch, never freed (one n_ff of words per thread)
++static _Thread_local int64_t vollie_r1_cap = 0;
++static int64_t vollie_r1_sel_us = 0; // thread 0's threshold time under GGML_CPU_PROF, per profile window
++
++// the k-th largest |x[i]| (1 <= k <= n), exact (the value 0014's nth_element with std::greater finds): radix select on the
++// bits of |x| (non-negative floats order as their bit patterns), 11 + 11 + 10 bits, each pass over the survivors only
++static float vollie_r1_kth(const float * x, int64_t n, int64_t k) {
++    static const int sh[3] = { 21, 10, 0 };
++    static const uint32_t mk[3] = { 0x7ff, 0x7ff, 0x3ff };
++    if (vollie_r1_cap < n) {
++        free(vollie_r1_buf);
++        vollie_r1_buf = (uint32_t *) malloc(n * sizeof(uint32_t));
++        GGML_ASSERT(vollie_r1_buf && "vollie r1: out of memory");
++        vollie_r1_cap = n;
++    }
++    uint32_t * a = vollie_r1_buf;
++    int64_t m = n;
++    for (int64_t i = 0; i < n; i++) {
++        uint32_t u;
++        memcpy(&u, &x[i], sizeof u);
++        a[i] = u & 0x7fffffffu;
++    }
++    for (int p = 0; p < 3; p++) {
++        uint32_t h[2048] = { 0 };
++        for (int64_t i = 0; i < m; i++) h[(a[i] >> sh[p]) & mk[p]]++;
++        int64_t b = mk[p];
++        for (; b > 0 && h[b] < k; b--) k -= h[b];
++        int64_t j = 0;
++        for (int64_t i = 0; i < m; i++) if (((a[i] >> sh[p]) & mk[p]) == (uint32_t) b) a[j++] = a[i];
++        m = j;
++    }
++    float r;
++    memcpy(&r, &a[0], sizeof r);
++    return r;
++}
++
++// rows [r0, r1) of one token: the stock vec_dot where |up| >= tu, else 0
++static void vollie_r1_rows(const struct ggml_tensor * src0, const void * x, float * y, const float * up, float tu, int64_t r0, int64_t r1) {
++    ggml_vec_dot_t const vec_dot = type_traits_cpu[src0->type].vec_dot;
++    for (int64_t r = r0; r < r1; r++) {
++        if (fabsf(up[r]) >= tu) {
++            vec_dot(src0->ne[0], &y[r], 0, (const char *) src0->data + r * src0->nb[1], 0, x, 0, 1);
++        } else {
++            y[r] = 0.0f;
++        }
++    }
++}
++
+ void ggml_compute_forward_mul_mat(
+         const struct ggml_compute_params * params,
+               struct ggml_tensor * dst) {
+@@ -1779,6 +1834,11 @@ void ggml_compute_forward_mul_mat(
+     // nb01 >= nb00 - src0 is not transposed
+     //   compute by src0 rows
+ 
++    const struct ggml_tensor * r1_up = dst->src[2]; // vollie c3 0015
++    const bool r1 = r1_up && ggml_get_op_params_i32(dst, 2) == VOLLIE_R1_TAG && ne11 == 1 && ne12 == 1 && ne13 == 1 &&
++                    ne02 == 1 && ne03 == 1 && r1_up->type == GGML_TYPE_F32 && ggml_is_contiguous(r1_up) &&
++                    r1_up->ne[0] == ne01 && ggml_nrows(r1_up) == 1;
++
+     // TODO: extract to "extra_op"
+ #if GGML_USE_LLAMAFILE
+     // broadcast factors
+@@ -1787,7 +1847,7 @@ void ggml_compute_forward_mul_mat(
+ 
+     const bool src1_cont = ggml_is_contiguous(src1);
+ 
+-    if (!params->use_ref && src1_cont) {
++    if (!params->use_ref && src1_cont && !r1) {
+         for (int64_t i13 = 0; i13 < ne13; i13++)
+             for (int64_t i12 = 0; i12 < ne12; i12++)
+                 if (!llamafile_sgemm(params,
+@@ -1866,7 +1926,7 @@ UseGgmlGemm1:;
+     ggml_barrier(params->threadpool);
+ 
+ #if GGML_USE_LLAMAFILE
+-    if (!params->use_ref && src1->type != vec_dot_type) {
++    if (!params->use_ref && src1->type != vec_dot_type && !r1) {
+         const void* wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+         const size_t row_size = ggml_row_size(vec_dot_type, ne10);
+ 
+@@ -1922,6 +1982,16 @@ UseGgmlGemm2:;
+     const int64_t dr0 = (nr0 + nchunk0 - 1) / nchunk0;
+     const int64_t dr1 = (nr1 + nchunk1 - 1) / nchunk1;
+ 
++    float r1_tu = 0.0f; // vollie c3 0015: every thread finds the threshold itself (no barrier, no shared scratch)
++    const void * r1_x = (src1->type == vec_dot_type) ? src1->data : params->wdata;
++    if (r1) {
++        const int64_t s0 = ith == 0 && ggml_cpu_prof_on ? ggml_time_us() : 0;
++        r1_tu = vollie_r1_kth((const float *) r1_up->data, ne01, llround(0.7 * ne01));
++        if (s0) {
++            vollie_r1_sel_us += ggml_time_us() - s0;
++        }
++    }
++
+     // The first chunk comes from our thread_id, the rest will get auto-assigned.
+     int current_chunk = ith;
+ 
+@@ -1943,6 +2013,9 @@ UseGgmlGemm2:;
+         if ((nr0 % 2 != 0) || (ne11 % 2 != 0) || ((ir0_end - ir0_start) % 2 != 0) || ((ir1_end - ir1_start) % 2 != 0)) {
+             num_rows_per_vec_dot = 1;
+         }
++        if (r1) {
++            vollie_r1_rows(src0, r1_x, (float *) dst->data, (const float *) r1_up->data, r1_tu, ir0_start, ir0_end);
++        } else
+         ggml_compute_forward_mul_mat_one_chunk(params, dst, src0->type, num_rows_per_vec_dot, ir0_start, ir0_end, ir1_start, ir1_end);
+ 
+         if (nth >= nchunk0 * nchunk1) {
+@@ -4835,6 +4908,26 @@ static int64_t ggml_cpu_ab_tiny = 0;
+ static int64_t ggml_cpu_prof_comp[2][GGML_OP_COUNT], ggml_cpu_prof_wait[2][GGML_OP_COUNT];
+ static int     ggml_cpu_prof_cnt[2][GGML_OP_COUNT], ggml_cpu_prof_graphs[2], ggml_cpu_prof_tokens[2], ggml_cpu_prof_nodes[2], ggml_cpu_prof_barriers[2];
+ static int64_t ggml_cpu_prof_total[2];
++// vollie c3 0015: the FFN's MUL_MATs by weight (0 gate, 1 up, 2 down) and 0014's UD op (3, MAP_CUSTOM2), per A/B side:
++// count, thread 0's compute, its wait after the op; printed after the op table as "| ffn gate n:c+w up .. down .. ud .. r1sel=us"
++static int64_t vollie_prof_ffn[2][4][3];
++static int vollie_prof_ffn_kind(const struct ggml_tensor * node) {
++    if (node->op == GGML_OP_MAP_CUSTOM2) return 3;
++    if (node->op != GGML_OP_MUL_MAT) return -1;
++    const char * n = node->src[0]->name;
++    return strstr(n, "ffn_gate.") ? 0 : strstr(n, "ffn_up.") ? 1 : strstr(n, "ffn_down.") ? 2 : -1;
++}
++static int vollie_prof_ffn_str(char * out, size_t cap, int v, int g) {
++    if (vollie_prof_ffn[v][0][0] + vollie_prof_ffn[v][1][0] + vollie_prof_ffn[v][2][0] + vollie_prof_ffn[v][3][0] == 0) return 0;
++    static const char * const nm[4] = { "gate", "up", "down", "ud" };
++    int len = snprintf(out, cap, " | ffn");
++    for (int k = 0; k < 4 && len < (int) cap; k++) {
++        len += snprintf(out + len, cap - len, " %s %lld:%lld+%lld", nm[k], (long long) (vollie_prof_ffn[v][k][0] / g),
++                        (long long) (vollie_prof_ffn[v][k][1] / g), (long long) (vollie_prof_ffn[v][k][2] / g));
++    }
++    if (len < (int) cap) len += snprintf(out + len, cap - len, " r1sel=%lld", (long long) (vollie_r1_sel_us / g));
++    return len;
++}
+ static int64_t ggml_cpu_prof_kept[2], ggml_cpu_prof_ktok[2]; // kept expert slots / tokens, down projections
+ static int64_t ggml_cpu_prof_adv[2]; // Vollie: expert slices given MADV_WILLNEED (EXPERT_IO bit 1), profiled graphs, per A/B side
+ static bool    ggml_cpu_prof_anon[2];                        // the side read the GGML_EXPERT_ANON copies
+@@ -6472,6 +6565,7 @@ static void ggml_cpu_prof_dump_one(int v, int n_threads) {
+                     ggml_cpu_prof_cnt[v][o] / g, (long long) (ggml_cpu_prof_comp[v][o] / g), (long long) (ggml_cpu_prof_wait[v][o] / g));
+             }
+         }
++        if (len < (int) sizeof line - 160) vollie_prof_ffn_str(line + len, sizeof line - len, v, g); // vollie c3 0015
+         fprintf(stderr, "%s\n", line);
+         fflush(stderr);
+         return;
+@@ -6511,6 +6605,7 @@ static void ggml_cpu_prof_dump_one(int v, int n_threads) {
+         len += snprintf(line + len, sizeof line - len, " %s %d:%lld+%lld", ggml_op_name((enum ggml_op) o),
+             ggml_cpu_prof_cnt[v][o] / g, (long long) (ggml_cpu_prof_comp[v][o] / g), (long long) (ggml_cpu_prof_wait[v][o] / g));
+     }
++    if (len < (int) sizeof line - 160) vollie_prof_ffn_str(line + len, sizeof line - len, v, g); // vollie c3 0015
+     fprintf(stderr, "%s\n", line);
+     fflush(stderr);
+ }
+@@ -6537,6 +6632,8 @@ static void ggml_cpu_prof_reset(void) {
+     memset(ggml_cpu_prof_nodes, 0, sizeof ggml_cpu_prof_nodes);
+     memset(ggml_cpu_prof_barriers, 0, sizeof ggml_cpu_prof_barriers);
+     memset(ggml_cpu_prof_total, 0, sizeof ggml_cpu_prof_total);
++    memset(vollie_prof_ffn, 0, sizeof vollie_prof_ffn); // vollie c3 0015
++    vollie_r1_sel_us = 0;
+ }
+ 
+ static void ggml_cpu_prof_dump(int n_threads) {
+@@ -6784,6 +6881,12 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+             } else if (node->op == GGML_OP_MUL_MAT && ggml_cpu_is_router(node)) {
+                 ggml_cpu_prof_router[v] += ggml_time_us() - t0; // Vollie r15: the routers alone (C1-F16's ops)
+             }
++            const int fk = vollie_prof_ffn_kind(node); // vollie c3 0015
++            if (fk >= 0) {
++                vollie_prof_ffn[v][fk][0]++;
++                vollie_prof_ffn[v][fk][1] += t1 - t0;
++                vollie_prof_ffn[v][fk][2] += ggml_time_us() - t1;
++            }
+             ggml_cpu_prof_cnt[v][node->op]++;
+             ggml_cpu_prof_nodes[v]++;
+             ggml_cpu_prof_barriers[v] += barrier;
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 38d4f01ca..3d0ebd5a4 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1873,9 +1873,11 @@ llm_graph_qkv llm_graph_context::build_qkv(
+ // vollie c3 0010 (E-T25, declared numerics change): UD on the SiLU-gated FFN, VOLLIE_UD=1 only.
+ // Per position: zero h where |up| is not among the 70 % largest (gate rows skipped), then keep only
+ // the 50 % largest |h| as the input of down. Reference path (copy + nth_element), not a fast kernel.
++// vollie c3 0015: read at every graph build (was once per process), so a kit can switch arms between runs of one load;
++// a graph keeps the arm it was built with (a new prompt rebuilds it).
+ static bool vollie_ud_on() {
+-    static const bool on = [] { const char * e = getenv("VOLLIE_UD"); return e && strcmp(e, "1") == 0; }();
+-    return on;
++    const char * e = getenv("VOLLIE_UD");
++    return e && strcmp(e, "1") == 0;
+ }
+ 
+ // k-th largest |x| over n values (k >= 1)
+@@ -1889,16 +1891,13 @@ static float vollie_ud_kth(const float * x, int64_t n, int64_t k, std::vector<fl
+ // vollie c3 0014 (memo-15 E-T30, T3, E-T31, declared numerics change): VOLLIE_UD_MODE picks one half of 0010's rule.
+ // Unset: both rules, exactly 0010. "up": the |up| row rule alone (R1). "down": the |h| column rule alone (R3).
+ // "downw": the column rule on |h| x ||down column|| (WINA's score), norms from the VOLLIE_UD_CN table. Only with VOLLIE_UD=1.
+-static int vollie_ud_mode() {
+-    static const int m = [] {
+-        const char * e = getenv("VOLLIE_UD_MODE");
+-        if (!e || !*e) return 0;
+-        if (!strcmp(e, "up")) return 1;
+-        if (!strcmp(e, "down")) return 2;
+-        if (!strcmp(e, "downw")) return 3;
+-        GGML_ABORT("VOLLIE_UD_MODE must be up, down or downw");
+-    }();
+-    return m;
++static int vollie_ud_mode() {   // vollie c3 0015: read at every call, as vollie_ud_on
++    const char * e = getenv("VOLLIE_UD_MODE");
++    if (!e || !*e) return 0;
++    if (!strcmp(e, "up")) return 1;
++    if (!strcmp(e, "down")) return 2;
++    if (!strcmp(e, "downw")) return 3;
++    GGML_ABORT("VOLLIE_UD_MODE must be up, down or downw");
+ }
+ 
+ // VOLLIE_UD_CN: int32 L, n_ff; float32[L * n_ff] (memo-15-work/tom_sidecar.py)
+@@ -1919,6 +1918,28 @@ static const std::vector<std::vector<float>> & vollie_ud_cn() {
+     return t;
+ }
+ 
++// vollie c3 0015: the same k-th largest |x| as vollie_ud_kth, by radix select on the bits of |x| (ggml-cpu.c's vollie_r1_kth,
++// the gate skip's threshold); used for the `up` rule so the R1 arm does not pay nth_element twice. Exact, so the values are 0014's.
++static float vollie_ud_kth_radix(const float * x, int64_t n, int64_t k, std::vector<uint32_t> & a) {
++    static const int sh[3] = { 21, 10, 0 };
++    static const uint32_t mk[3] = { 0x7ff, 0x7ff, 0x3ff };
++    a.resize(n);
++    int64_t m = n;
++    for (int64_t i = 0; i < n; i++) { uint32_t u; memcpy(&u, &x[i], sizeof u); a[i] = u & 0x7fffffffu; }
++    for (int p = 0; p < 3; p++) {
++        uint32_t h[2048] = { 0 };
++        for (int64_t i = 0; i < m; i++) h[(a[i] >> sh[p]) & mk[p]]++;
++        int64_t b = mk[p];
++        for (; b > 0 && h[b] < k; b--) k -= h[b];
++        int64_t j = 0;
++        for (int64_t i = 0; i < m; i++) if (((a[i] >> sh[p]) & mk[p]) == (uint32_t) b) a[j++] = a[i];
++        m = j;
++    }
++    float r;
++    memcpy(&r, a.data(), sizeof r);
++    return r;
++}
++
+ static void vollie_ud_op(ggml_tensor * dst, const ggml_tensor * h, const ggml_tensor * up, int ith, int nth, void * userdata) {
+     GGML_ASSERT(h->type == GGML_TYPE_F32 && up->type == GGML_TYPE_F32 && ggml_are_same_shape(h, up));
+     GGML_ASSERT(ggml_is_contiguous(h) && ggml_is_contiguous(up) && ggml_is_contiguous(dst));
+@@ -1927,12 +1948,13 @@ static void vollie_ud_op(ggml_tensor * dst, const ggml_tensor * h, const ggml_te
+     const int mode = vollie_ud_mode();
+     const float * cn = (const float *) userdata;    // only for mode 3
+     std::vector<float> buf, sc;
++    std::vector<uint32_t> rbuf; // vollie c3 0015
+     for (int64_t r = ith; r < nr; r += nth) {
+         const float * hr = (const float *) h->data + r * n;
+         const float * ur = (const float *) up->data + r * n;
+         float * o = (float *) dst->data + r * n;
+         if (mode <= 1) {
+-            const float tu = vollie_ud_kth(ur, n, ku, buf);
++            const float tu = mode == 1 ? vollie_ud_kth_radix(ur, n, ku, rbuf) : vollie_ud_kth(ur, n, ku, buf); // 0015: radix for R1
+             for (int64_t i = 0; i < n; ++i) o[i] = fabsf(ur[i]) >= tu ? hr[i] : 0.0f;
+         } else {
+             for (int64_t i = 0; i < n; ++i) o[i] = hr[i];
+@@ -2027,6 +2049,7 @@ ggml_tensor * llm_graph_context::build_ffn(
+ 
+     ggml_tensor * tmp = up ? build_lora_mm(up, cur) : cur;
+     cb(tmp, "ffn_up", il);
++    ggml_tensor * vollie_gate_mm = nullptr; // vollie c3 0015
+ 
+     if (up_b) {
+         tmp = ggml_add(ctx0, tmp, up_b);
+@@ -2049,6 +2072,7 @@ ggml_tensor * llm_graph_context::build_ffn(
+                 {
+                     cur = build_lora_mm(gate, cur);
+                     cb(cur, "ffn_gate", il);
++                    vollie_gate_mm = cur; // vollie c3 0015
+                 } break;
+         }
+ 
+@@ -2096,6 +2120,14 @@ ggml_tensor * llm_graph_context::build_ffn(
+                     cur = ggml_map_custom2(ctx0, cur, tmp, vollie_ud_op, GGML_N_TASKS_MAX,
+                             vollie_ud_mode() == 3 ? (void *) vollie_ud_cn().at(il).data() : nullptr);
+                     cb(cur, "ffn_vollie_ud", il);
++                    // vollie c3 0015 (R1 on the plain path): mark the plain `gate` MUL_MAT so the CPU backend computes only the rows
++                    // the UD op keeps (one token, plain rows; see ggml-cpu.c VOLLIE_R1_TAG). The UD op above still zeroes the rest,
++                    // so the values are 0014's whatever the backend does with the mark.
++                    if (vollie_ud_mode() == 1 && vollie_gate_mm && vollie_gate_mm->op == GGML_OP_MUL_MAT &&
++                            vollie_gate_mm->src[0] == gate && !vollie_gate_mm->src[2]) {
++                        vollie_gate_mm->src[2] = tmp;
++                        vollie_gate_mm->op_params[2] = 0x56523131; // VOLLIE_R1_TAG
++                    }
+                 }
+                 type_gate = LLM_FFN_SEQ;
+             } else {

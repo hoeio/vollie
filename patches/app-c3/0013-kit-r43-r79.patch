@@ -1,0 +1,255 @@
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,8 +46,8 @@ typedef RunSpec = ({String id, String model, String proto, String group, String
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r42';
+-  static const app = '1.42.0+42';
++  static const kit = 'r43';
++  static const app = '1.43.0+43';
+ 
+   /// r28: the owner's label for the session, chosen on the start screen before the kit can start (memo-31 §7: session A
+   /// with Samsung's deep-sleeping list, session B without). Recorded in the report and in every cap probe.
+@@ -362,6 +362,32 @@ extension Research on Assistant {
+           ),
+       ];
+ 
++  /// Kit r43 (R79, campaign 3 memo-15 §4 E-T29; memo-15-work/tom-r43-build.md): stock against R1 (0014's up-first `gate` row
++  /// rule, VOLLIE_UD=1 VOLLIE_UD_MODE=up; c3 0015 skips the rows on the plain path) in real decode under choice A. Per model, in
++  /// R73's order: R73b's two warm-ups (no wait), then three ABBA quads ([r79Order]: Yi and DeepSeek S R R S | R S S R | S R R S,
++  /// Llama-2 the mirror) of gated official32 runs with R73b's rest, touch, chunked hold and touch pass. Every gated run carries
++  /// R73's per-token profile (GGML_CPU_PROF, A/A label) so both arms pay the same; its lines (with 0015's `| ffn gate up down ud`
++  /// split) are kept in the row's prof list. proto 'r73b' (R73b's instrument); block 'r79'.
++  static const _r1 = {'VOLLIE_UD': '1', 'VOLLIE_UD_MODE': 'up'};
++  static const r79Order = ['SRRSRSSRSRRS', 'RSSRSRRSRSSR'];
++  static List<RunSpec> get runsR79 {
++    final b = runsR73b, out = <RunSpec>[];
++    for (var mi = 0; mi < blockPlan.length; mi++) {
++      final mine = [for (final s in b) if (s.model == blockPlan[mi].model) s];
++      out.addAll(mine.where((s) => s.phase == 'warmup'));
++      final c = mine.firstWhere((s) => s.phase == 'on');
++      for (final ch in r79Order[mi % 2].split('')) {
++        final r1 = ch == 'R';
++        out.add((
++          id: '${c.model}_r79_${r1 ? 'r1' : 'stock'}', model: c.model, proto: 'r73b', group: c.group, phase: 'on',
++          arm: r1 ? 'r1' : 'stock', kind: 'official32', env: {...c.env, ..._profOn, if (r1) ..._r1}, repack: c.repack,
++          threads: c.threads, reps: 1, pause: 0, gate: true, gateRule: c.gateRule, hold: c.hold, block: 'r79',
++        ));
++      }
++    }
++    return out;
++  }
++
+   /// The routed-expert tensors (*_exps) of each file as [start, end) byte ranges, from the frozen files' tensor tables
+   /// (gguf-py: data offset, data offset + bytes, adjacent tensors merged); the residency counter splits the page cache
+   /// into experts and the rest. olmoe-Mi: 48 tensors in 32 runs, 2,768,240,640 B.
+@@ -533,6 +559,7 @@ extension Research on Assistant {
+   ];
+   static Set<String> get _knobs => {
+         ..._knownKnobs, for (final r in runs) ...r.env.keys, for (final r in runsR78) ...r.env.keys,
++        for (final r in runsR79) ...r.env.keys, // r43: VOLLIE_UD, VOLLIE_UD_MODE
+         for (final m in kitModels) ...m.load.keys,
+       };
+ 
+@@ -1095,7 +1122,10 @@ extension Research on Assistant {
+   /// Kit r38 (R77, patches/llama.cpp-c3/0012): the CPU kernel costs of UD's A' half and Y1b, no GPU, no model: udk1 (K1 on
+   /// `down` 4096 x 11008 at keep 0.5 on real UD masks), udr1 (Y1b in place on real 70 % `gate` row lists, 11008 x 4096), y1bd
+   /// (dense Y1b against ggml plain / repack / KleidiAI at 4096 x 4096, 11008 x 4096, 4096 x 11008). Every r37 block is dropped.
+-  static const c3Blocks = ['udk1', 'udr1', 'y1bd'];
++  ///
++  /// Kit r43 (R79 T1, patches/llama.cpp-c3/0016): t1 only, K1 on `down` at keep 0.5 against ggml's plain mat-vec (choice A's
++  /// path) in chains plain | K1 | plain on 4-7 (twice) and cpu 4.
++  static const c3Blocks = ['t1'];
+   /// r36: a block that has not returned after this long is recorded as hung (`hang`, the lines it wrote to
+   /// <dir>/x4-live-<blk>.txt plus `x4 hang blk=`) and the run goes on; the native call is left behind in its isolate.
+   static const c3BlockLimit = Duration(seconds: 600);
+@@ -1128,6 +1158,7 @@ extension Research on Assistant {
+     await DeviceProfile.keepScreenOn(true);
+     final started = DateTime.now();
+     final unloaded = _loadedPath?.split('/').last;
++    final home = _loadedPath; // r43: reloaded at the end, so the R79 decode can follow the T1 probe
+     if (_loadedPath != null) await unload();
+     const ch = MethodChannel('vollie/downloads');
+     final st = Map<String, Object?>.from(await ch.invokeMethod<Map>('kitStorage') ?? const {});
+@@ -1147,9 +1178,9 @@ extension Research on Assistant {
+           'battery_c_start': b0.tempC, 'plugged_start': b0.plugged, 'model_unloaded': unloaded,
+           'kernel_release': DeviceProfile.unameRelease(), 'probe_dir': dir,
+           'free_start': st['internalFree'],
+-          'design': 'campaign 3 R77 UD and Y1b kernel costs (memo-13-work/tom-r38-build.md): blocks '
+-              '${Research.c3Blocks.join(' ')}; r16 gate before each block (up to 180 s); cool start (no other probe before it); '
+-              'CPU only, weights streamed cold from DRAM; sets 4-7 and cpu 4; chains stock | lever | stock, arms 0.3 s warm-up + clock wait + 1.0 s measured; '
++          'design': 'campaign 3 R79 T1, K1 down vs ggml plain (memo-15-work/tom-r43-build.md): blocks '
++              '${Research.c3Blocks.join(' ')}; r16 gate before each block (up to 180 s); '
++              'CPU only, weights streamed cold from DRAM; sets 4-7 (twice) and cpu 4; chains ggml_plain | K1 | ggml_plain, arms 0.3 s warm-up + clock wait + 1.0 s measured; '
+               'canary line after every arm; a block not done after '
+               '${Research.c3BlockLimit.inSeconds} s is recorded as hung and the run goes on; report saved before and after every block',
+           'blocks': blocks,
+@@ -1223,6 +1254,11 @@ extension Research on Assistant {
+       optimizing = null;
+       kitNote = 'c3 probe done ($label, ${Research.sessionLabel}). Save it to Downloads and send the file.';
+       _kitChanged();
++      if (home != null) {
++        try {
++          await load(home);
++        } catch (_) {}
++      }
+     }
+   }
+ 
+@@ -1232,7 +1268,8 @@ extension Research on Assistant {
+ 
+   /// [r78] false: R73's decode run (unchanged); true: kit r41's residency probe R78 ([Research.runsR78]).
+   /// [r73b] true (kit r42): R73 under amendment 2 ([Research.runsR73b]); saved as R73's report (research key and file).
+-  Future<void> researchRun({bool r78 = false, bool r73b = false}) async {
++  /// [r79] true (kit r43): R79, stock against R1 ([Research.runsR79]); saved as R73's report, kind c3_decode_r79.
++  Future<void> researchRun({bool r78 = false, bool r73b = false, bool r79 = false}) async {
+     if (_loadedPath == null || isBusy || optimizing != null || researching) return;
+     final dir = _kitDir!;
+     final home = _loadedPath!;
+@@ -1262,7 +1299,7 @@ extension Research on Assistant {
+     } catch (_) {
+       Research.runtime = 'c2';
+     }
+-    final plan = r78 ? Research.runsR78 : r73b ? Research.runsR73b : Research.runs;
++    final plan = r78 ? Research.runsR78 : r79 ? Research.runsR79 : r73b ? Research.runsR73b : Research.runs;
+     // r27: the storage step first (exec check, internal copies), before the idle baseline and every warm-up.
+     final ({Map<String, String>? paths, Map<String, Object?> rec}) storage;
+     try {
+@@ -1467,7 +1504,7 @@ extension Research on Assistant {
+         'skipped': 'prefix reuse (llamadart re-ingests an identical prompt), 3 threads (time)',
+       };
+     }
+-    if (r73b) {
++    if (r73b || r79) {
+       report['kind'] = 'c3_decode_r73b';
+       report['r73b'] = {
+         'plan': 'campaign 3 R73 under amendment 2 (kit r42; R78-result.md §3, §5): R73\'s run list, env, prompt, template and '
+@@ -1487,6 +1524,19 @@ extension Research on Assistant {
+         'embd_ranges': Research.embdRanges,
+       };
+     }
++    if (r79) {
++      report['kind'] = 'c3_decode_r79';
++      report['r79'] = {
++        'plan': 'campaign 3 R79 (kit r43; memo-15 §4 E-T29): per model (Yi, Llama-2, DeepSeek) R73b\'s 2 warm-ups, then 12 gated '
++            'official32 runs in ABBA quads ${Research.r79Order} (S = stock, R = R1), each with R73b\'s rest, touch, chunked hold and '
++            'touch pass; choice A, one load per model',
++        'r1': 'VOLLIE_UD=1 VOLLIE_UD_MODE=up (c3 0014 numerics: h kept where |up| is among the round(0.7 n) largest); c3 0015 marks the '
++            'gate MUL_MAT and the CPU module computes only those rows at one token on plain rows (row bytes of the rest never read)',
++        'profile': 'every gated run: GGML_CPU_PROF=1 per-token lines (A/A label, R73\'s profiled env); 0015 appends '
++            '"| ffn gate n:c+w up n:c+w down n:c+w ud n:c+w r1sel=us" (thread 0, us per token); full lines in the row\'s prof list',
++        'graph': 'VOLLIE_UD / VOLLIE_UD_MODE are read at every graph build (0015), so the arm switches between runs of one load',
++      };
++    }
+     Future<void> save() => _prefs.setString(r78 ? Research.residencyKey : Assistant._researchKey, jsonEncode(report));
+     void show(String s) {
+       final t = DateTime.now().difference(started).inSeconds;
+@@ -1533,7 +1583,7 @@ extension Research on Assistant {
+         if (p.tok != null) {
+           (row['tok'] as List<List<Object>>).add(p.tok!);
+           if (p.c1) row['tok_format'] = 'c1';
+-          if (row['kind'] == 'profiled32') (row['prof'] as List).add(p.line);
++          if (row['kind'] == 'profiled32' || (row['env'] as Map).containsKey('GGML_CPU_PROF')) (row['prof'] as List).add(p.line); // r43
+         } else {
+           (row['c2'] as List).add(p.line);
+         }
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -411,7 +411,7 @@ class _PerformanceCard extends StatelessWidget {
+           builder: (_, v, __) => OutlinedButton.icon(
+             onPressed: busy || optimizing || v == null ? null : assistant.capProbe,
+             icon: const Icon(Icons.speed_rounded),
+-            label: const Text('Run cap probe r42 (6 min, no model)'),
++            label: const Text('Run cap probe r43 (6 min, no model)'),
+           ),
+         ),
+       if (!assistant.researching && assistant.capProbeReport != null)
+@@ -453,7 +453,7 @@ class _PerformanceCard extends StatelessWidget {
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r42 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r43 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -469,19 +469,30 @@ class _PerformanceCard extends StatelessWidget {
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run research kit r42: choose the session label first' : 'Run research kit r42 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                    label: Text(v == null ? 'Run research kit r43: choose the session label first' : 'Run research kit r43 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+                   ),
+                   // r41 (R78): the residency probe, a separate action
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r78: true),
+                     icon: const Icon(Icons.memory_rounded),
+-                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r42: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r43: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
+                   ),
+                   // r42 (R73 amendment 2): R73's run list with 60 s rests, touch and the chunked hold + touch pass
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r73b: true),
+                     icon: const Icon(Icons.timer_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r42: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r43: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
++                  ),
++                  // r43 (R79): T1 kernel cell first (no model), then stock vs R1 in real decode
++                  OutlinedButton.icon(
++                    onPressed: busy || optimizing || v == null ? null : assistant.c3Probe,
++                    icon: const Icon(Icons.grid_on_rounded),
++                    label: Text(v == null ? 'Run c3 probe R79 T1: choose the session label first' : 'Run c3 probe R79 T1 (kit r43: K1 down vs plain, no model; ~3-8 min; no charger)'),
++                  ),
++                  OutlinedButton.icon(
++                    onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r79: true),
++                    icon: const Icon(Icons.compare_arrows_rounded),
++                    label: Text(v == null ? 'Run c3 decode R79: choose the session label first' : 'Run c3 decode R79 (kit r43: stock vs R1, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
+                   ),
+                 ]),
+               ),
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@ name: vollie
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.42.0+42
++version: 1.43.0+43
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -191,4 +191,27 @@ void main() {
+           : isEmpty);
+     }
+   });
++  test('kit r43: R79 run list (R73b warm-ups, three ABBA quads stock / R1 per model, profiled, R73b rest)', () {
++    final b = Research.runsR73b, c = Research.runsR79;
++    expect(c.length, 3 * (2 + 12));
++    expect([for (final s in c) s.model].toSet().length, 3);
++    for (var mi = 0; mi < 3; mi++) {
++      final m = Research.blockPlan[mi].model;
++      final mine = [for (final s in c) if (s.model == m) s];
++      final wu = [for (final s in b) if (s.model == m && s.phase == 'warmup') s];
++      expect(mine.take(2).map((s) => s.id).toList(), wu.map((s) => s.id).toList());
++      final claim = b.firstWhere((s) => s.model == m && s.phase == 'on');
++      final q = mine.skip(2).toList();
++      expect(q.map((s) => s.arm == 'r1' ? 'R' : 'S').join(), mi.isEven ? 'SRRSRSSRSRRS' : 'RSSRSRRSRSSR');
++      for (final s in q) {
++        expect([s.proto, s.phase, s.kind, s.gate, s.gateRule, s.hold, s.block, s.threads],
++            ['r73b', 'on', 'official32', true, 'rest60', claim.hold, 'r79', claim.threads]);
++        final extra = {for (final e in s.env.entries) if (claim.env[e.key] != e.value) e.key: e.value};
++        expect(claim.env.keys.every(s.env.containsKey), true);
++        expect(extra, {'GGML_CPU_PROF': '1', 'GGML_CPU_AB_TOKEN': '1', 'GGML_CPU_AB': 'knob:MMID_FUSE+CHUNK2:1:1',
++                       if (s.arm == 'r1') ...{'VOLLIE_UD': '1', 'VOLLIE_UD_MODE': 'up'}});
++      }
++    }
++    expect(Research.c3Blocks, ['t1']);
++  });
+ }

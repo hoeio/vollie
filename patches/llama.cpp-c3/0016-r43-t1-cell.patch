@@ -1,0 +1,90 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+index 8e8ee63ea..95adc3f73 100644
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -4692,6 +4692,8 @@ template <class P, class U> MV run_mv(const std::vector<int> & set, P prep, U un
+ struct AR { std::string kern, subj; int rows = 0, K = 0; double d = 1, bytes = 0, ms = -1; long mats = 0; };
+ struct B38 {
+     Out & o; const char * blk; Therm th; clk::time_point t0 = clk::now(); int pos = 0; std::vector<int> set; std::vector<AR> ch;
++    std::string ref = "stock";   // c3 0016: the kern a trip's two neighbours must be (t1: ggml_plain)
++    bool rate = false;           // c3 0016: probe arms add rate= (per thread: work units per wall second of its measured window)
+     B38(Out & o_, const char * b) : o(o_), blk(b) {}
+     void emit(AR a, const std::string & pq, const std::string & tail, const std::string & buft) {
+         const double t_ms = secs(t0, clk::now()) * 1e3;
+@@ -4704,12 +4706,14 @@ struct B38 {
+     void probe(AR a, const MV & r) {
+         a.mats = r.mats; a.ms = r.mats ? r.c.secs * 1e3 / r.mats : -1;
+         char b[64]; snprintf(b, sizeof b, "cpu_ok=%d/%d ", r.c.cpu_ok, r.c.n);
+-        emit(a, pq(r.ms, "%.4f"), b + ("thr=" + thr(r.c, set)) + " mhz=" + r.c.m0 + "->" + r.c.m1 + " mhz_range=" + r.c.mz.str() + " " + rampstr(r.c.rp), "probe");
++        std::string rt;
++        if (rate) { rt = " rate="; for (int i = 0; i < r.c.n; i++) { char q[48]; snprintf(q, sizeof q, "%s%d:%.1f", i ? "," : "", set[i], r.c.wall[i] > 0 ? r.c.u[i] / r.c.wall[i] : -1.0); rt += q; } }
++        emit(a, pq(r.ms, "%.4f"), b + ("thr=" + thr(r.c, set)) + " mhz=" + r.c.m0 + "->" + r.c.m1 + " mhz_range=" + r.c.mz.str() + " " + rampstr(r.c.rp) + rt, "probe");
+     }
+     void close() {   // levers between two stock arms of this chain
+         for (size_t i = 1; i + 1 < ch.size(); i++) {
+             const AR & s1 = ch[i - 1], & a = ch[i], & s2 = ch[i + 1];
+-            if (a.kern == "stock" || s1.kern != "stock" || s2.kern != "stock") continue;
++            if (a.kern == ref || s1.kern != ref || s2.kern != ref) continue;
+             const double sm = (s1.ms + s2.ms) / 2, t = s1.ms > 0 && s2.ms > 0 && a.ms > 0 ? a.ms / sm : -1;
+             o.line("ud trip blk=%s pos=%d cores=%s kern=%s subj=%s rows=%d k_in=%d d=%.4f st1_ms=%.4f lever_ms=%.4f st2_ms=%.4f stock_diff=%.4f t_vs_stock=%.4f k=%.4f",
+                    blk, pos - (int) ch.size() + (int) i, setname(set).c_str(), a.kern.c_str(), a.subj.c_str(), a.rows, a.K, a.d, s1.ms, a.ms, s2.ms,
+@@ -4823,12 +4827,40 @@ void y1bd(Out & o) {
+         }
+     }
+ }
++// c3 0016 (kit r43, R79 T1): K1 on `down` (4096 x 11008, keep 0.5, the real UD masks as udk1) against ggml's plain mat-vec of the
++// same shape (--no-repack: ggml_vec_dot_q4_0_q8_0, choice A's path; 128 MB of copies through gtime, as y1bd's ggml_plain).
++// Chains ggml_plain | K1 Yi | ggml_plain | K1 Llama-2 | ggml_plain | K1 DeepSeek | ggml_plain on 4-7 twice, then on cpu 4 once;
++// a trip line per K1 arm (t_vs_stock = K1 ms / mean of its two ggml_plain neighbours). K1 arms print rate= per thread.
++void t1(Out & o) {
++    B38 B(o, "t1"); B.ref = "ggml_plain"; B.rate = true; const std::vector<UMask> U = umasks(); masks_lines(o, U);
++    const IdW I = idw(F38); int nk = 0, ok = 0; for (const UMask & m : U) if (m.ok) { nk++; ok += id_k1(I, m.in); }
++    o.line("ud identity blk=t1 rows=256 k_in=%d k1_real=%d/%d", F38, ok, nk);
++    GB g; if (!g.init()) { o.line("ud error=no_cpu_backend blk=t1"); return; }
++    o.line("ud backend blk=t1 %s", g.desc().c_str());
++    Arena A; if (!A.make()) { o.line("ud error=mmap blk=t1 errno=%d", errno); return; }
++    const Sh s{ 4096, F38 }; const std::vector<bq8> x = rand_x(F38 / QK, false);
++    const std::vector<uint8_t> tq = templ(GGML_TYPE_Q4_0, s.K, 64); WSet ws;
++    if (!gws(g, ws, "CPU", s, tq)) { o.line("ud skip blk=t1 kern=ggml_plain rows=%d k_in=%d buft=CPU got=%s", s.rows, s.K, ws.buft.empty() ? "none" : ws.buft.c_str()); return; }
++    o.line("ud setup blk=t1 shape=4096x%d arena_mb=%zu copies=%zu ggml_copies=%zu warm_s=%.1f meas_s=%.1f sets=4-7|4-7|4 setup_s=%.1f", F38, A.n >> 20, A.n / s.bytes(),
++           std::max<size_t>(5, ((size_t) 128 << 20) / s.bytes()), W38, M38, secs(B.t0, clk::now()));
++    B.t0 = clk::now();
++    auto plain = [&] {
++        const GCell r = gtime(g, ws.gf, B.set, W38, M38); const int nc = ggml_graph_n_nodes(ws.gf);
++        AR a; a.kern = "ggml_plain"; a.subj = "-"; a.rows = s.rows; a.K = s.K; a.bytes = (double) s.bytes(); a.mats = r.calls * nc; a.ms = a.mats ? r.secs * 1e3 / a.mats : -1;
++        B.emit(a, "-1/-1/-1", gline(r, B.set), ws.buft);
++    };
++    for (const auto & set : { SETS38[0], SETS38[0], SETS38[1] }) {
++        B.set = set; plain();
++        for (const char * sj : SUBJ38) { parm(B, A, s, x, "k1", of(U, sj)); plain(); }
++        B.close();
++    }
++}
+ void r38(Out & o, const char * blk, const char * dir) {
+     FILE * live = nullptr; if (!o.tee && (live = fopen((std::string(dir) + "/x4-live-" + blk + ".txt").c_str(), "w"))) o.tee = live;
+     if (CAN_WS.empty()) { CAN_WS.resize((size_t) 256 << 10); fill_q4x4(CAN_WS.data(), CAN_WS.size()); init_x(); }
+     auto tl = [&](const char * when) { Therm t; o.line("ud therm blk=%s when=%s status=%s hr=%s thermal_pwrlevel=%s max_mhz=%s", blk, when, t.status().c_str(), t.hr().c_str(), kg("thermal_pwrlevel").c_str(), maxstr().c_str()); };
+     tl("before");
+-    if (!strcmp(blk, "udk1")) udk1(o); else if (!strcmp(blk, "udr1")) udr1(o); else y1bd(o);
++    if (!strcmp(blk, "udk1")) udk1(o); else if (!strcmp(blk, "udr1")) udr1(o); else if (!strcmp(blk, "t1")) t1(o); else y1bd(o);
+     tl("after");
+     if (live) { o.tee = nullptr; fclose(live); }
+ }
+@@ -4846,7 +4878,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     auto t0 = clk::now();
+     static const char * const known[] = { "hdr", "p2", "p2d", "x1", "x2", "p1", "a", "l1", "l4", "l23", "l5", "l6", "l7", "anon34", "anon42", "x3b", "x3g", "x3c", "x3r",
+                                           "x4i", "x4a", "x4b", "x4f", "x4c", "x4d", "x4e", "x4m", "x4s", "x4r", "x4d_c", "x4e1_c", "x4e2_c", "x4e3_c", "x4k_c",
+-                                          "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd" };
++                                          "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd", "t1" };
+     bool ok = false; for (const char * k : known) ok |= !strcmp(block, k);
+     if (!ok) return -2;
+     hdr(o);
+@@ -4866,7 +4898,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     else if (!strcmp(block, "x2")) x2(o);
+     else if (block[0] == 'x' && block[1] == '3') r34::x3(o, block, dir ? dir : ".");
+     else if (block[0] == 'x' && block[1] == '4') r35::x4(o, block, dir ? dir : ".");
+-    else if (!strcmp(block, "udk1") || !strcmp(block, "udr1") || !strcmp(block, "y1bd")) r38::r38(o, block, dir ? dir : ".");
++    else if (!strcmp(block, "udk1") || !strcmp(block, "udr1") || !strcmp(block, "y1bd") || !strcmp(block, "t1")) r38::r38(o, block, dir ? dir : ".");
+     else p1(o, dir ? dir : ".");
+     o.line("%s end s=%.1f", block, secs(t0, clk::now()));
+     return (int) o.n;
