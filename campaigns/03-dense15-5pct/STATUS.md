@@ -623,3 +623,13 @@ Corrected, all threads on-core: K1 ÷ plain about 0.92 to 1.18, median about 1.0
 option 2 (re-run T1 with fixed pinning) on the wrong figure; the lead reports the correction before building.*
 
 | 2026-12-04 | 43 (lead) | Correction: T1 on-core estimate is ~1.04 (dynamic split), not 0.35-0.45; option 2 re-put to the owner. |
+
+## Update 2026-12-04 (owner decision): R3 recorded dead; UD line closed
+
+Owner, 2026-12-04 ("1번으로 가죠", after the corrected estimate): R3 (`down` keep 0.5 through K1, A′) is recorded dead on R79 T1
+(4-7 K1 ÷ plain 1.698 measured; about 1.04 *estimated* with all threads on-core). With R1 killed (R79) and R3 dead, the UD line
+(memo-13 to memo-15) is closed; no T1 re-run, no kit r44. Choice A stands at its stock: R73b 6.24 / 4.67 / 4.75 tok/s (*device*).
+No lever is on the build list. Next: the lead proposes the campaign's next step to the owner (a new joint research round on an open
+question, or stop and record); nothing runs until the owner chooses.
+
+| 2026-12-04 | 44 (lead) | Owner: R3 dead, UD line closed; no lever on the build list; next step to be chosen by the owner. |
