@@ -602,3 +602,18 @@ R1 `gate` ÷ stock `gate` 0.935 / 0.945 / 0.956 (line 0.85); decode R1 ÷ stock 
 waits for the c3 probe JSON (`vollie-c3probe-r43-*.json`); the owner sent R73b's report again instead.
 
 | 2026-12-04 | 41 (lead) | R79 decode scored: R1 killed; T1 waits for the probe JSON. |
+
+## Update 2026-12-04 (lead): R79 T1 scored, R3 dead as written
+
+Probe JSON `vollie-c3probe-r43-2026-12-04T1707.json` (`c650ff8a…4e9c`); `reports/R79-result.md` §2, §3, §5. K1 ÷ ggml plain on `down`:
+4-7 median **1.698** (six trips 1.165 to 1.925; T1a miss), cpu 4 **0.713** (T1b hit). Rule: ≥ 1.00 on 4-7 → **R3 dead at four threads**;
+the A′ `down` copy is not priced. Brier 0.25 over the six R79 statements. Caveats (reported, not voids): the probe ran after the decode run
+(warm, A78 cap 2,150 at the end), and in every 4-7 K1 arm one or two probe threads sat on a little core at 0.20 to 0.23 of the others'
+rate while ggml's plain arms stayed on-core; with all threads on-core K1 ÷ plain might be 0.35 to 0.45 (*estimated*, upper bound).
+With R1 and R3 both out, no priced lever remains on choice A or A′ beyond the stock (R73b 6.24 / 4.67 / 4.75 tok/s *device*).
+
+Open for the owner: (1) record R3 as dead and close the UD line; (2) fix the probe's thread pinning (or run K1 inside ggml's pool) and
+re-run T1 under an amendment written first; (3) stop campaign 3 and record (12 tok/s on all three: P under 0.001, judgement).
+Tags still for the owner: `prereg-R73`, `R76`, `R77`, `R78`, `R79` (`a6c29c3`).
+
+| 2026-12-04 | 42 (lead) | R79 T1 scored: K1/plain 1.698 on 4-7 → R3 dead as written (off-core probe threads noted); options to the owner. |
