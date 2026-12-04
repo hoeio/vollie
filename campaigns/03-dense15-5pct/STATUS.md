@@ -593,3 +593,12 @@ HF `vollie-kits` `r43/` (`d7617ab3`), APK sha checked `44ff821c…e7e7`. Waiting
 
 | 2026-12-04 | 39 (lead) | Kit r43 built, R79 pre-registered and uploaded (HF `d7617ab3`); waiting for the run. |
 | 2026-12-04 | 40 (annie) | README refresh: patch READMEs (c3 0014-0016, app 0011-0013, sha256 checked on disk), root README and campaigns/README brought to R73b, R78, R79 waiting, memo-15 goal line; dated notes for stale lines. |
+
+## Update 2026-12-04 (lead): R79 decode scored (T1 probe JSON still to come)
+
+Decode JSON `vollie-research-r43-2026-12-04T1555.json` (`e69704b4…173e`); `reports/R79-result.md`. No void. **R1 killed** by rule:
+R1 `gate` ÷ stock `gate` 0.935 / 0.945 / 0.956 (line 0.85); decode R1 ÷ stock 1.016 / 1.007 / 0.977 (quad medians); the UD op adds 3.5 to
+3.7 ms per token. Stock arm 5.27 / 4.43 / 4.61 tok/s (Yi −15 % vs R73b, warmer phone, cap 1,555). Brier 0.26 over R1a to R1d. T1 (K1 `down`)
+waits for the c3 probe JSON (`vollie-c3probe-r43-*.json`); the owner sent R73b's report again instead.
+
+| 2026-12-04 | 41 (lead) | R79 decode scored: R1 killed; T1 waits for the probe JSON. |
