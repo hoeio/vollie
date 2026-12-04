@@ -157,3 +157,26 @@ Kit r40 (version 1.40.0+40, versionCode 40), applied after 0009 (119 lines); sam
 `lib/settings_screen.dart`, `pubspec.yaml`. The download button asks first on mobile data ("Use mobile data" / "Wait for Wi-Fi") and then
 downloads; `kitStorageStep` still refuses to download on a metered network. Everything else, including every native library, is r39's.
 This is the kit for R73 under `campaigns/03-dense15-5pct/prereg/R73-amendment-1.md`. Details: `memo-13-work/tom-r40-build.md`.
+
+## 0011-kit-r41-residency.patch
+
+Kit r41 (version 1.41.0+41, versionCode 41), applied after 0010 (716 lines); same package and certificate. sha256
+`cd59a34629f8691cbcc56c7552b8445924d09a772f8cc1d8e55e46e1e7a870a9` (checked 2026-12-04). Changes `lib/research.dart`, `lib/device.dart`,
+`lib/settings_screen.dart`, `pubspec.yaml`, `test/kit_lines_test.dart`. The R78 residency probe: a fixed rest per wait (polled every 5 s,
+no early exit), touch on against off, recovery arms, per-token I/O records. Native libraries are r40's. Parser:
+`tools/c3_residency_parse.py`. Scored in `campaigns/03-dense15-5pct/reports/R78-result.md`. Details: `memo-14-work/tom-r41-build.md`.
+
+## 0012-kit-r42-r73b.patch
+
+Kit r42 (version 1.42.0+42, versionCode 42), applied after 0011 (221 lines); same package and certificate. sha256
+`d73327acd07bdedafaf8a35dd935ce3b5d5c013ef5f00752c5eedf09a4b70817` (checked 2026-12-04). Action "c3 decode R73b": R73's 39 runs with a
+fixed 60 s rest, touch in the rest, a chunked hold plus a touch pass, no gate void. All 14 native libraries are r41's. This is the kit
+for `prereg/R73-amendment-2.md`; scored in `campaigns/03-dense15-5pct/reports/R73-result.md` §7. Details: `memo-14-work/tom-r42-build.md`.
+
+## 0013-kit-r43-r79.patch
+
+Kit r43 (version 1.43.0+43, versionCode 43), applied after 0012 (255 lines); same package and certificate. sha256
+`a81f2c433ce9d72396e0683d0a1576c59ef669635ce8a6d26d2c1ded29999a39` (checked 2026-12-04). Changes `lib/research.dart`,
+`lib/settings_screen.dart`, `pubspec.yaml`, `test/kit_lines_test.dart`. Two actions for R79: R1 on the plain
+path in real decode (ABBA quads, R73b's rest, touch and hold) and the T1 kernel cell (c3 `0016`). The CPU module differs from r42's (c3
+0014 to 0016). Pre-registered in `prereg/R79-r1-plain-t1-device.md`; waiting for the run. Details: `memo-15-work/tom-r43-build.md`.

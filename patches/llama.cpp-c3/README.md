@@ -228,3 +228,29 @@ cache is built, so a prompt tokenized with special-token parsing (the app's) mat
 id (`vollie-vocab-control id= text=`). Text tokenized without special parsing (`llama-perplexity`) is unchanged. The kit sets
 `VOLLIE_VOCAB_CONTROL=6` only while Yi loads (owner, 2026-11-24: `<|im_start|>` is one token; 167 to 156 prompt tokens, *host*). Kit r39
 is built from c3 0001, 0002, 0003, 0005, 0007, 0008, 0009, 0012, 0013. Details: `memo-13-work/tom-r39-build.md`.
+
+## 0014-ud-modes-const-heads.patch: UD modes and constant heads (declared numerics change, off by default)
+
+Changes only `src/llama-graph.cpp` (139 lines), after 0010. sha256 `cec528b01132e9cf2ceee80b81292c29e10e13d2888bff176989a357c10ba2e8`
+(checked 2026-12-04). `VOLLIE_UD_MODE` (read only with `VOLLIE_UD=1`): unset is 0010 exactly; `up` is the |up| top-70 % row rule alone
+(R1); `down` is the |h| top-50 % column rule alone (R3); `downw` ranks the columns by |h| times the `down` column norm (needs
+`VOLLIE_UD_CN=<table>`); any other value aborts. `VOLLIE_HEADS=<table>` replaces the listed heads' attention output by a calibration
+constant (KV-cache `build_attn` only; reference path). Host results (*host*): R1 alone and R3 alone fit the budget, the weighted mask and
+the constant heads were killed. Details: `campaigns/03-dense15-5pct/reports/memo-15-work/tom-host-tests.md`.
+
+## 0015-r1-gate-skip.patch: R1 skips `gate` rows on the plain path (numerics only inside the existing knob)
+
+Changes `ggml/src/ggml-cpu/ggml-cpu.c` and `src/llama-graph.cpp` (305 lines), on 0014. sha256
+`eb6fc4e8ca13fdac70401b5315cffcd2af339f18e29917866ed2ddca3e9807ea` (checked 2026-12-04). With `VOLLIE_UD=1 VOLLIE_UD_MODE=up` the plain
+`gate` MUL_MAT at one token runs the stock `vec_dot` only on rows with |up| at or above 0014's threshold (exact radix select per thread);
+the other rows are written 0 and their bytes are not read. Values equal 0014's (identity checked, *host*). Before this, 0010 and 0014
+computed all rows and zeroed afterwards. `VOLLIE_UD` and `VOLLIE_UD_MODE` are now read at every graph build; under `GGML_CPU_PROF` each
+`cpu-prof` line gets per-op columns. Details: `memo-15-work/tom-r43-build.md` §2.
+
+## 0016-r43-t1-cell.patch: probe block `t1` for kit r43 (no numerics change)
+
+Changes only `src/llama-vollie-probe.cpp` (90 lines; the build notes say "on 0012"). sha256
+`faeb34d10d9e9b969f996d4396f7831f87f47a757b3c36703c6ec6b4438fdfdf` (checked 2026-12-04). Still off unless `VOLLIE_PROBE` is set. Block `t1`:
+K1 `down` (4096 x 11008, keep 0.5, R77's 12 real masks) against ggml's plain mat-vec, chain plain, K1 per model, plain; each K1 arm prints
+`rate=`. Kit r43 is built from c3 0001, 0002, 0003, 0005, 0007, 0008, 0009, 0010, 0012, 0013, 0014, 0015, 0016. Scored in R79 (waiting
+for the run). Details: `memo-15-work/tom-r43-build.md`.

@@ -11,7 +11,7 @@ log of every measurement. The work is organised as **campaigns**, each with its 
 |---|---|---|
 | 1 | 20 tok/s on a Snapdragon 888 phone, one frozen Granite-4.0-H-Tiny file, perplexity budget +2 % | **done**: median **20.51 tok/s** (*device*, R49). Frozen at commit `686f17d`. Described on this page |
 | 2 | 25 tok/s on the same phone, a 7B-class model, budget +5 % | **closed (owner, 2026-11-21)**: goal met on OLMoE-1B-7B, not on Granite-4.0-H-Tiny. OLMoE b5 num + touch median **27.21 tok/s**, 1 of 10 runs below 25.0 (*device*, R70; power saving off, deep-sleeping list on, warm start); Granite num 23.21 tok/s, 10 of 10 below 25.0 (*device*). Result: [CAMPAIGN.md](campaigns/02-25toks-5pct/CAMPAIGN.md), state: [STATUS.md](campaigns/02-25toks-5pct/STATUS.md) |
-| 3 | 12 tok/s on **each** of three dense 7B-class models of different families (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), file not changed, budget +5 % | **open, research; goal not reachable by any priced lever** (*estimated*). Probes only so far, no decode round. [Campaign 3 in brief](#campaign-3-in-brief) below. State: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md), goal: [CAMPAIGN.md](campaigns/03-dense15-5pct/CAMPAIGN.md). *Updated 2026-11-27: this row said "15 tok/s (first goal)" and "R72 ... scoring pending"; true until Amendment 1 (2026-11-21) and the scoring of R72 (2026-11-22).* |
+| 3 | 12 tok/s on **each** of three dense 7B-class models of different families (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), file not changed, budget +5 % | **open, research; goal not reachable by any priced lever** (*estimated*). Probes and one valid stock decode round (R73b: 6.24 / 4.67 / 4.75 tok/s, *device*); next R79, waiting. [Campaign 3 in brief](#campaign-3-in-brief) below. State: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md), goal: [CAMPAIGN.md](campaigns/03-dense15-5pct/CAMPAIGN.md). *Updated 2026-12-04: this row said "Probes only so far, no decode round"; R73b (2026-12-03) is a decode round. Updated 2026-11-27: this row said "15 tok/s (first goal)" and "R72 ... scoring pending"; true until Amendment 1 (2026-11-21) and the scoring of R72 (2026-11-22).* |
 
 ### Campaign 3 in brief
 
@@ -21,28 +21,36 @@ log of every measurement. The work is organised as **campaigns**, each with its 
 - **Goal (Amendment 1, owner, 2026-11-21):** 12 tok/s, median of 10 plain runs, on each of three dense 7B-class models of different
   families; all three must pass. Perplexity at most +5 % over each served file's stock, at `-b 512` and `-ub 1`. The files are not changed.
   The goal was lowered from 15 tok/s after estimates were known; it is an owner decision, not a result.
-- **Device rounds so far are probes:** R69, R72, R74, R75, R76, R77 ran with no model loaded. No decode round has run.
-  *Updated 2026-11-30: this line said "R73 stays held".*
-- **Latest scored round: R77** (kit r38, 2026-11-28, CPU kernel costs of UD and Y1b): every 4-7 triplet is void by the off-core rule, so
-  no decision rule fires; D1 (K1 `down` k, cpu 4) 2.543, hit (*device*, [R77-result](campaigns/03-dense15-5pct/reports/R77-result.md)).
-- **Next round: R73** (choice A stock decode on the three subjects), pre-registered, kit r40 (amendment 1: the model download is allowed
-  over mobile data). Waiting for the owner's run; no R73 result exists
-  ([prereg](campaigns/03-dense15-5pct/prereg/R73-choice-a-stock-decode-device.md), [amendment 1](campaigns/03-dense15-5pct/prereg/R73-amendment-1.md)).
+- **Device rounds:** R69, R72, R74 to R77 were probes with no model loaded. R73 (stock decode) ran twice on kit r40 and both runs were
+  void (gate timeout, residency lost). R78 (kit r41) probed residency; R73b (kit r42) is the first valid decode round.
+  *Updated 2026-12-04: this line said "No decode round has run" and "R73 stays held".*
+- **Residency finding (R78, *device*):** with the touch helper on, 0 MB of the model was lost per wait on all three models, so the rule is a
+  fixed 60 s rest with touch, a chunked hold and a touch pass ([R78-result](campaigns/03-dense15-5pct/reports/R78-result.md), 5 hits and 4 misses).
+- **Latest scored round: R73b** (kit r42, 2026-12-03, choice A stock decode, no void, residency held): **6.24 / 4.67 / 4.75 tok/s**
+  for Yi / Llama-2 / DeepSeek, medians of 10 (*device*), against the goal of 12
+  ([R73-result](campaigns/03-dense15-5pct/reports/R73-result.md) section 7). This is a stock baseline, not a goal claim.
+  *Updated 2026-12-04: this line named R77 as the latest scored round; R77 (cells void, D1 hit) is in its result file.*
+- **Next round: R79** (kit r43: R1 `gate`-row skip on the plain path in real decode, and the T1 K1 `down` cell), pre-registered, kit on
+  Hugging Face. **Waiting for the owner's run; no R79 result exists**
+  ([prereg](campaigns/03-dense15-5pct/prereg/R79-r1-plain-t1-device.md)).
   The three served files are public on Hugging Face, [`HoeioUser/vollie3`](https://huggingface.co/HoeioUser/vollie3).
   The GPU lane was probed (R74 to R76) and its work was ended by the owner on 2026-11-26 after R76 (design G not built).
 - **Body load path:** choice A (owner, 2026-11-24): the app's rule as it is, plain mapped rows, no copies. It is the headline. Arm A'
   (owner, 2026-11-27) is a separate, labelled arm: choice A plus a head copy and `down` in a column-major layout, with a same-state
   stock and a residency gate; an A' number is never quoted as an A number ([CAMPAIGN.md](campaigns/03-dense15-5pct/CAMPAIGN.md), end).
-- **Best estimates, Yi / Llama-2 / DeepSeek, tok/s (*estimated*, [memo-13](campaigns/03-dense15-5pct/reports/memo-13-work/bonnie-ud-check.md)):**
-  choice A with the row skip alone 6.73 / 6.13 / 5.88; arm A' with UD 8.08 / 6.94 / 7.51 (DeepSeek's 7.51 uses width 2 with lookup
-  matches). Nothing reaches 12.
-- **Why:** a width-1 token is bus-bound. The bus term alone is 104 / 122 / 114 ms against 79.2 ms per token for 12 tok/s
-  (*estimated*, [Bonnie](campaigns/03-dense15-5pct/reports/memo-13-work/bonnie-cpu-ladder.md)). A new scheme must cut weight touches per token
-  to about half, in bytes and in arithmetic.
+- **Where the goal stands (*estimated*, [memo-15](campaigns/03-dense15-5pct/reports/memo-15-next-lever.md)):** 12 tok/s is 83.3 ms per token
+  at run level. Best reachable, Yi / Llama-2 / DeepSeek: choice A about 6.6 / 4.9 / 5.0 tok/s at the 1,555 MHz cap, 7.3 / 5.9 / 6.3 uncapped;
+  P(12 on all three) under 0.001 (judgement). Decode at the cap is compute-bound; the cap is about 30 % of the gap.
+  *Updated 2026-12-04: the 2026-11-27 estimates (choice A 6.73 / 6.13 / 5.88, arm A' with UD 8.08 / 6.94 / 7.51, memo-13) were priced before
+  R73b and are superseded by the re-base on R73b's *device* medians.*
+- **Why (2026-11-27, *estimated*, [Bonnie](campaigns/03-dense15-5pct/reports/memo-13-work/bonnie-cpu-ladder.md)):** a width-1 token is bus-bound.
+  The bus term alone is 104 / 122 / 114 ms against 79.2 ms per token for 12 tok/s. A new scheme must cut weight touches per token
+  to about half, in bytes and in arithmetic. *memo-15 later put the line at 83.3 ms (run level, the app's rate).*
 - **UD** (skip `gate` rows chosen by `up`, then use half the `down` columns) is a numerics change. It passes the host perplexity screens so
   far: UD over same-build stock 1.0134 to 1.0250 on 40 chunks, Yi full set `-b 512` 1.0179 (repack) / 1.0177 (KleidiAI), kill line 1.035
   (*host*, [E-T25](campaigns/03-dense15-5pct/reports/memo-13-work/tom-et25.md)). Full-set runs for Llama-2 and DeepSeek were still running on 2026-11-27.
-- **Odds:** P(all three at 12) about 0.002 (judgement). The campaign stays open; closing or realigning it is the owner's decision.
+  *Updated 2026-12-04: full-set host ratios to same-build stock for R1 alone are 1.0142 / 1.0167 / 1.0113 and for R3 alone 1.0071 / 1.0158 / 1.0079 (Yi / Llama-2 / DeepSeek, *host*, [tom-host-tests](campaigns/03-dense15-5pct/reports/memo-15-work/tom-host-tests.md)); the weighted mask and constant heads were killed.*
+- **Odds:** P(all three at 12) under 0.001 (judgement, memo-15; it was about 0.002 before 2026-12-03). The campaign stays open; closing or realigning it is the owner's decision.
 
 **[Vollie](https://play.google.com/store/apps/details?id=com.insaneutils.vollie) is the Android app that runs
 this work, so you can reproduce the result on your own phone.** The app's source code is not in this repository.

@@ -592,3 +592,4 @@ plain path at one token (before, 0010/0014 computed all rows and zeroed); 0016 a
 HF `vollie-kits` `r43/` (`d7617ab3`), APK sha checked `44ff821c…e7e7`. Waiting for the run (restart, 60 min rest, ~65 min, two JSONs).
 
 | 2026-12-04 | 39 (lead) | Kit r43 built, R79 pre-registered and uploaded (HF `d7617ab3`); waiting for the run. |
+| 2026-12-04 | 40 (annie) | README refresh: patch READMEs (c3 0014-0016, app 0011-0013, sha256 checked on disk), root README and campaigns/README brought to R73b, R78, R79 waiting, memo-15 goal line; dated notes for stale lines. |
