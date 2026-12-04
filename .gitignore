@@ -14,3 +14,6 @@ tools/device-bin/
 .dart_tool/
 pubspec.lock
 .DS_Store
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

@@ -617,3 +617,9 @@ re-run T1 under an amendment written first; (3) stop campaign 3 and record (12 t
 Tags still for the owner: `prereg-R73`, `R76`, `R77`, `R78`, `R79` (`a6c29c3`).
 
 | 2026-12-04 | 42 (lead) | R79 T1 scored: K1/plain 1.698 on 4-7 → R3 dead as written (off-core probe threads noted); options to the owner. |
+
+*Correction 2026-12-04 (lead): the "0.35 to 0.45" figure above assumed a static split; the probe's K1 split is dynamic (shared counter).
+Corrected, all threads on-core: K1 ÷ plain about 0.92 to 1.18, median about 1.04 (*estimated*; `R79-result.md` §5 note). The owner chose
+option 2 (re-run T1 with fixed pinning) on the wrong figure; the lead reports the correction before building.*
+
+| 2026-12-04 | 43 (lead) | Correction: T1 on-core estimate is ~1.04 (dynamic split), not 0.35-0.45; option 2 re-put to the owner. |

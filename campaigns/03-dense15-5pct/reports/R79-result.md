@@ -70,3 +70,10 @@ over R1a to R1d.)*
   probe's own stock terms).
 - A real R3 would run inside ggml's thread pool (the decode's `VOLLIE_POOL` pinning), not the probe's, so the off-core failure may not
   apply to it. Whether that is worth a probe fix and a re-run is the owner's call (STATUS, 2026-12-04).
+
+*Correction 2026-12-04 (lead): the "0.35 to 0.45" bullet above is wrong. The probe's K1 threads take rows from a shared counter
+(`tom-r43-build.md`), so the split is dynamic, not static: every arm did about 31.8 work units per mat-vec in total, shared by rate. With
+all four threads at the fastest thread's rate, K1 ÷ plain would be about **0.92 / 1.14 / 1.18 / 0.98 / 0.99 / 1.10, median about 1.04**
+(*estimated*, arm time × sum of rates ÷ (4 × max rate)). That is at the dead line (1.00), not under the build line (0.85). The fast
+threads themselves ran at about 8,800 units/s against 10,570 on one thread alone, and 14.1 MB per mat-vec in about 0.9 ms is about
+15 GB/s, well under the bus: at four threads K1 is compute-bound at these clocks.*
