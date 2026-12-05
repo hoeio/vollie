@@ -10,6 +10,9 @@
 # 0015's "| ffn gate .. up .. down .. ud .. r1sel=" split (E-T29: R1 gate / stock gate, kill above 0.85), and the reply texts.
 # The kit's c3 probe report (vollie-c3probe-r43-*.json, block t1) gets the "R79 T1" section: K1 `down` / ggml plain per trip
 # (T1), the per-thread rates of the K1 arms and the placement labels (reported, not a void).
+# Kit r44 (R80, memo-16-work/tom-r44-build.md): "c3 decode R80" (kind c3_decode_r80) adds the "R80" section: stock against
+# no-sub (c3 0017) in R79's design; per model the quad ratios no-sub / stock of decode time and tok/s, gate/up/down op ratios,
+# TTFT ratio, the A78 cap per run, the identity of the replies (text and text_ids) and 0018's q4ns= marker per arm.
 # usage: python3 -I tools/c3_decode_parse.py <report.json>      python3 -I tools/c3_decode_parse.py --selftest
 # Every number printed is *device* (from the phone's report); medians and ratios are arithmetic on them.
 import json, re, statistics, sys
@@ -278,6 +281,66 @@ def r79report(rep):
     return '\n'.join(L)
 
 
+Q4NS = re.compile(r' q4ns=(\d)')
+
+
+def r80report(rep):
+    """R80: stock against no-sub. Voids as R79: power saving on, charger, error or no decode (killed), file sha at end (model)."""
+    L = ['', '## R80: stock against no-sub (choice A; valid runs; every number *device*, ratios arithmetic)']
+    runs = rep.get('runs', [])
+    for m, d in (rep.get('models') or {}).items():
+        if d.get('sha256_end') != d.get('expected_sha256'):
+            L.append('%s: VOID (file sha256 at end differs)' % m)
+            continue
+        seq = [r for r in runs if r.get('model') == m and r.get('arm') in ('stock', 'nosub')]
+        ok = lambda r: valid(r) and r.get('decode_tps')
+        quads, qt, qs = 0, [], []
+        for i in range(0, len(seq) - 3, 4):
+            g = [r for r in seq[i:i + 4] if ok(r)]
+            s_ = [r['decode_tps'] for r in g if r['arm'] == 'stock']
+            n_ = [r['decode_tps'] for r in g if r['arm'] == 'nosub']
+            if len(g) == 4:
+                quads += 1
+            if s_ and n_:
+                qs.append(statistics.mean(n_) / statistics.mean(s_))
+                qt.append(statistics.mean(1 / x for x in n_) / statistics.mean(1 / x for x in s_))
+        arm = {a: [r for r in seq if ok(r) and r['arm'] == a] for a in ('stock', 'nosub')}
+        tps = {a: [r['decode_tps'] for r in arm[a]] for a in arm}
+        L.append('%s: valid stock %d, no-sub %d, complete quads %d%s; median decode stock %s, no-sub %s tok/s' % (
+            m, len(tps['stock']), len(tps['nosub']), quads, ' (fewer than 2: NOT MEASURED)' if quads < 2 else '',
+            f3(med(tps['stock'])), f3(med(tps['nosub']))))
+        L.append('  quad ratios no-sub / stock, decode time per token: %s -> median %s (kill line: above 0.95); tok/s: %s -> median %s' % (
+            ', '.join(f3(x) for x in qt), f3(med(qt)), ', '.join(f3(x) for x in qs), f3(med(qs))))
+        f = {a: [x for x in (ffn_of(r) for r in arm[a]) if x] for a in arm}
+        fm = {a: [med([x[k] for x in f[a]]) for k in range(3)] if f[a] else None for a in f}
+        for a in arm:
+            if fm[a]:
+                L.append('  %s per-op us/token (median of run medians, %d runs): gate %s, up %s, down %s' % (
+                    a, len(f[a]), *(f3(x, 0) for x in fm[a])))
+        if fm['stock'] and fm['nosub']:
+            L.append('  op ratios no-sub / stock: gate %s, up %s, down %s' % tuple(
+                f3(fm['nosub'][k] / fm['stock'][k] if fm['stock'][k] else None) for k in range(3)))
+        tt = {a: med([r.get('ttft_ms') for r in arm[a]]) for a in arm}
+        L.append('  TTFT median stock %s ms, no-sub %s ms; no-sub / stock %s' % (
+            f3(tt['stock'], 0), f3(tt['nosub'], 0), f3(tt['nosub'] / tt['stock'] if tt['stock'] and tt['nosub'] else None)))
+        caps = []
+        for r in seq:
+            c = [x[6] for x in (r.get('clk_1hz') or []) if isinstance(x[6], int) and x[6] > 0]
+            caps.append('%s:%s:%s%s' % (r.get('pos'), 'N' if r['arm'] == 'nosub' else 'S', min(c) if c else '-',
+                                        '' if ok(r) else '(void)'))
+        L.append('  min A78 cap per run (pos:arm:MHz): %s' % ' '.join(caps))
+        done = [r for r in seq if not r.get('error') and r.get('decode_tps')]
+        tx = {a: {r.get('text') for r in done if r['arm'] == a} for a in arm}
+        ids = {a: {json.dumps(r.get('text_ids')) for r in done if r['arm'] == a} for a in arm}
+        same = bool(tx['stock']) and tx['nosub'] == tx['stock'] and ids['nosub'] == ids['stock']
+        L.append('  identity (every completed run): stock %d distinct texts, no-sub %d; no-sub text and text_ids equal stock\'s: %s' % (
+            len(tx['stock']), len(tx['nosub']), 'yes' if same else 'NO'))
+        mk = {a: sorted({x for r in arm[a] for l in (r.get('prof') or []) for x in Q4NS.findall(l)}) for a in arm}
+        L.append('  q4ns marker in the per-token lines: stock %s, no-sub %s (expected 0 and 1)' % (
+            ','.join(mk['stock']) or '-', ','.join(mk['nosub']) or '-'))
+    return '\n'.join(L)
+
+
 TRIP = re.compile(r'ud trip blk=t1 pos=(\d+) cores=(\S+) kern=k1 subj=(\S+) .* st1_ms=(\S+) lever_ms=(\S+) st2_ms=(\S+) stock_diff=(\S+) t_vs_stock=(\S+)')
 
 
@@ -396,6 +459,31 @@ def selftest():
     assert '| 1 | 4,5,6,7 | yi15-6b | 1.0 | 0.8 | 1.0 | 0.0 | 0.800 | 0.500 | 1 | 1 |' in r, r
     assert 'T1 on 4,5,6,7: K1 / plain median 0.800 over 1 trips (min 0.800, max 0.800); R3 cost ratio per kept weight = this / 0.5 = 1.600' in r, r
     print('selftest t1 ok')
+    # r44 (R80): stock / no-sub quads, op and TTFT ratios, caps, identity, q4ns, voids
+    rep = {'kind': 'c3_decode_r80', 'models': {'yi15-6b': {'expected_sha256': 'a', 'sha256_end': 'a'},
+                                               'llama2-7b': {'expected_sha256': 'b', 'sha256_end': 'x'}}}
+    def ns(g, ns_):
+        return ff(g, 2000, 0, 0) + ' q4ns=%d' % ns_
+    rs = [run(1, 'yi15-6b', 'warmup', 5.0)]
+    for i, (a, t) in enumerate(zip('SNNSNSSN', (5.0, 6.0, 6.0, 5.0, 5.0, 4.0, 4.0, 5.0))):
+        r = run(i + 2, 'yi15-6b', 'on', t, cap7=1555 if i else 1785, text='Same.')
+        r.update({'arm': 'stock' if a == 'S' else 'nosub', 'ttft_ms': 9000.0 if a == 'S' else 8100.0, 'text_ids': [1, 2]})
+        r['prof'] = [ns(1000, 0)] * 3 if a == 'S' else [ns(800, 1)] * 3
+        rs.append(r)
+    rs[-1]['power'] = {'powerSave': True}
+    rep['runs'] = rs
+    r = r80report(rep)
+    assert 'yi15-6b: valid stock 4, no-sub 3, complete quads 1 (fewer than 2: NOT MEASURED); median decode stock 4.500, no-sub 6.000 tok/s' in r, r
+    assert 'quad ratios no-sub / stock, decode time per token: 0.833, 0.800 -> median 0.817 (kill line: above 0.95); tok/s: 1.200, 1.250 -> median 1.225' in r, r
+    assert 'op ratios no-sub / stock: gate 0.800, up 1.000, down 1.000' in r, r
+    assert 'TTFT median stock 9000 ms, no-sub 8100 ms; no-sub / stock 0.900' in r, r
+    assert 'min A78 cap per run (pos:arm:MHz): 2:S:1785 3:N:1555' in r and '9:N:1555(void)' in r, r
+    assert "no-sub text and text_ids equal stock's: yes" in r, r
+    assert 'q4ns marker in the per-token lines: stock 0, no-sub 1 (expected 0 and 1)' in r, r
+    assert 'llama2-7b: VOID (file sha256 at end differs)' in r, r
+    rs[2]['text_ids'] = [1, 3]
+    assert "no-sub text and text_ids equal stock's: NO" in r80report(rep)
+    print('selftest r80 ok')
 
 
 if __name__ == '__main__':
@@ -406,4 +494,5 @@ if __name__ == '__main__':
         if rep.get('kind') == 'c3_probe':
             print(t1report(rep))
         else:
-            print(report(rep) + (r79report(rep) if rep.get('kind') == 'c3_decode_r79' else ''))
+            k = rep.get('kind')
+            print(report(rep) + (r79report(rep) if k == 'c3_decode_r79' else r80report(rep) if k == 'c3_decode_r80' else ''))

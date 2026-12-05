@@ -658,3 +658,11 @@ E-T35 (R79 row puzzle) handed to Tom; a kit only if they pass, with a pre-regist
 Next: owner's go for kit r44 and a pre-registration (R80: no-sub vs stock decode arms, R79's ABBA design in ggml's pool).
 
 | 2026-12-05 | 46 (lead) | Tom's memo-16 host tests: no-sub (0017) bit-identical, 12 → 8 vector ops, host decode 0.84 to 0.90; kit pending owner. |
+
+## Update 2026-12-05 (lead): kit r44 and R80 prereg
+
+Owner approved R80 ("1번으로 가죠"). Tom built kit r44 (`memo-16-work/tom-r44-build.md`): R79's decode action with R1 replaced by the
+no-sub dot (0017) and a `q4ns=` profile marker (0018); APK `dc70d73c…2124`. Prereg `prereg/R80-q4-nosub-device.md`. Next: upload r44 to
+HF (write token from the owner), then the owner's run.
+
+| 2026-12-05 | 47 (lead) | Kit r44 built, R80 pre-registered; upload waits for the token. |

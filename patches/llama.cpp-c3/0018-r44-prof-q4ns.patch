@@ -1,0 +1,12 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 4f946cfa5..1ff2581f1 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -4955,6 +4955,7 @@ static int vollie_prof_ffn_str(char * out, size_t cap, int v, int g) {
+                         (long long) (vollie_prof_ffn[v][k][1] / g), (long long) (vollie_prof_ffn[v][k][2] / g));
+     }
+     if (len < (int) cap) len += snprintf(out + len, cap - len, " r1sel=%lld", (long long) (vollie_r1_sel_us / g));
++    if (len < (int) cap) len += snprintf(out + len, cap - len, " q4ns=%d", ggml_cpu_q4_nosub); // vollie c3 0018: 0017 on in this graph
+     return len;
+ }
+ static int64_t ggml_cpu_prof_kept[2], ggml_cpu_prof_ktok[2]; // kept expert slots / tokens, down projections
