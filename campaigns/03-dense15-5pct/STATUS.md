@@ -666,3 +666,5 @@ no-sub dot (0017) and a `q4ns=` profile marker (0018); APK `dc70d73c…2124`. Pr
 HF (write token from the owner), then the owner's run.
 
 | 2026-12-05 | 47 (lead) | Kit r44 built, R80 pre-registered; upload waits for the token. |
+
+| 2026-12-05 | 48 (lead) | Kit r44 on HF (`r44/`, rev `28db2fd2`, APK sha matches prereg); R80 waits for the owner's run. |
