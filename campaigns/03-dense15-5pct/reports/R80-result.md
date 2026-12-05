@@ -46,3 +46,13 @@ choice A's build list**. Switching it on by default in a later build waits for t
 - Quad ratios are noisy (Llama-2 quad 1 is 1.182 because of the pos-17 page loss); the op ratios, from the per-token profile, are the
   steadier reading.
 - Against the goal: 6.13 / 5.19 / 5.35 tok/s against 12. No goal claim; P(12 on all three) under 0.001 (judgement, unchanged).
+
+*Correction 2026-12-05 (lead), from `memo-16-work/tom-yi-gap.md` (Tom; reproduced by the lead with `tom_yi_clock.py`): "same cap" in §4
+is wrong. Within Yi's decodes the A78 ran at 1,555 or 1,881 MHz, and the fast state fell on 56 % of stock tokens against 30 % of no-sub
+tokens. At matched clock Yi's no-sub ÷ stock is gate 0.834 / up 0.837 / down 0.873 / whole token 0.872 at 1,555 (Llama-2 at 1,555:
+0.835 / 0.839 / 0.874 / 0.867), and 0.859 / 0.860 / 0.921 / 0.891 at 1,881 (*device*, per-token medians). DeepSeek had the same mix,
+weaker (stock 0.38 vs no-sub 0.17 at 1,881). Yi's TTFT at 1,555 alone is about 0.83. Yi's FFN weights are all Q4_0 with Llama-2's shapes
+and `q4ns=1` is on every Yi no-sub token: the kernel ran. The scores and the rule outcome stand as written (N1 Yi 0.956 is still a miss);
+the gap is a clock-mix artefact of the run order, not a property of Yi. Also: the parser's "min A78 cap" column reads `clk_1hz[6]`
+(the X1); the A78 is `[5]`. They moved together this session, so no number changes; the label is to be fixed in a new parser section
+with per-clock op ratios, decided in the next pre-registration.*

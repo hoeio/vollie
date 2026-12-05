@@ -682,3 +682,9 @@ Owner, 2026-12-05 ("2로 가죠"): the no-sub dot is switched on by default in t
 until one is needed), and Tom looks on host and in R80's JSON for why Yi gains less (`memo-16-work/tom-yi-gap.md`), no phone run.
 
 | 2026-12-05 | 50 (lead) | Owner: no-sub on by default from the next build; Yi-gap analysis to Tom (host only). |
+
+Yi gap explained (`memo-16-work/tom-yi-gap.md`): a clock mix, not the model. Stock arms had more tokens at 1,881 MHz (Yi 56 % vs 30 %);
+at matched clock Yi's no-sub ÷ stock is 0.872 per token at 1,555 (Llama-2 0.867). No runtime fix needed. Next pre-registration: per-clock
+op ratios in the parser and the A78 cap label (`clk_1hz[5]`, not `[6]`).
+
+| 2026-12-05 | 51 (lead) | Yi no-sub gap = clock mix in run order (matched clock 0.872, as Llama-2); R80 scores stand. |
