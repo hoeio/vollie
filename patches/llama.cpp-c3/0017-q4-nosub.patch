@@ -1,0 +1,158 @@
+diff --git a/ggml/src/ggml-cpu/arch/arm/quants.c b/ggml/src/ggml-cpu/arch/arm/quants.c
+index dea6e7bcc..0927765d7 100644
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -594,6 +594,69 @@ void ggml_vec_dot_q4_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
+     *s = sumf;
+ }
+ 
++// Vollie c3 0017 (memo-16 E-T33): the plain Q4_0 x Q8_0 dot in bias form. Stock subtracts 8 from every nibble of every
++// row; here the nibbles stay unsigned (0..15) and each int32 lane starts at c = -8 * (the lane's sum of activations),
++// which depends only on y and is made once per activation column by ggml_vollie_q4_nosub_prep (dy = y's scales as f32).
++// Every int32 lane equals stock's lane (sum (q - 8) y = sum q y - 8 sum y, exact in int32), and the float steps and
++// their order are stock's, so the result is bit-identical. Used only by mul_mat_one_chunk with one row per call and
++// only where the stock NEON path below would run (dotprod, no SVE); elsewhere these are never called.
++#if defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_SVE)
++void ggml_vollie_q4_nosub_prep(int n, const void * GGML_RESTRICT vy, int32_t * GGML_RESTRICT c, float * GGML_RESTRICT dy) {
++    const block_q8_0 * GGML_RESTRICT y = vy;
++    const int8x16_t m8 = vdupq_n_s8(-8);
++    for (int ib = 0; ib < n / QK8_0; ib++) {
++        vst1q_s32(c + 4*ib, vdotq_s32(vdotq_s32(vdupq_n_s32(0), vld1q_s8(y[ib].qs), m8), vld1q_s8(y[ib].qs + 16), m8));
++        dy[ib] = GGML_CPU_FP16_TO_FP32(y[ib].d);
++    }
++}
++
++void ggml_vec_dot_q4_0_q8_0_nosub(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                  const int32_t * GGML_RESTRICT c, const float * GGML_RESTRICT dy) {
++    const int qk = QK8_0;
++    const int nb = n / qk;
++    const block_q4_0 * GGML_RESTRICT x = vx;
++    const block_q8_0 * GGML_RESTRICT y = vy;
++
++    int ib = 0;
++    float32x4_t sumv0 = vdupq_n_f32(0.0f);
++    float32x4_t sumv1 = vdupq_n_f32(0.0f);
++    const uint8x16_t m4b = vdupq_n_u8(0x0F);
++
++    for (; ib + 1 < nb; ib += 2) {
++        const block_q4_0 * GGML_RESTRICT x0 = &x[ib + 0];
++        const block_q4_0 * GGML_RESTRICT x1 = &x[ib + 1];
++        const block_q8_0 * GGML_RESTRICT y0 = &y[ib + 0];
++        const block_q8_0 * GGML_RESTRICT y1 = &y[ib + 1];
++
++        const uint8x16_t v0_0 = vld1q_u8(x0->qs);
++        const uint8x16_t v0_1 = vld1q_u8(x1->qs);
++
++        const int32x4_t p_0 = vdotq_s32(vdotq_s32(vld1q_s32(c + 4*ib), vreinterpretq_s8_u8(vandq_u8(v0_0, m4b)), vld1q_s8(y0->qs)),
++                                        vreinterpretq_s8_u8(vshrq_n_u8(v0_0, 4)), vld1q_s8(y0->qs + 16));
++        const int32x4_t p_1 = vdotq_s32(vdotq_s32(vld1q_s32(c + 4*ib + 4), vreinterpretq_s8_u8(vandq_u8(v0_1, m4b)), vld1q_s8(y1->qs)),
++                                        vreinterpretq_s8_u8(vshrq_n_u8(v0_1, 4)), vld1q_s8(y1->qs + 16));
++
++        sumv0 = vmlaq_n_f32(sumv0, vcvtq_f32_s32(p_0), GGML_CPU_FP16_TO_FP32(x0->d)*dy[ib + 0]);
++        sumv1 = vmlaq_n_f32(sumv1, vcvtq_f32_s32(p_1), GGML_CPU_FP16_TO_FP32(x1->d)*dy[ib + 1]);
++    }
++
++    float sumf = vaddvq_f32(sumv0) + vaddvq_f32(sumv1);
++    for (; ib < nb; ++ib) { // stock's tail, unchanged
++        int sumi0 = 0;
++        int sumi1 = 0;
++        for (int j = 0; j < qk/2; ++j) {
++            const int v0 = (x[ib].qs[j] & 0x0F) - 8;
++            const int v1 = (x[ib].qs[j] >>   4) - 8;
++            sumi0 += (v0 * y[ib].qs[j]);
++            sumi1 += (v1 * y[ib].qs[j + qk/2]);
++        }
++        int sumi = sumi0 + sumi1;
++        sumf += sumi*GGML_CPU_FP16_TO_FP32(x[ib].d)*GGML_CPU_FP16_TO_FP32(y[ib].d);
++    }
++    *s = sumf;
++}
++#endif
++
+ void ggml_vec_dot_q4_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     const int qk = QK8_1;
+     const int nb = n / qk;
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index c92aa707f..4f946cfa5 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1164,6 +1164,13 @@ void ggml_set_f32_nd(const struct ggml_tensor * tensor, int i0, int i1, int i2,
+ 
+ // ggml_compute_forward_mul_mat
+ 
++#if defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_SVE)
++#define VOLLIE_NOSUB_BUILT 1
++#else
++#define VOLLIE_NOSUB_BUILT 0
++#endif
++static int ggml_cpu_q4_nosub; // Vollie c3 0017: env VOLLIE_Q4_NOSUB=1, read at every graph start; 0 / unset = stock
++
+ static void ggml_compute_forward_mul_mat_one_chunk(
+     const struct ggml_compute_params * params,
+     struct ggml_tensor * dst,
+@@ -1211,6 +1218,17 @@ static void ggml_compute_forward_mul_mat_one_chunk(
+     // 16 * 2, accounting for mmla kernels
+     float tmp[32];
+ 
++#if VOLLIE_NOSUB_BUILT
++    // Vollie c3 0017: the bias table of the current src1 column, per thread and per chunk (no barrier, no shared scratch).
++    // ponytail: remade at every chunk and, in batches, every 16 rows (about 1/64 and 1/16 of a row's work per row);
++    // a per-op table in wdata would need a barrier.
++    const bool nosub = ggml_cpu_q4_nosub && type == GGML_TYPE_Q4_0 && vec_dot_type == GGML_TYPE_Q8_0 &&
++                       num_rows_per_vec_dot == 1 && ne00 % QK8_0 == 0 && ne00 / QK8_0 <= VOLLIE_NOSUB_MAX_NB;
++    int32_t nosub_c[4 * VOLLIE_NOSUB_MAX_NB];
++    float nosub_dy[VOLLIE_NOSUB_MAX_NB];
++    const char * nosub_col = NULL;
++#endif
++
+     for (int64_t iir1 = ir1_start; iir1 < ir1_end; iir1 += blck_1) {
+         for (int64_t iir0 = ir0_start; iir0 < ir0_end; iir0 += blck_0) {
+             for (int64_t ir1 = iir1; ir1 < iir1 + blck_1 && ir1 < ir1_end; ir1 += num_rows_per_vec_dot) {
+@@ -1242,6 +1260,17 @@ static void ggml_compute_forward_mul_mat_one_chunk(
+                 //    vec_dot(ne00, &dst_col[ir0], src0_row + ir0*nb01, src1_col);
+                 //}
+ 
++#if VOLLIE_NOSUB_BUILT
++                if (nosub) { // Vollie c3 0017: bias-form Q4_0 dot, bit-identical (arch/arm/quants.c)
++                    if (src1_col != nosub_col) {
++                        ggml_vollie_q4_nosub_prep(ne00, src1_col, nosub_c, nosub_dy);
++                        nosub_col = src1_col;
++                    }
++                    for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
++                        ggml_vec_dot_q4_0_q8_0_nosub(ne00, &tmp[ir0 - iir0], src0_row + ir0 * nb01, src1_col, nosub_c, nosub_dy);
++                    }
++                } else
++#endif
+                 for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ir0 += num_rows_per_vec_dot) {
+                     vec_dot(ne00, &tmp[ir0 - iir0], (num_rows_per_vec_dot > 1 ? 16 : 0), src0_row + ir0 * nb01, (num_rows_per_vec_dot > 1 ? nb01 : 0), src1_col, (num_rows_per_vec_dot > 1 ? src1_col_stride : 0), num_rows_per_vec_dot);
+                 }
+@@ -7374,6 +7403,13 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+ #if !defined(_WIN32)
+     ggml_cpu_c2_begin(cgraph->n_nodes > 0 ? cgraph->nodes[0]->ne[1] : 0); // Vollie c2: GGML_PREFILL_COLD, GGML_C2_IO
+ #endif
++    const char * q4ns = getenv("VOLLIE_Q4_NOSUB"); // Vollie c3 0017
++    ggml_cpu_q4_nosub = VOLLIE_NOSUB_BUILT && q4ns && atoi(q4ns) == 1;
++    static int q4ns_said;
++    if (ggml_cpu_q4_nosub && !q4ns_said) {
++        q4ns_said = 1;
++        fprintf(stderr, "vollie: VOLLIE_Q4_NOSUB=1, plain Q4_0 dot in bias form (c3 0017)\n");
++    }
+     const char * q3k = getenv("GGML_Q3K_VEC");
+     ggml_cpu_q3k_vec = q3k && *q3k ? atoi(q3k) != 0 : 1; // Vollie: "" = unset = on (r3/r4 kits ran it off: q3k=0)
+     const char * q3kx = getenv("GGML_Q3K_X4");
+diff --git a/ggml/src/ggml-cpu/quants.h b/ggml/src/ggml-cpu/quants.h
+index 17efc07fa..8fb368d4c 100644
+--- a/ggml/src/ggml-cpu/quants.h
++++ b/ggml/src/ggml-cpu/quants.h
+@@ -42,6 +42,11 @@ void ggml_vec_dot_q1_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ void ggml_vec_dot_q2_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q4_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q4_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
++// Vollie c3 0017 (memo-16 E-T33, env VOLLIE_Q4_NOSUB): Q4_0 x Q8_0 dot without the per-nibble "- 8" (arm, dotprod)
++#define VOLLIE_NOSUB_MAX_NB 512
++void ggml_vollie_q4_nosub_prep(int n, const void * GGML_RESTRICT vy, int32_t * GGML_RESTRICT c, float * GGML_RESTRICT dy);
++void ggml_vec_dot_q4_0_q8_0_nosub(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                  const int32_t * GGML_RESTRICT c, const float * GGML_RESTRICT dy);
+ void ggml_vec_dot_q5_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q5_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);

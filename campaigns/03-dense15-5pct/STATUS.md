@@ -643,3 +643,18 @@ raises the cap; the prefill makes it. P(12 on all three) under 0.001 (both). Hos
 E-T35 (R79 row puzzle) handed to Tom; a kit only if they pass, with a pre-registration and the owner's go.
 
 | 2026-12-05 | 45 (lead) | Joint round 16: no-sub Q4_0 dot found by both; E-T33 to E-T35 to Tom. |
+
+## Update 2026-12-05 (lead): memo-16 host tests (Tom): no-sub dot passes
+
+`reports/memo-16-work/tom-host-tests.md`; patch `patches/llama.cpp-c3/0017-q4-nosub.patch` (`7bab72da…46e9`, on r43's series,
+`VOLLIE_Q4_NOSUB=1`, off by default, acts only in the dotprod no-SVE module). All *host*.
+- **E-T33 pass:** per-chunk PPL on = off at `-b 512`, `-ub 32`, `-ub 1` (20 chunks), three subjects; 32 greedy tokens and fp16 hidden
+  states byte-identical. Not run on the phone's own NDK build.
+- **E-T34 pass:** shipped armv8.2_2 module: stock 12 vector ops per 32 weights, no-sub 8. Host decode on ÷ off: one thread
+  0.843 / 0.837 / 0.847, four threads 0.889 / 0.885 / 0.901.
+- **E-T35 mixed:** scattered 70 % row lists cost 1.13 to 1.14 per row at four threads (contiguous 1.01), i.e. 79 % of the time for 70 %
+  of rows on host against R79's 94 %; about 9 of R79's 24 excess points are explained on host, the rest is phone-side. Not relevant to
+  no-sub on full rows (R1 is dead).
+Next: owner's go for kit r44 and a pre-registration (R80: no-sub vs stock decode arms, R79's ABBA design in ggml's pool).
+
+| 2026-12-05 | 46 (lead) | Tom's memo-16 host tests: no-sub (0017) bit-identical, 12 → 8 vector ops, host decode 0.84 to 0.90; kit pending owner. |
