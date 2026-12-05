@@ -633,3 +633,13 @@ No lever is on the build list. Next: the lead proposes the campaign's next step 
 question, or stop and record); nothing runs until the owner chooses.
 
 | 2026-12-04 | 44 (lead) | Owner: R3 dead, UD line closed; no lever on the build list; next step to be chosen by the owner. |
+
+## Update 2026-12-05 (lead): joint round 16 (memo-16), tests to Tom
+
+Owner chose option 2 (a joint round on the compute-bound cap). `reports/memo-16-compute.md`, work in `memo-16-work/`. Bonnie and Ebony
+independently found one lever: a **no-sub (bias-form) plain Q4_0 dot**, bit-identical by construction, choice A, no copy; *host* time
+÷ stock 0.74 to 0.87 (Ebony), price at the 1,555 cap −16 to −27 ms per token (*estimated*), about 6.2 / 5.4 / 5.3 tok/s. No runtime call
+raises the cap; the prefill makes it. P(12 on all three) under 0.001 (both). Host tests E-T33 (identity), E-T34 (op count, host ratio),
+E-T35 (R79 row puzzle) handed to Tom; a kit only if they pass, with a pre-registration and the owner's go.
+
+| 2026-12-05 | 45 (lead) | Joint round 16: no-sub Q4_0 dot found by both; E-T33 to E-T35 to Tom. |
