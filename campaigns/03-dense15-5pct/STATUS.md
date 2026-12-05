@@ -677,3 +677,8 @@ medians) 0.956 / 0.852 / 0.944; identity holds on all three → **adopted by rul
 gain is unexplained). Brier 0.15 over N1 to N5. Open for the owner: switch it on by default in the next build; why Yi gains less.
 
 | 2026-12-05 | 49 (lead) | R80 scored: no-sub adopted (0.956 / 0.852 / 0.944, identity ok); default-on waits for the owner. |
+
+Owner, 2026-12-05 ("2로 가죠"): the no-sub dot is switched on by default in the next build (VOLLIE_Q4_NOSUB=1 for every model; no kit
+until one is needed), and Tom looks on host and in R80's JSON for why Yi gains less (`memo-16-work/tom-yi-gap.md`), no phone run.
+
+| 2026-12-05 | 50 (lead) | Owner: no-sub on by default from the next build; Yi-gap analysis to Tom (host only). |
