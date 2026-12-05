@@ -668,3 +668,12 @@ HF (write token from the owner), then the owner's run.
 | 2026-12-05 | 47 (lead) | Kit r44 built, R80 pre-registered; upload waits for the token. |
 
 | 2026-12-05 | 48 (lead) | Kit r44 on HF (`r44/`, rev `28db2fd2`, APK sha matches prereg); R80 waits for the owner's run. |
+
+## Update 2026-12-05 (lead): R80 scored, no-sub dot adopted onto choice A's build list
+
+JSON `vollie-research-r44-2026-12-05T1937.json` (`4b390705…d827`); `reports/R80-result.md`. No void. Decode time no-sub ÷ stock (quad
+medians) 0.956 / 0.852 / 0.944; identity holds on all three → **adopted by rule** (two of three ≤ 0.95). Median tok/s stock → no-sub
+5.57 → 6.13 / 4.47 → 5.19 / 4.70 → 5.35 (*device*). FFN op ratios 0.95 to 1.00 on Yi, 0.84 to 0.88 on Llama-2 and DeepSeek (Yi's small
+gain is unexplained). Brier 0.15 over N1 to N5. Open for the owner: switch it on by default in the next build; why Yi gains less.
+
+| 2026-12-05 | 49 (lead) | R80 scored: no-sub adopted (0.956 / 0.852 / 0.944, identity ok); default-on waits for the owner. |
