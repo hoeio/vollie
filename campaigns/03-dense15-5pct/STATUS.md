@@ -757,3 +757,5 @@ Free space 4.1 GB → 88 GB. Deleted:
 - The two Android emulator images on the laptop (not used: phone runs are on the real phone).
 
 | 2026-12-06 | 56 (lead) | Laptop cleanup: 4.1 → 88 GB free; tree diffs saved, campaign 2 models verified on HF before deletion. |
+
+| 2026-12-06 | 57 (lead) | Kit r45 on HF (`r45/`, rev `e6eb81ee`, APK sha matches prereg); R81 waits for the owner's run. |
