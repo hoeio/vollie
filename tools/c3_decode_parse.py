@@ -13,6 +13,12 @@
 # Kit r44 (R80, memo-16-work/tom-r44-build.md): "c3 decode R80" (kind c3_decode_r80) adds the "R80" section: stock against
 # no-sub (c3 0017) in R79's design; per model the quad ratios no-sub / stock of decode time and tok/s, gate/up/down op ratios,
 # TTFT ratio, the A78 cap per run, the identity of the replies (text and text_ids) and 0018's q4ns= marker per arm.
+# Kit r45 (R81, memo-17-work/tom-r45-build.md): "c3 decode R81" (kind c3_decode_r81) adds the "R81" section: base (no-sub on)
+# against m17 (base + c3 0019 H1, 0020 K1, 0021 KV1) in R80's design; per model the quad ratios m17 / base of decode time and
+# tok/s, per-op ratios (gate, up, down, head, FLASH_ATTN_EXT from 0022's fa=, other = token - MUL_MAT - GLU - fa, MUL_MAT rest =
+# MUL_MAT - gate - up - down - head) per A78 clock state (the per-token mhz= field) with each arm's share of tokens per clock,
+# token-1 graph time and major faults, TTFT, 0020's c3-kvlock lines, the q4ns / h1 / kv1 markers, identity, and the A78 cap
+# (clk_1hz[5], policy 4 max) per run. The R80 section is unchanged.
 # usage: python3 -I tools/c3_decode_parse.py <report.json>      python3 -I tools/c3_decode_parse.py --selftest
 # Every number printed is *device* (from the phone's report); medians and ratios are arithmetic on them.
 import json, re, statistics, sys
@@ -341,6 +347,143 @@ def r80report(rep):
     return '\n'.join(L)
 
 
+
+MK81 = re.compile(r' q4ns=(\d+) h1=(\d+) kv1=(\d+) fa=(\d+)\+(\d+)')
+TOK81 = re.compile(r'cpu-prof ab=\S tok=(\d+) us/token=(\d+) head=(\d+) router=\d+ majflt=(\d+) minflt=\d+ mhz=(-?\d+)/(-?\d+) ')
+OP81 = lambda name: re.compile(r' %s (\d+):(\d+)\+(\d+)' % name)
+MM81, GLU81 = OP81('MUL_MAT'), OP81('GLU')
+KVL81 = re.compile(r'c3-kvlock run=(\S+) rows=(\d+) bytes=(\d+) calls=(\d+) fails=(\d+) rc=(-?\d+) errno=(\d+) unlock_rc=(-?\d+) '
+                   r'unlock_errno=(\d+) lock_us=(\d+) unlock_us=(\d+)')
+OPS81 = ('gate', 'up', 'down', 'head', 'fa', 'other', 'mmrest', 'us')
+
+
+def toks81(row):
+    """per-token dicts from 0015 / 0018 / 0022's profile lines: us, head, majflt, mhz4, ops (c+w, thread 0), markers"""
+    out = []
+    for l in row.get('prof') or []:
+        t, f, k = TOK81.search(l), FFN.search(l), MK81.search(l)
+        if not (t and f and k):
+            continue
+        mm, gl = MM81.search(l), GLU81.search(l)
+        v = [int(x) for x in f.groups()]
+        d = {'tok': int(t.group(1)), 'us': int(t.group(2)), 'head': int(t.group(3)), 'majflt': int(t.group(4)),
+             'mhz4': int(t.group(5)), 'gate': v[1] + v[2], 'up': v[4] + v[5], 'down': v[7] + v[8],
+             'q4ns': int(k.group(1)), 'h1': int(k.group(2)), 'kv1': int(k.group(3)), 'fa': int(k.group(4)) + int(k.group(5)),
+             'mm': int(mm.group(2)) + int(mm.group(3)) if mm else 0, 'glu': int(gl.group(2)) + int(gl.group(3)) if gl else 0}
+        d['other'] = d['us'] - d['mm'] - d['glu'] - d['fa']
+        d['mmrest'] = d['mm'] - d['gate'] - d['up'] - d['down'] - d['head']
+        out.append(d)
+    return out
+
+
+def marks81(row, arm):
+    """True when every per-token line shows the arm's kernels: q4ns=1 both; base h1=0 kv1=0; m17 h1=1 kv1>0"""
+    t = toks81(row)
+    want = (lambda d: d['h1'] == 1 and d['kv1'] > 0) if arm == 'm17' else (lambda d: d['h1'] == 0 and d['kv1'] == 0)
+    return bool(t) and all(d['q4ns'] == 1 and want(d) for d in t)
+
+
+def r81report(rep, share_max=0.15):
+    """R81: base (no-sub) against m17. Voids as R80: power saving on, charger, error or no decode (killed), file sha at end (model),
+    and a run whose markers do not match its arm (q4ns / h1 / kv1 in its per-token lines)."""
+    L = ['', '## R81: base (no-sub) against m17 (+ 0019 H1, 0020 K1, 0021 KV1) (choice A; valid runs; every number *device*, ratios '
+             'arithmetic)']
+    runs = rep.get('runs', [])
+    for m, d in (rep.get('models') or {}).items():
+        if d.get('sha256_end') != d.get('expected_sha256'):
+            L.append('%s: VOID (file sha256 at end differs)' % m)
+            continue
+        seq = [r for r in runs if r.get('model') == m and r.get('arm') in ('base', 'm17')]
+        bad = [r.get('pos') for r in seq if valid(r) and r.get('decode_tps') and not marks81(r, r['arm'])]
+        ok = lambda r: valid(r) and r.get('decode_tps') and marks81(r, r['arm'])
+        quads, qt, qs = 0, [], []
+        for i in range(0, len(seq) - 3, 4):
+            g = [r for r in seq[i:i + 4] if ok(r)]
+            b_ = [r['decode_tps'] for r in g if r['arm'] == 'base']
+            n_ = [r['decode_tps'] for r in g if r['arm'] == 'm17']
+            if len(g) == 4:
+                quads += 1
+            if b_ and n_:
+                qs.append(statistics.mean(n_) / statistics.mean(b_))
+                qt.append(statistics.mean(1 / x for x in n_) / statistics.mean(1 / x for x in b_))
+        arm = {a: [r for r in seq if ok(r) and r['arm'] == a] for a in ('base', 'm17')}
+        tps = {a: [r['decode_tps'] for r in arm[a]] for a in arm}
+        L.append('%s: valid base %d, m17 %d, complete quads %d%s; median decode base %s, m17 %s tok/s; marker mismatch (void) in runs %s' % (
+            m, len(tps['base']), len(tps['m17']), quads, ' (fewer than 2: NOT MEASURED)' if quads < 2 else '',
+            f3(med(tps['base'])), f3(med(tps['m17'])), bad or 'none'))
+        L.append('  quad ratios m17 / base, decode time per token: %s -> median %s (line: 0.95); tok/s: %s -> median %s' % (
+            ', '.join(f3(x) for x in qt), f3(med(qt)), ', '.join(f3(x) for x in qs), f3(med(qs))))
+        # per-op ratios per A78 clock state (per-token mhz=), decode tokens 2..32 of the valid runs, ratio of per-token medians
+        tk = {a: [x for r in arm[a] for x in toks81(r) if x['tok'] >= 2] for a in arm}
+        clocks = sorted({x['mhz4'] for a in tk for x in tk[a]})
+        share = {a: {c: (sum(1 for x in tk[a] if x['mhz4'] == c) / len(tk[a]) if tk[a] else 0.0) for c in clocks} for a in tk}
+        flag = [c for c in clocks if abs(share['base'][c] - share['m17'][c]) > share_max]
+        L.append('  A78 clock share of decode tokens 2-32 (MHz: base / m17): %s%s' % (
+            ', '.join('%d: %.2f / %.2f' % (c, share['base'][c], share['m17'][c]) for c in clocks) or '-',
+            ('; FLAG: arms differ by more than %.2f at %s (read the per-clock rows, not the pooled one)' % (
+                share_max, ', '.join(str(c) for c in flag))) if flag else ''))
+        rows = []
+        for c in clocks + [None]:
+            b_ = [x for x in tk['base'] if c is None or x['mhz4'] == c]
+            n_ = [x for x in tk['m17'] if c is None or x['mhz4'] == c]
+            if not b_ or not n_:
+                rows.append(('pooled' if c is None else c, len(b_), len(n_)) + ('-',) * len(OPS81) + ('-',))
+                continue
+            rt = []
+            for k in OPS81:
+                bm, nm = med([x[k] for x in b_]), med([x[k] for x in n_])
+                rt.append(f3(nm / bm) if bm else '-')
+            rows.append(('pooled' if c is None else c, len(b_), len(n_)) + tuple(rt) +
+                        ('%s / %s' % (f3(med([x['us'] for x in b_]) / 1e3, 1), f3(med([x['us'] for x in n_]) / 1e3, 1)),))
+        table(L, ['A78 MHz', 'tokens base', 'tokens m17'] + ['%s m17/base' % k for k in OPS81[:-1]] + ['token m17/base',
+                                                                                                    'token ms base / m17'], rows)
+        for a in arm:
+            if tk[a]:
+                L.append('  %s per-op us/token (median over tokens, all clocks): %s' % (
+                    a, ', '.join('%s %s' % (k, f3(med([x[k] for x in tk[a]]), 0)) for k in OPS81)))
+        # token 1 (the first decode graph): graph time and major faults, K1's target
+        t1 = {a: [next((x for x in toks81(r) if x['tok'] == 1), None) for r in arm[a]] for a in arm}
+        L.append('  token 1 (first decode graph), median base / m17: graph %s / %s ms, majflt %s / %s; per run (pos:arm:ms:majflt): %s' % (
+            f3(med([x['us'] / 1e3 for x in t1['base'] if x]), 1), f3(med([x['us'] / 1e3 for x in t1['m17'] if x]), 1),
+            f3(med([x['majflt'] for x in t1['base'] if x]), 0), f3(med([x['majflt'] for x in t1['m17'] if x]), 0),
+            ' '.join('%s:%s:%s:%s' % (r.get('pos'), 'M' if r['arm'] == 'm17' else 'B', f3(x['us'] / 1e3, 1) if x else '-',
+                                      x['majflt'] if x else '-') for r in seq for x in [next((y for y in toks81(r) if y['tok'] == 1), None)])))
+        tt = {a: med([r.get('ttft_ms') for r in arm[a]]) for a in arm}
+        L.append('  TTFT median base %s ms, m17 %s ms; m17 / base %s' % (
+            f3(tt['base'], 0), f3(tt['m17'], 0), f3(tt['m17'] / tt['base'] if tt['base'] and tt['m17'] else None)))
+        # K1: one c3-kvlock line per locked run, filed to its run by run=
+        kl, miss, extra = [], [], []
+        for r in seq:
+            ls = [KVL81.search(l) for l in r.get('c2', [])]
+            ls = [x for x in ls if x]
+            if r['arm'] == 'm17' and not ls and not r.get('error'):
+                miss.append(r.get('pos'))
+            if r['arm'] == 'base' and ls:
+                extra.append(r.get('pos'))
+            for x in ls:
+                kl.append('%s:%s rows=%s bytes=%s fails=%s errno=%s unlock_rc=%s lock_us=%s' % (
+                    r.get('pos'), 'M' if r['arm'] == 'm17' else 'B', x.group(2), x.group(3), x.group(5), x.group(7), x.group(8),
+                    x.group(10)))
+        L.append('  K1 lock lines (pos:arm): %s; m17 runs without a line %s; base runs with a line %s' % (
+            '; '.join(kl) or 'none', miss or 'none', extra or 'none'))
+        caps = []
+        for r in seq:
+            c = [x for x in (r.get('clk_1hz') or []) if isinstance(x[5], int) and x[5] > 0]
+            dw = [x[5] for x in c if r.get('ttft_ms') is not None and x[0] >= r['ttft_ms']]
+            caps.append('%s:%s:%s/%s%s' % (r.get('pos'), 'M' if r['arm'] == 'm17' else 'B', min(x[5] for x in c) if c else '-',
+                                           min(dw) if dw else '-', '' if ok(r) else '(void)'))
+        L.append('  A78 cap clk_1hz[5] per run (pos:arm:min over run/min over decode window, MHz): %s' % ' '.join(caps))
+        done = [r for r in seq if not r.get('error') and r.get('decode_tps')]
+        tx = {a: {r.get('text') for r in done if r['arm'] == a} for a in arm}
+        ids = {a: {json.dumps(r.get('text_ids')) for r in done if r['arm'] == a} for a in arm}
+        same = bool(tx['base']) and tx['m17'] == tx['base'] and ids['m17'] == ids['base']
+        L.append('  identity (every completed run): base %d distinct texts, m17 %d; m17 text and text_ids equal base\'s: %s' % (
+            len(tx['base']), len(tx['m17']), 'yes' if same else 'NO'))
+        mk = {a: {k: sorted({x[k] for r in arm[a] for x in toks81(r)}) for k in ('q4ns', 'h1', 'kv1')} for a in arm}
+        L.append('  markers in the valid runs\' per-token lines: base q4ns %s h1 %s kv1 %s; m17 q4ns %s h1 %s kv1 %s (expected 1 0 0; 1 1 >0)' % (
+            mk['base']['q4ns'], mk['base']['h1'], mk['base']['kv1'], mk['m17']['q4ns'], mk['m17']['h1'], mk['m17']['kv1']))
+    return '\n'.join(L)
+
 TRIP = re.compile(r'ud trip blk=t1 pos=(\d+) cores=(\S+) kern=k1 subj=(\S+) .* st1_ms=(\S+) lever_ms=(\S+) st2_ms=(\S+) stock_diff=(\S+) t_vs_stock=(\S+)')
 
 
@@ -484,6 +627,44 @@ def selftest():
     rs[2]['text_ids'] = [1, 3]
     assert "no-sub text and text_ids equal stock's: NO" in r80report(rep)
     print('selftest r80 ok')
+    # r45 (R81): base / m17 quads, per-clock op ratios and shares, token 1, K1 lines, markers, identity, voids
+    def l81(tok, us, mhz, g, h1, kv1, fa, majflt=0):
+        return ('cpu-prof ab=A tok=%d us/token=%d head=%d router=0 majflt=%d minflt=0 mhz=%d/1785 nodes=1 barriers=1 kern=0 fuse=0 '
+                'chunk2=0 | MUL_MAT 353:%d+0 GLU 32:1000+0 | ffn gate 32:%d+0 up 32:1000+0 down 32:2000+0 ud 0:0+0 r1sel=0 q4ns=1 '
+                'h1=%d kv1=%d fa=%d+0' % (tok, us, 900 if h1 else 1000, majflt, mhz, g + 1000 + 2000 + (900 if h1 else 1000) + 5000,
+                                           g, h1, kv1, fa))
+    rep = {'kind': 'c3_decode_r81', 'models': {'yi15-6b': {'expected_sha256': 'a', 'sha256_end': 'a'}}}
+    rs = [run(1, 'yi15-6b', 'warmup', 5.0)]
+    for i, a in enumerate('BMMBMBBM'):
+        r = run(i + 2, 'yi15-6b', 'on', 5.0 if a == 'B' else 5.5, text='Same.')
+        mz = 1555 if i < 6 else 1881
+        m17 = a == 'M'
+        r.update({'arm': 'm17' if m17 else 'base', 'ttft_ms': 9000.0 if not m17 else 8550.0, 'text_ids': [1, 2]})
+        r['clk_1hz'] = [[0, 1, 2, 3, 4, 1785, 5], [9500, 1, 2, 3, 4, 1555, 5]]
+        r['prof'] = [l81(1, 300000 if not m17 else 200000, mz, 1000, int(m17), 32 * m17, 300, 2000 if not m17 else 100)] + \
+                    [l81(t, 20000 if not m17 else 19000, mz, 1000, int(m17), 32 * m17, 300 if not m17 else 150) for t in (2, 3)]
+        if m17:
+            r['c2'] = r['c2'] + ['c3-kvlock run=yi15-6b_r81_m17.%d rows=190 bytes=17825792 calls=64 fails=0 rc=0 errno=0 unlock_rc=0 '
+                                 'unlock_errno=0 lock_us=800 unlock_us=40' % i]
+        rs.append(r)
+    rs[-2]['prof'][1] = rs[-2]['prof'][1].replace('q4ns=1', 'q4ns=0')   # pos 8 (base): marker mismatch -> void
+    rep['runs'] = rs
+    r = r81report(rep)
+    assert 'yi15-6b: valid base 3, m17 4, complete quads 1 (fewer than 2: NOT MEASURED); median decode base 5.000, m17 5.500 tok/s; marker mismatch (void) in runs [8]' in r, r
+    assert 'quad ratios m17 / base, decode time per token: 0.909, 0.909 -> median 0.909 (line: 0.95); tok/s: 1.100, 1.100 -> median 1.100' in r, r
+    assert 'A78 clock share of decode tokens 2-32 (MHz: base / m17): 1555: 1.00 / 0.75, 1881: 0.00 / 0.25; FLAG: arms differ by more than 0.15 at 1555, 1881' in r, r
+    assert '| 1555 | 6 | 6 | 1.000 | 1.000 | 1.000 | 0.900 | 0.500 | 0.914 | 1.000 | 0.950 | 20.0 / 19.0 |' in r, r
+    assert '| 1881 | 0 | 2 | - |' in r, r
+    assert 'token 1 (first decode graph), median base / m17: graph 300.0 / 200.0 ms, majflt 2000 / 100' in r, r
+    assert '2:B:300.0:2000 3:M:200.0:100' in r, r
+    assert 'TTFT median base 9000 ms, m17 8550 ms; m17 / base 0.950' in r, r
+    assert '3:M rows=190 bytes=17825792 fails=0 errno=0 unlock_rc=0 lock_us=800' in r and 'm17 runs without a line none; base runs with a line none' in r, r
+    assert 'A78 cap clk_1hz[5] per run (pos:arm:min over run/min over decode window, MHz): 2:B:1555/1555' in r and '8:B:1555/1555(void)' in r, r
+    assert "m17 text and text_ids equal base's: yes" in r, r
+    assert 'base q4ns [1] h1 [0] kv1 [0]; m17 q4ns [1] h1 [1] kv1 [32]' in r, r
+    rep['models']['yi15-6b']['sha256_end'] = 'x'
+    assert 'yi15-6b: VOID (file sha256 at end differs)' in r81report(rep)
+    print('selftest r81 ok')
 
 
 if __name__ == '__main__':
@@ -495,4 +676,5 @@ if __name__ == '__main__':
             print(t1report(rep))
         else:
             k = rep.get('kind')
-            print(report(rep) + (r79report(rep) if k == 'c3_decode_r79' else r80report(rep) if k == 'c3_decode_r80' else ''))
+            print(report(rep) + (r79report(rep) if k == 'c3_decode_r79' else r80report(rep) if k == 'c3_decode_r80'
+                                 else r81report(rep) if k == 'c3_decode_r81' else ''))

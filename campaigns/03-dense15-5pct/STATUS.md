@@ -730,3 +730,12 @@ when done):
 Next: Tom's build and sha check → prereg `prereg/R81-…` committed and pushed → upload r45 to HF (owner's token) → owner's run.
 
 | 2026-12-06 | 54 (lead) | Owner approved R81 (base = no-sub vs m17 = + H1, K1, KV1); kit r45 build handed to Tom. |
+
+## Update 2026-12-06 (lead): kit r45 built, R81 pre-registered
+
+Tom built kit r45 (`memo-17-work/tom-r45-build.md`): arms base (no-sub) / m17 (+ 0019, 0020, 0021), print markers (0022), lock lines
+captured (app 0015), parser R81 section. APK `0bc6ef43…19dd8`, sha checked by the lead. Prereg `prereg/R81-m17-switches-device.md`.
+Note: the laptop's disk was nearly full during the build (36 MB free at one point; Tom deleted two regenerable build folders). Next:
+upload r45 to HF (owner's token), owner's run.
+
+| 2026-12-06 | 55 (lead) | Kit r45 built (0bc6ef43), R81 pre-registered; upload waits for the token. |

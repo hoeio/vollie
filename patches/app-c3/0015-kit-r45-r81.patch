@@ -1,0 +1,216 @@
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,8 +46,8 @@
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r44';
+-  static const app = '1.44.0+44';
++  static const kit = 'r45';
++  static const app = '1.45.0+45';
+ 
+   /// r28: the owner's label for the session, chosen on the start screen before the kit can start (memo-31 §7: session A
+   /// with Samsung's deep-sleeping list, session B without). Recorded in the report and in every cap probe.
+@@ -378,8 +378,17 @@
+   static const _nosub = {'VOLLIE_Q4_NOSUB': '1'};
+   static List<RunSpec> get runsR80 => _runsAB('r80', 'nosub', _nosub);
+ 
+-  /// R79 / R80: per model R73b's warm-ups, then three ABBA quads of stock against [arm] (env [on]) on R73b's claim run.
+-  static List<RunSpec> _runsAB(String block, String arm, Map<String, String> on) {
++  /// Kit r45 (R81, campaign 3 memo-17; memo-17-work/tom-r45-build.md): R80's design exactly, arms base (no-sub on, the adopted
++  /// default: VOLLIE_Q4_NOSUB=1) and m17 = base + c3 0019 (VOLLIE_Q6_H1, Q6_K head dot), 0020 (VOLLIE_KV_LOCK, mlock of the used
++  /// KV cells, one c3-kvlock line per run at the next clear) and 0021 (VOLLIE_KV1, q8_0 flash-attention walk); all bit-identical.
++  /// 0022 adds `h1= kv1= fa=` to the per-token ffn split. Warm-ups as R80's (no switch).
++  static const _m17 = {'VOLLIE_Q6_H1': '1', 'VOLLIE_KV_LOCK': '1', 'VOLLIE_KV1': '1'};
++  static List<RunSpec> get runsR81 => _runsAB('r81', 'm17', _m17, sArm: 'base', base: _nosub);
++
++  /// R79 / R80 / R81: per model R73b's warm-ups, then three ABBA quads of [sArm] (env [base]) against [arm] (env [base] +
++  /// [on]) on R73b's claim run.
++  static List<RunSpec> _runsAB(String block, String arm, Map<String, String> on,
++      {String sArm = 'stock', Map<String, String> base = const {}}) {
+     final b = runsR73b, out = <RunSpec>[];
+     for (var mi = 0; mi < blockPlan.length; mi++) {
+       final mine = [for (final s in b) if (s.model == blockPlan[mi].model) s];
+@@ -388,8 +397,8 @@
+       for (final ch in r79Order[mi % 2].split('')) {
+         final r1 = ch == 'R';
+         out.add((
+-          id: '${c.model}_${block}_${r1 ? arm : 'stock'}', model: c.model, proto: 'r73b', group: c.group, phase: 'on',
+-          arm: r1 ? arm : 'stock', kind: 'official32', env: {...c.env, ..._profOn, if (r1) ...on}, repack: c.repack,
++          id: '${c.model}_${block}_${r1 ? arm : sArm}', model: c.model, proto: 'r73b', group: c.group, phase: 'on',
++          arm: r1 ? arm : sArm, kind: 'official32', env: {...c.env, ..._profOn, ...base, if (r1) ...on}, repack: c.repack,
+           threads: c.threads, reps: 1, pause: 0, gate: true, gateRule: c.gateRule, hold: c.hold, block: block,
+         ));
+       }
+@@ -570,6 +579,7 @@
+         ..._knownKnobs, for (final r in runs) ...r.env.keys, for (final r in runsR78) ...r.env.keys,
+         for (final r in runsR79) ...r.env.keys, // r43: VOLLIE_UD, VOLLIE_UD_MODE
+         for (final r in runsR80) ...r.env.keys, // r44: VOLLIE_Q4_NOSUB
++        for (final r in runsR81) ...r.env.keys, // r45: VOLLIE_Q6_H1, VOLLIE_KV_LOCK, VOLLIE_KV1
+         for (final m in kitModels) ...m.load.keys,
+       };
+ 
+@@ -630,11 +640,12 @@
+     'ab', 'tok', 'us', 'head', 'router', 'majflt', 'minflt', 'mhz4', 'mhz7', 'nodes', 'barriers', 'kern', 'fuse', 'chunk2',
+   ];
+ 
+-  /// One log line: null unless it holds a runtime line (`cpu-prof ab=` or `c2-`, anywhere: a logger may prefix it);
++  /// One log line: null unless it holds a runtime line (`cpu-prof ab=`, `c2-` or r45's `c3-kvlock`, anywhere: a logger may
++  /// prefix it);
+   /// else the line from its marker on, its `run=` id (null if none) and, for a per-token line, the compact tuple
+   /// ([c1] true for campaign 1's format).
+   static ({String line, String? tag, List<Object>? tok, bool c1})? parseLine(String l) {
+-    final i = l.indexOf('cpu-prof ab='), j = l.indexOf('c2-');
++    final i = l.indexOf('cpu-prof ab='), j0 = l.indexOf('c2-'), j = j0 >= 0 ? j0 : l.indexOf('c3-kvlock '); // r45: c3 0020
+     final k = i >= 0 ? i : j;
+     if (k < 0) return null;
+     final s = l.substring(k);
+@@ -1280,7 +1291,8 @@
+   /// [r73b] true (kit r42): R73 under amendment 2 ([Research.runsR73b]); saved as R73's report (research key and file).
+   /// [r79] true (kit r43): R79, stock against R1 ([Research.runsR79]); saved as R73's report, kind c3_decode_r79.
+   /// [r80] true (kit r44): R80, stock against no-sub ([Research.runsR80]); saved as R73's report, kind c3_decode_r80.
+-  Future<void> researchRun({bool r78 = false, bool r73b = false, bool r79 = false, bool r80 = false}) async {
++  /// [r81] true (kit r45): R81, base against m17 ([Research.runsR81]); saved as R73's report, kind c3_decode_r81.
++  Future<void> researchRun({bool r78 = false, bool r73b = false, bool r79 = false, bool r80 = false, bool r81 = false}) async {
+     if (_loadedPath == null || isBusy || optimizing != null || researching) return;
+     final dir = _kitDir!;
+     final home = _loadedPath!;
+@@ -1310,7 +1322,7 @@
+     } catch (_) {
+       Research.runtime = 'c2';
+     }
+-    final plan = r78 ? Research.runsR78 : r80 ? Research.runsR80 : r79 ? Research.runsR79 : r73b ? Research.runsR73b : Research.runs;
++    final plan = r78 ? Research.runsR78 : r81 ? Research.runsR81 : r80 ? Research.runsR80 : r79 ? Research.runsR79 : r73b ? Research.runsR73b : Research.runs;
+     // r27: the storage step first (exec check, internal copies), before the idle baseline and every warm-up.
+     final ({Map<String, String>? paths, Map<String, Object?> rec}) storage;
+     try {
+@@ -1515,7 +1527,7 @@
+         'skipped': 'prefix reuse (llamadart re-ingests an identical prompt), 3 threads (time)',
+       };
+     }
+-    if (r73b || r79 || r80) {
++    if (r73b || r79 || r80 || r81) {
+       report['kind'] = 'c3_decode_r73b';
+       report['r73b'] = {
+         'plan': 'campaign 3 R73 under amendment 2 (kit r42; R78-result.md §3, §5): R73\'s run list, env, prompt, template and '
+@@ -1562,6 +1574,26 @@
+         'identity': 'the no-sub arm\'s text and text_ids must equal the stock arm\'s (the parser\'s R80 section)',
+       };
+     }
++    if (r81) {
++      report['kind'] = 'c3_decode_r81';
++      report['r81'] = {
++        'plan': 'campaign 3 R81 (kit r45; memo-17): per model (Yi, Llama-2, DeepSeek) R73b\'s 2 warm-ups, then 12 gated '
++            'official32 runs in ABBA quads ${Research.r79Order} (S = base, R = m17), each with R73b\'s rest, touch, chunked hold '
++            'and touch pass; choice A, one load per model; R1 off',
++        'base': 'VOLLIE_Q4_NOSUB=1 (c3 0017, the adopted no-sub dot); every other new switch unset',
++        'm17': 'base + VOLLIE_Q6_H1=1 (c3 0019, leaner exact Q6_K head dot) + VOLLIE_KV_LOCK=1 (c3 0020, mlock of the used KV '
++            'cells, grown per ubatch, released at the next clear or at unload) + VOLLIE_KV1=1 (c3 0021, q8_0 flash-attention decode '
++            'walk per GQA group); all bit-identical (host: per-chunk PPL at -b 512, -ub 32, -ub 1 and greedy tokens equal)',
++        'profile': 'every gated run: GGML_CPU_PROF=1 per-token lines (A/A label); "| ffn gate n:c+w up n:c+w down n:c+w ud n:c+w '
++            'r1sel=us q4ns=0|1 h1=0|1 kv1=<FLASH_ATTN_EXT ops on 0021\'s walk> fa=c+w" (0018, 0022); tok=1 is the first decode graph '
++            '(its us/token and majflt are K1\'s target)',
++        'kvlock': 'c3 0020 prints one "c3-kvlock run=<VOLLIE_RUN> rows bytes calls fails rc errno unlock_rc unlock_errno lock_us '
++            'unlock_us" line per locked run, at the next clear (next run) or at unload; filed to its run by run=',
++        'graph': 'VOLLIE_Q6_H1 / VOLLIE_KV1 are read at every graph start, VOLLIE_KV_LOCK at every ubatch, so the arm switches '
++            'between runs of one load',
++        'identity': 'the m17 arm\'s text and text_ids must equal the base arm\'s (the parser\'s R81 section)',
++      };
++    }
+     Future<void> save() => _prefs.setString(r78 ? Research.residencyKey : Assistant._researchKey, jsonEncode(report));
+     void show(String s) {
+       final t = DateTime.now().difference(started).inSeconds;
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -411,7 +411,7 @@
+           builder: (_, v, __) => OutlinedButton.icon(
+             onPressed: busy || optimizing || v == null ? null : assistant.capProbe,
+             icon: const Icon(Icons.speed_rounded),
+-            label: const Text('Run cap probe r44 (6 min, no model)'),
++            label: const Text('Run cap probe r45 (6 min, no model)'),
+           ),
+         ),
+       if (!assistant.researching && assistant.capProbeReport != null)
+@@ -453,7 +453,7 @@
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r44 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r45 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -469,25 +469,25 @@
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run research kit r44: choose the session label first' : 'Run research kit r44 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                    label: Text(v == null ? 'Run research kit r45: choose the session label first' : 'Run research kit r45 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+                   ),
+                   // r41 (R78): the residency probe, a separate action
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r78: true),
+                     icon: const Icon(Icons.memory_rounded),
+-                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r44: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r45: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
+                   ),
+                   // r42 (R73 amendment 2): R73's run list with 60 s rests, touch and the chunked hold + touch pass
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r73b: true),
+                     icon: const Icon(Icons.timer_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r44: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r45: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
+                   ),
+-                  // r44 (R80): stock vs no-sub (c3 0017) in real decode, R79's design
++                  // r45 (R81): base (no-sub) vs m17 (+ c3 0019, 0020, 0021) in real decode, R80's design
+                   OutlinedButton.icon(
+-                    onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r80: true),
++                    onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r81: true),
+                     icon: const Icon(Icons.compare_arrows_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R80: choose the session label first' : 'Run c3 decode R80 (kit r44: stock vs no-sub, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R81: choose the session label first' : 'Run c3 decode R81 (kit r45: base vs m17, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
+                   ),
+                 ]),
+               ),
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.44.0+44
++version: 1.45.0+45
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -229,4 +229,24 @@
+       expect(y.env.containsKey('VOLLIE_UD'), false);
+     }
+   });
++  test('kit r45: R81 run list (R80 design, base = no-sub / m17 = base + 0019 0020 0021)', () {
++    final b = Research.runsR80, c = Research.runsR81;
++    expect(c.length, b.length);
++    for (var i = 0; i < c.length; i++) {
++      final x = b[i], y = c[i];
++      expect([y.model, y.phase, y.proto, y.kind, y.gate, y.gateRule, y.hold, y.threads, y.repack],
++             [x.model, x.phase, x.proto, x.kind, x.gate, x.gateRule, x.hold, x.threads, x.repack]);
++      if (x.phase == 'warmup') { expect(y.id, x.id); expect(y.env, x.env); continue; }
++      expect(y.block, 'r81');
++      expect(y.arm, x.arm == 'nosub' ? 'm17' : 'base');
++      expect(y.id, '${y.model}_r81_${y.arm}');
++      final stock = {for (final e in x.env.entries) if (e.key != 'VOLLIE_Q4_NOSUB') e.key: e.value};
++      expect(y.env, {...stock, 'VOLLIE_Q4_NOSUB': '1',
++        if (y.arm == 'm17') ...{'VOLLIE_Q6_H1': '1', 'VOLLIE_KV_LOCK': '1', 'VOLLIE_KV1': '1'}});
++    }
++    final p = Research.parseLine('xx c3-kvlock run=yi15-6b_r81_m17.0 rows=190 bytes=1 calls=64 fails=0 rc=0 errno=0');
++    expect(p?.tag, 'yi15-6b_r81_m17.0');
++    expect(p?.tok, null);
++    expect(Research.parseLine('c3-probe: x'), null);
++  });
+ }

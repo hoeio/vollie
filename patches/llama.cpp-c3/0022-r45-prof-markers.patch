@@ -1,0 +1,56 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 98f171a63..830ad5fd3 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -4956,6 +4956,17 @@ static int vollie_prof_ffn_str(char * out, size_t cap, int v, int g) {
+     }
+     if (len < (int) cap) len += snprintf(out + len, cap - len, " r1sel=%lld", (long long) (vollie_r1_sel_us / g));
+     if (len < (int) cap) len += snprintf(out + len, cap - len, " q4ns=%d", ggml_cpu_q4_nosub); // vollie c3 0018: 0017 on in this graph
++    { // vollie c3 0022 (R81): h1 = 0019 on in this graph, kv1 = FLASH_ATTN_EXT ops that took 0021's walk, fa = FLASH_ATTN_EXT us
++        extern int ggml_vollie_kv1_ops;
++#if VOLLIE_NOSUB_BUILT
++        extern int ggml_cpu_q6_h1;
++        const int h1 = ggml_cpu_q6_h1;
++#else
++        const int h1 = 0;
++#endif
++        if (len < (int) cap) len += snprintf(out + len, cap - len, " h1=%d kv1=%d fa=%lld+%lld", h1, ggml_vollie_kv1_ops, // kv1: this graph (g = 1 per token)
++            (long long) (ggml_cpu_prof_comp[v][GGML_OP_FLASH_ATTN_EXT] / g), (long long) (ggml_cpu_prof_wait[v][GGML_OP_FLASH_ATTN_EXT] / g));
++    }
+     return len;
+ }
+ static int64_t ggml_cpu_prof_kept[2], ggml_cpu_prof_ktok[2]; // kept expert slots / tokens, down projections
+@@ -7423,6 +7434,10 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         }
+     }
+ #endif
++    { // Vollie c3 0022: 0021's per-graph marker count starts at 0 (printed in the per-token profile line)
++        extern int ggml_vollie_kv1_ops;
++        ggml_vollie_kv1_ops = 0;
++    }
+     { // Vollie c3 0021: env VOLLIE_KV1=1, q8_0 flash-attention decode walk per GQA group (ops.cpp); 0 / unset = stock
+         extern int ggml_vollie_kv1;
+         const char * kv1 = getenv("VOLLIE_KV1");
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 2ac1c16f8..c57d52520 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -9523,7 +9523,7 @@ static void ggml_flash_attn_ext_reduce_partials(
+ // written. Per query every float step is stock's one_chunk step in stock's order (same dot, scale, mask, expf, rescale,
+ // FMA accumulate, 1/S), so the output is the same bits. Threads take whole groups (stock: chunks of query heads).
+ // Anything else (batches, other KV types, ALiBi, softcap, sinks, head size > 256, group > 16) takes the stock path.
+-extern "C" { int ggml_vollie_kv1 = 0; }
++extern "C" { int ggml_vollie_kv1 = 0; int ggml_vollie_kv1_ops = 0; } // c3 0022: _ops = FA ops this graph took the walk (thread 0)
+ #if VOLLIE_KV1_BUILT
+ static bool vollie_fa_q8_decode(const ggml_compute_params * params, ggml_tensor * dst) {
+     const ggml_tensor * q    = dst->src[0];
+@@ -9603,6 +9603,9 @@ static bool vollie_fa_q8_decode(const ggml_compute_params * params, ggml_tensor
+             memcpy((char *) dst->data + (g*G + j)*nb1, VKQ[j], nb1);
+         }
+     }
++    if (params->ith == 0) {
++        ggml_vollie_kv1_ops++; // c3 0022: marker only, thread 0 alone writes it
++    }
+     return true;
+ }
+ #endif
