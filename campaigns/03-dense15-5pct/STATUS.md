@@ -688,3 +688,13 @@ at matched clock Yi's no-sub ÷ stock is 0.872 per token at 1,555 (Llama-2 0.867
 op ratios in the parser and the A78 cap label (`clk_1hz[5]`, not `[6]`).
 
 | 2026-12-05 | 51 (lead) | Yi no-sub gap = clock mix in run order (matched clock 0.872, as Llama-2); R80 scores stand. |
+
+## Update 2026-12-06 (lead): joint round 17 (memo-17, non-FFN time); tests to Tom
+
+`reports/memo-17-rest.md`. Rest at 1,555 MHz with no-sub: 51 / 71 / 79 ms per token = attention projections 30 / 53 / 50, head 12 / 6 / 18,
+flash attention and small ops 9 / 11 / 9 (*device*). Outside-graph about 1 ms (memo-15's 6 to 11 ms was the unused 32nd decode). New:
+token 1 is 8 to 176 ms slow, probably the prefill's KV swapped back from zram. Levers: K1 (mlock used KV), H1 (leaner Q6_K head dot),
+KV1 (q8_0 flash loop), all bit-identical; HV and H2 wait for the owner. Stack ≈ +1 to +3 % (K1 + H1), up to ≈ +5 to +8 % with HV (*estimated*).
+Books: `tools/ppl.sh` ran F16 KV without flash attention; KV-side identity checks need `-fa on -ctk q8_0 -ctv q8_0`. T1 to T4 to Tom.
+
+| 2026-12-06 | 52 (lead) | Joint round 17: rest breakdown; K1, H1, KV1 to Tom (T1 to T4). |
