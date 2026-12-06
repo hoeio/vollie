@@ -759,3 +759,5 @@ Free space 4.1 GB → 88 GB. Deleted:
 | 2026-12-06 | 56 (lead) | Laptop cleanup: 4.1 → 88 GB free; tree diffs saved, campaign 2 models verified on HF before deletion. |
 
 | 2026-12-06 | 57 (lead) | Kit r45 on HF (`r45/`, rev `e6eb81ee`, APK sha matches prereg); R81 waits for the owner's run. |
+
+| 2026-12-06 | 58 (lead) | Owner created tags prereg-R67 to R71, R73, R76 to R81 on origin; each checked against the commit that first added its prereg (all match). Amendment tags R69-a1, R73-a1, R73-a2 not created (optional). |
