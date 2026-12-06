@@ -712,3 +712,21 @@ Books: `tools/ppl.sh` ran F16 KV without flash attention; KV-side identity check
 Next: owner's go for a kit r45 and R81 (the three switches as decode arms on top of no-sub).
 
 | 2026-12-06 | 53 (lead) | memo-17 host tests: H1, K1, KV1 bit-identical and pass; kit r45 / R81 pending owner. |
+
+## Update 2026-12-06 (owner decision): R81 approved; kit r45 being built
+
+Owner, 2026-12-06 ("1"): run R81 with the three memo-17 switches together. Design handed to Tom (kit r45, `memo-17-work/tom-r45-build.md`
+when done):
+- Arms: **base** = no-sub on (`VOLLIE_Q4_NOSUB=1`, the adopted default), other new switches unset; **m17** = base + 0019 (H1, Q6_K head
+  dot) + 0020 (K1, KV lock) + 0021 (KV1, q8_0 flash loop). R80's decode action otherwise unchanged: 2 warm-ups and three ABBA quads per
+  model, every gated run profiled, identity m17 = base tokens.
+- New in the kit: a print marker per switch (as 0018 for q4ns), K1's lock bytes / rc / errno per run, token-1 graph time and major faults
+  per run (K1's target).
+- New parser section "R81" (R80 section untouched): quad ratios m17 ÷ base; per-op ratios (gate/up/down, head, flash attention, other
+  `MUL_MAT`) **per A78 clock state**, with a flag when the arms' fast-clock shares differ by more than 0.15 (R80's Yi lesson); token-1
+  time and faults per arm; A78 cap read from `clk_1hz[5]` (R80's parser read `[6]`, the X1).
+- Expected (*estimated*): head and flash-attention cuts about −6 / −3 / −5 ms per token, K1 0 to −6 ms on token 1; about +3 to +5 %,
+  ≈ 6.4 / 5.4 / 5.6 tok/s from 6.13 / 5.19 / 5.35. P(12 on all three) under 0.001.
+Next: Tom's build and sha check → prereg `prereg/R81-…` committed and pushed → upload r45 to HF (owner's token) → owner's run.
+
+| 2026-12-06 | 54 (lead) | Owner approved R81 (base = no-sub vs m17 = + H1, K1, KV1); kit r45 build handed to Tom. |
