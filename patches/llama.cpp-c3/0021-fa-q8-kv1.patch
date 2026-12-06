@@ -1,0 +1,251 @@
+diff --git a/ggml/src/ggml-cpu/arch/arm/quants.c b/ggml/src/ggml-cpu/arch/arm/quants.c
+index 51626bda2..b3464fcee 100644
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -1217,6 +1217,84 @@ void ggml_vec_dot_q5_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const voi
+     *s = sumf;
+ }
+ 
++// Vollie c3 0021 (memo-17 KV1): two helpers of the q8_0 flash-attention decode walk in ops.cpp (env VOLLIE_KV1=1).
++// ggml_vollie_dot_q8_0_xq: one q8_0 K row against nq quantized queries; per query the same intrinsics, block order and
++// accumulator split as the NEON branch of ggml_vec_dot_q8_0_q8_0 below (sumv0 / sumv1, then one horizontal add each),
++// so every s[q] is that function's value. ggml_vollie_mad_q8_0_xq: y[q] += dequant(v) * vs[q] for the listed queries,
++// v dequantised once per block as dequantize_row_q8_0 does (float(q) * d), accumulated with vfmaq_f32 as ggml_vec_mad_f32
++// does (n a multiple of 32). Only built with NEON + dotprod and without SVE (VOLLIE_KV1_BUILT in quants.h).
++#if VOLLIE_KV1_BUILT
++void ggml_vollie_dot_q8_0_xq(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * const * vy, int nq) {
++    const int nb = n / QK8_0;
++    const block_q8_0 * GGML_RESTRICT x = vx;
++    float32x4_t sumv0[VOLLIE_KV1_MAXQ], sumv1[VOLLIE_KV1_MAXQ];
++    for (int q = 0; q < nq; ++q) {
++        sumv0[q] = vdupq_n_f32(0.0f);
++        sumv1[q] = vdupq_n_f32(0.0f);
++    }
++    int ib = 0;
++    for (; ib + 1 < nb; ib += 2) {
++        const block_q8_0 * GGML_RESTRICT x0 = &x[ib + 0];
++        const block_q8_0 * GGML_RESTRICT x1 = &x[ib + 1];
++        const int8x16_t x0_0 = vld1q_s8(x0->qs);
++        const int8x16_t x0_1 = vld1q_s8(x0->qs + 16);
++        const int8x16_t x1_0 = vld1q_s8(x1->qs);
++        const int8x16_t x1_1 = vld1q_s8(x1->qs + 16);
++        const float dx0 = GGML_CPU_FP16_TO_FP32(x0->d), dx1 = GGML_CPU_FP16_TO_FP32(x1->d);
++        for (int q = 0; q < nq; ++q) {
++            const block_q8_0 * GGML_RESTRICT y0 = (const block_q8_0 *) vy[q] + ib;
++            const block_q8_0 * GGML_RESTRICT y1 = y0 + 1;
++            const int8x16_t y0_0 = vld1q_s8(y0->qs);
++            const int8x16_t y0_1 = vld1q_s8(y0->qs + 16);
++            const int8x16_t y1_0 = vld1q_s8(y1->qs);
++            const int8x16_t y1_1 = vld1q_s8(y1->qs + 16);
++            sumv0[q] = vmlaq_n_f32(sumv0[q], vcvtq_f32_s32(vaddq_s32(
++                            ggml_vdotq_s32(vdupq_n_s32(0), x0_0, y0_0),
++                            ggml_vdotq_s32(vdupq_n_s32(0), x0_1, y0_1))), dx0*GGML_CPU_FP16_TO_FP32(y0->d));
++            sumv1[q] = vmlaq_n_f32(sumv1[q], vcvtq_f32_s32(vaddq_s32(
++                            ggml_vdotq_s32(vdupq_n_s32(0), x1_0, y1_0),
++                            ggml_vdotq_s32(vdupq_n_s32(0), x1_1, y1_1))), dx1*GGML_CPU_FP16_TO_FP32(y1->d));
++        }
++    }
++    for (int q = 0; q < nq; ++q) {
++        float sumf = vaddvq_f32(sumv0[q]) + vaddvq_f32(sumv1[q]);
++        for (int jb = ib; jb < nb; ++jb) { // odd block count: stock's scalar tail
++            const block_q8_0 * GGML_RESTRICT y = (const block_q8_0 *) vy[q];
++            int sumi = 0;
++            for (int j = 0; j < QK8_0; j++) {
++                sumi += x[jb].qs[j]*y[jb].qs[j];
++            }
++            sumf += sumi*(GGML_CPU_FP16_TO_FP32(x[jb].d)*GGML_CPU_FP16_TO_FP32(y[jb].d));
++        }
++        s[q] = sumf;
++    }
++}
++
++void ggml_vollie_mad_q8_0_xq(int n, float * const * y, const void * GGML_RESTRICT vx, const float * vs, const int * qi, int na) {
++    const block_q8_0 * GGML_RESTRICT x = vx;
++    for (int ib = 0; ib < n / QK8_0; ++ib) {
++        const float d = GGML_CPU_FP16_TO_FP32(x[ib].d);
++        const int8x16_t a = vld1q_s8(x[ib].qs), b = vld1q_s8(x[ib].qs + 16);
++        const int16x8_t a0 = vmovl_s8(vget_low_s8(a)), a1 = vmovl_high_s8(a), b0 = vmovl_s8(vget_low_s8(b)), b1 = vmovl_high_s8(b);
++        float32x4_t f[8] = {
++            vcvtq_f32_s32(vmovl_s16(vget_low_s16(a0))), vcvtq_f32_s32(vmovl_high_s16(a0)),
++            vcvtq_f32_s32(vmovl_s16(vget_low_s16(a1))), vcvtq_f32_s32(vmovl_high_s16(a1)),
++            vcvtq_f32_s32(vmovl_s16(vget_low_s16(b0))), vcvtq_f32_s32(vmovl_high_s16(b0)),
++            vcvtq_f32_s32(vmovl_s16(vget_low_s16(b1))), vcvtq_f32_s32(vmovl_high_s16(b1)) };
++        for (int k = 0; k < 8; ++k) {
++            f[k] = vmulq_n_f32(f[k], d);
++        }
++        for (int t = 0; t < na; ++t) {
++            float * GGML_RESTRICT yy = y[qi[t]] + ib*QK8_0;
++            const float32x4_t vv = vdupq_n_f32(vs[qi[t]]);
++            for (int k = 0; k < 8; ++k) {
++                vst1q_f32(yy + 4*k, vfmaq_f32(vld1q_f32(yy + 4*k), f[k], vv));
++            }
++        }
++    }
++}
++#endif
++
+ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     const int qk = QK8_0;
+     const int nb = n / qk;
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 89766eb3c..98f171a63 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -7423,6 +7423,16 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         }
+     }
+ #endif
++    { // Vollie c3 0021: env VOLLIE_KV1=1, q8_0 flash-attention decode walk per GQA group (ops.cpp); 0 / unset = stock
++        extern int ggml_vollie_kv1;
++        const char * kv1 = getenv("VOLLIE_KV1");
++        ggml_vollie_kv1 = kv1 && atoi(kv1) == 1;
++        static int kv1_said;
++        if (ggml_vollie_kv1 && !kv1_said) {
++            kv1_said = 1;
++            fprintf(stderr, "vollie: VOLLIE_KV1=1, q8_0 flash-attention decode walk (c3 0021)\n");
++        }
++    }
+     const char * q3k = getenv("GGML_Q3K_VEC");
+     ggml_cpu_q3k_vec = q3k && *q3k ? atoi(q3k) != 0 : 1; // Vollie: "" = unset = on (r3/r4 kits ran it off: q3k=0)
+     const char * q3kx = getenv("GGML_Q3K_X4");
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 84f6503b1..2ac1c16f8 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -7,6 +7,7 @@
+ #include "ggml.h"
+ #include "unary-ops.h"
+ #include "vec.h"
++#include "quants.h" // Vollie c3 0021
+ 
+ #include <algorithm>
+ #include <vector>
+@@ -9516,6 +9517,96 @@ static void ggml_flash_attn_ext_reduce_partials(
+     }
+ }
+ 
++// Vollie c3 0021 (memo-17 KV1): env VOLLIE_KV1=1 (read at every graph start in ggml-cpu.c; 0 / unset = stock). One-token
++// flash attention on a q8_0 K and V walks the KV positions once per GQA group: the group's queries share one load of each
++// K row (ggml_vollie_dot_q8_0_xq) and one dequantisation of each V row (ggml_vollie_mad_q8_0_xq), and no V32 scratch row is
++// written. Per query every float step is stock's one_chunk step in stock's order (same dot, scale, mask, expf, rescale,
++// FMA accumulate, 1/S), so the output is the same bits. Threads take whole groups (stock: chunks of query heads).
++// Anything else (batches, other KV types, ALiBi, softcap, sinks, head size > 256, group > 16) takes the stock path.
++extern "C" { int ggml_vollie_kv1 = 0; }
++#if VOLLIE_KV1_BUILT
++static bool vollie_fa_q8_decode(const ggml_compute_params * params, ggml_tensor * dst) {
++    const ggml_tensor * q    = dst->src[0];
++    const ggml_tensor * k    = dst->src[1];
++    const ggml_tensor * v    = dst->src[2];
++    const ggml_tensor * mask = dst->src[3];
++    GGML_TENSOR_LOCALS(int64_t, neq, q,   ne)
++    GGML_TENSOR_LOCALS(size_t,  nbq, q,   nb)
++    GGML_TENSOR_LOCALS(int64_t, nek, k,   ne)
++    GGML_TENSOR_LOCALS(size_t,  nbk, k,   nb)
++    GGML_TENSOR_LOCALS(int64_t, nev, v,   ne)
++    GGML_TENSOR_LOCALS(size_t,  nbv, v,   nb)
++    GGML_TENSOR_LOCALS(size_t,  nb,  dst, nb)
++    float scale, max_bias, softcap;
++    memcpy(&scale,    (float *) dst->op_params + 0, sizeof(float));
++    memcpy(&max_bias, (float *) dst->op_params + 1, sizeof(float));
++    memcpy(&softcap,  (float *) dst->op_params + 2, sizeof(float));
++    const int64_t DK = nek0, DV = nev0;
++    if (params->use_ref || neq1 != 1 || neq3 != 1 || nek3 != 1 || nev3 != 1 || q->type != GGML_TYPE_F32 ||
++        k->type != GGML_TYPE_Q8_0 || v->type != GGML_TYPE_Q8_0 || dst->src[4] != nullptr || max_bias != 0.0f ||
++        softcap != 0.0f || DK > 256 || DV > 256 || DK % 32 || DV % 32 || nek2 != nev2 || neq2 % nek2 ||
++        neq2 / nek2 > VOLLIE_KV1_MAXQ || (mask && (mask->type != GGML_TYPE_F16 || mask->ne[3] != 1)) ||
++        nek2 < params->nth) { // ponytail: fewer groups than threads would idle threads (host -t 8 on Yi); stock then
++        return false;
++    }
++    const int G = (int) (neq2 / nek2);
++    const auto q_to_vec_dot = ggml_get_type_traits_cpu(GGML_TYPE_Q8_0)->from_float;
++    block_q8_0 Qq[VOLLIE_KV1_MAXQ][256/QK8_0];
++    float VKQ[VOLLIE_KV1_MAXQ][256];
++    float * vkq[VOLLIE_KV1_MAXQ];
++    const void * qq[VOLLIE_KV1_MAXQ];
++    const ggml_fp16_t * mp[VOLLIE_KV1_MAXQ];
++    float S[VOLLIE_KV1_MAXQ], M[VOLLIE_KV1_MAXQ], sv[VOLLIE_KV1_MAXQ], vs[VOLLIE_KV1_MAXQ];
++    int act[VOLLIE_KV1_MAXQ];
++    for (int64_t g = params->ith; g < nek2; g += params->nth) {
++        for (int j = 0; j < G; ++j) {
++            const int64_t iq2 = g*G + j;
++            q_to_vec_dot((const float *) ((const char *) q->data + iq2*nbq2), Qq[j], DK);
++            qq[j] = Qq[j]; vkq[j] = VKQ[j];
++            memset(VKQ[j], 0, DV*sizeof(float));
++            S[j] = 0.0f; M[j] = -INFINITY;
++            mp[j] = mask ? (const ggml_fp16_t *) ((const char *) mask->data + (iq2 % mask->ne[2])*mask->nb[2]) : NULL;
++        }
++        for (int64_t ic = 0; ic < nek1; ++ic) {
++            int na = 0;
++            float mv[VOLLIE_KV1_MAXQ];
++            for (int j = 0; j < G; ++j) {
++                mv[j] = mp[j] ? 1.0f*GGML_CPU_FP16_TO_FP32(mp[j][ic]) : 0.0f; // stock: slope*mask, slope = 1 without ALiBi
++                if (mv[j] != -INFINITY) act[na++] = j;
++            }
++            if (na == 0) {
++                continue;
++            }
++            ggml_vollie_dot_q8_0_xq((int) DK, sv, (const char *) k->data + ic*nbk1 + g*nbk2, qq, G);
++            for (int t = 0; t < na; ++t) {
++                const int j = act[t];
++                float s = sv[j];
++                s = s*scale;
++                s += mv[j];
++                const float Mold = M[j];
++                float ms = 1.0f;
++                vs[j] = 1.0f;
++                if (s > M[j]) {
++                    M[j] = s;
++                    ms = expf(Mold - M[j]);
++                    ggml_vec_scale_f32(DV, VKQ[j], ms);
++                } else {
++                    vs[j] = expf(s - M[j]);
++                }
++                S[j] = S[j]*ms + vs[j];
++            }
++            ggml_vollie_mad_q8_0_xq((int) DV, vkq, (const char *) v->data + ic*nbv1 + g*nbv2, vs, act, na);
++        }
++        for (int j = 0; j < G; ++j) {
++            const float S_inv = S[j] == 0.0f ? 0.0f : 1.0f/S[j];
++            ggml_vec_scale_f32(DV, VKQ[j], S_inv);
++            memcpy((char *) dst->data + (g*G + j)*nb1, VKQ[j], nb1);
++        }
++    }
++    return true;
++}
++#endif
++
+ static void ggml_compute_forward_flash_attn_ext_f16(
+         const ggml_compute_params * params,
+         ggml_tensor * dst) {
+@@ -9564,6 +9655,11 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+     // When use_ref is set, force the vec-only reference implementation (no tiling, no KV-chunking)
+     const bool use_ref = params->use_ref;
+ 
++#if VOLLIE_KV1_BUILT
++    if (ggml_vollie_kv1 && vollie_fa_q8_decode(params, dst)) {
++        return;
++    }
++#endif
+     const bool kv_is_f32_or_f16 = (k->type == GGML_TYPE_F32 || k->type == GGML_TYPE_F16);
+     const bool use_split_kv_path = !use_ref && (neq1 == 1 && neq3 == 1) && kv_is_f32_or_f16 && (k->type == v->type) && q->type == GGML_TYPE_F32 && nek1 >= 512;
+ 
+diff --git a/ggml/src/ggml-cpu/quants.h b/ggml/src/ggml-cpu/quants.h
+index 8fb368d4c..4457a416a 100644
+--- a/ggml/src/ggml-cpu/quants.h
++++ b/ggml/src/ggml-cpu/quants.h
+@@ -47,6 +47,15 @@ void ggml_vec_dot_q4_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ void ggml_vollie_q4_nosub_prep(int n, const void * GGML_RESTRICT vy, int32_t * GGML_RESTRICT c, float * GGML_RESTRICT dy);
+ void ggml_vec_dot_q4_0_q8_0_nosub(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
+                                   const int32_t * GGML_RESTRICT c, const float * GGML_RESTRICT dy);
++// Vollie c3 0021 (memo-17 KV1, env VOLLIE_KV1): q8_0 flash-attention decode helpers (arm, dotprod, no SVE)
++#if defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_SVE)
++#define VOLLIE_KV1_BUILT 1
++#else
++#define VOLLIE_KV1_BUILT 0
++#endif
++#define VOLLIE_KV1_MAXQ 16
++void ggml_vollie_dot_q8_0_xq(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * const * vy, int nq);
++void ggml_vollie_mad_q8_0_xq(int n, float * const * y, const void * GGML_RESTRICT vx, const float * vs, const int * qi, int na);
+ void ggml_vec_dot_q5_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q5_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);
+ void ggml_vec_dot_q8_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc);

@@ -698,3 +698,17 @@ KV1 (q8_0 flash loop), all bit-identical; HV and H2 wait for the owner. Stack â‰
 Books: `tools/ppl.sh` ran F16 KV without flash attention; KV-side identity checks need `-fa on -ctk q8_0 -ctv q8_0`. T1 to T4 to Tom.
 
 | 2026-12-06 | 52 (lead) | Joint round 17: rest breakdown; K1, H1, KV1 to Tom (T1 to T4). |
+
+## Update 2026-12-06 (lead): memo-17 host tests (Tom): H1, K1, KV1 pass
+
+`reports/memo-17-work/tom-host-tests.md`; patches `0019-q6k-h1`, `0020-kv-lock`, `0021-fa-q8-kv1` (env-gated, off by default). All
+*host*, identity with `-fa on -ctk q8_0 -ctv q8_0`, `--no-repack`, no-sub on, phone feature set: per-chunk PPL equal at `-b 512`,
+`-ub 32`, `-ub 1` for each switch and all three together, three subjects; 32 greedy tokens equal.
+- T1: 11 `MUL_MAT` per layer, 4 of them upstream's f32 rotation for a quantized KV (in Bonnie's "projections" row; numerics if removed).
+  Flash attention 5 to 6 % of the graph at ~160 positions, 13 to 15 % at ~450.
+- T2 H1: stock Q6_K dot 68 vector ops per 128 weights in the r44 build, H1 51.5; host head time 0.78 to 0.81. Pass.
+- T3 K1: lock released cleanly (unlock_rc 0); 64 MiB limit stops at 241 positions on Llama-2, handled. Phone effect unmeasurable on host.
+- T4 KV1: host flash-attention time 0.417 / 0.373 (Yi), 0.803 / 0.772 (Llama-2), 0.798 / 0.774 (DeepSeek) at 176 / 464 positions. Pass.
+Next: owner's go for a kit r45 and R81 (the three switches as decode arms on top of no-sub).
+
+| 2026-12-06 | 53 (lead) | memo-17 host tests: H1, K1, KV1 bit-identical and pass; kit r45 / R81 pending owner. |

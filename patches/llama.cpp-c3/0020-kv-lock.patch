@@ -1,0 +1,150 @@
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 9cd0a1e9f..0b2b8bce1 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -14,6 +14,12 @@
+ #include <stdexcept>
+ #include <unordered_map>
+ 
++#if defined(__unix__) || defined(__APPLE__)
++#include <sys/mman.h> // Vollie c3 0020
++#include <unistd.h>
++#include <cerrno>
++#endif
++
+ static bool ggml_is_power_of_2(int n) {
+     return (n & (n - 1)) == 0;
+ }
+@@ -388,7 +394,92 @@ llama_kv_cache::llama_kv_cache(
+     debug = LLAMA_KV_CACHE_DEBUG ? atoi(LLAMA_KV_CACHE_DEBUG) : 0;
+ }
+ 
++// Vollie c3 0020 (memo-17 K1): keep the KV cells in use out of swap (R80: the prefill's KV was swapped back at token 1).
++// Page ranges are computed on the untagged address (Android heap pointers carry a top-byte tag, as in 0008's clear).
++// Only the cells [0, used_max_p1) of stream 0 are covered, and each call locks only the pages added since the last one.
++// ponytail: grows only (seq_rm does not shrink it) until clear(); one stream only (the app and llama-perplexity use one)
++static uintptr_t vollie_untag(const void * p) {
++#if defined(__aarch64__) && defined(__linux__)
++    return (uintptr_t) p & ~((uintptr_t) 0xff << 56);
++#else
++    return (uintptr_t) p;
++#endif
++}
++
++void llama_kv_cache::vollie_lock_grow() {
++#if defined(__unix__) || defined(__APPLE__)
++    const char * e = getenv("VOLLIE_KV_LOCK");
++    if (!(e && atoi(e) == 1) || vollie_lock_stop || other || n_stream != 1) {
++        return;
++    }
++    const uint32_t rows = v_cells[0].used_max_p1();
++    if (rows <= vollie_lock_rows) {
++        return;
++    }
++    const int64_t t0 = ggml_time_us();
++    if (vollie_lock_rows == 0) {
++        const char * run = getenv("VOLLIE_RUN");
++        vollie_lock_run = run && *run ? run : "-";
++    }
++    const uintptr_t pg = (uintptr_t) sysconf(_SC_PAGESIZE);
++    for (const auto & layer : layers) {
++        for (const ggml_tensor * t : { layer.k, v_trans ? nullptr : layer.v }) {
++            if (t == nullptr || t->data == nullptr) {
++                continue;
++            }
++            const uintptr_t base = vollie_untag(t->data);
++            const uintptr_t a = vollie_lock_rows == 0 ? base & ~(pg - 1) : (base + vollie_lock_rows*t->nb[1] + pg - 1) & ~(pg - 1);
++            const uintptr_t b = (base + (size_t) rows*t->nb[1] + pg - 1) & ~(pg - 1);
++            if (b <= a) {
++                continue;
++            }
++            vollie_lock_calls++;
++            if (mlock((void *) a, b - a) == 0) {
++                vollie_lock_bytes += b - a;
++            } else {
++                vollie_lock_fails++;
++                vollie_lock_errno = errno;
++                vollie_lock_stop = true;
++            }
++        }
++    }
++    vollie_lock_rows = rows; // also on a failure: release() unlocks the whole prefix; munlock of unlocked pages is a no-op
++    vollie_lock_us += ggml_time_us() - t0;
++#endif
++}
++
++void llama_kv_cache::vollie_lock_release() {
++#if defined(__unix__) || defined(__APPLE__)
++    if (vollie_lock_rows == 0) {
++        return;
++    }
++    const int64_t t0 = ggml_time_us();
++    const uintptr_t pg = (uintptr_t) sysconf(_SC_PAGESIZE);
++    int urc = 0, uerr = 0;
++    for (const auto & layer : layers) {
++        for (const ggml_tensor * t : { layer.k, v_trans ? nullptr : layer.v }) {
++            if (t == nullptr || t->data == nullptr) {
++                continue;
++            }
++            const uintptr_t base = vollie_untag(t->data);
++            const uintptr_t a = base & ~(pg - 1);
++            const uintptr_t b = (base + (size_t) vollie_lock_rows*t->nb[1] + pg - 1) & ~(pg - 1);
++            if (munlock((void *) a, b - a) != 0 && urc == 0) {
++                urc = -1;
++                uerr = errno;
++            }
++        }
++    }
++    fprintf(stderr, "c3-kvlock run=%s rows=%u bytes=%zu calls=%d fails=%d rc=%d errno=%d unlock_rc=%d unlock_errno=%d lock_us=%lld unlock_us=%lld\n",
++            vollie_lock_run.c_str(), vollie_lock_rows, vollie_lock_bytes, vollie_lock_calls, vollie_lock_fails,
++            vollie_lock_fails ? -1 : 0, vollie_lock_errno, urc, uerr, (long long) vollie_lock_us, (long long) (ggml_time_us() - t0));
++    vollie_lock_rows = 0; vollie_lock_stop = false; vollie_lock_bytes = 0;
++    vollie_lock_calls = vollie_lock_fails = vollie_lock_errno = 0; vollie_lock_us = 0;
++#endif
++}
++
+ void llama_kv_cache::clear(bool data) {
++    vollie_lock_release(); // c3 0020: before 0008's MADV_DONTNEED, which refuses locked pages
+     for (uint32_t s = 0; s < n_stream; ++s) {
+         v_cells[s].reset();
+         v_heads[s] = 0;
+@@ -1205,6 +1296,8 @@ void llama_kv_cache::apply_ubatch(const slot_info & sinfo, const llama_ubatch &
+ 
+         head = sinfo.idxs[s].back() + 1;
+     }
++
++    vollie_lock_grow(); // c3 0020: VOLLIE_KV_LOCK
+ }
+ 
+ bool llama_kv_cache::get_can_shift() const {
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index 9bfb8f231..32105befa 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -116,7 +116,7 @@ public:
+         // a model can hold more than one cache, so the tensor names have to stay unique
+                  const char *   name_tag = "");
+ 
+-    ~llama_kv_cache() = default;
++    ~llama_kv_cache() { vollie_lock_release(); } // c3 0020: the last run of a context is released and logged here
+ 
+     //
+     // llama_memory_i
+@@ -317,6 +317,17 @@ private:
+ 
+     std::vector<kv_layer> layers;
+ 
++    // Vollie c3 0020 (memo-17 K1, env VOLLIE_KV_LOCK=1): the used prefix of every layer's K (and V when not transposed)
++    // is mlock'ed, grown after each ubatch, released at clear(); one "c3-kvlock" line per release
++    uint32_t vollie_lock_rows = 0;     // cells covered by the lock ranges asked for so far
++    bool     vollie_lock_stop = false; // an mlock failed: no further growth until the next clear
++    size_t   vollie_lock_bytes = 0;    // bytes locked successfully
++    int      vollie_lock_calls = 0, vollie_lock_fails = 0, vollie_lock_errno = 0;
++    int64_t  vollie_lock_us = 0;
++    std::string vollie_lock_run;      // VOLLIE_RUN when the lock started (the line is printed at the next clear)
++    void vollie_lock_grow();
++    void vollie_lock_release();
++
+     // model layer id -> KV cache layer id
+     std::unordered_map<int32_t, int32_t> map_layer_ids;
+ 
