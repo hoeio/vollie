@@ -761,3 +761,4 @@ Free space 4.1 GB → 88 GB. Deleted:
 | 2026-12-06 | 57 (lead) | Kit r45 on HF (`r45/`, rev `e6eb81ee`, APK sha matches prereg); R81 waits for the owner's run. |
 
 | 2026-12-06 | 58 (lead) | Owner created tags prereg-R67 to R71, R73, R76 to R81 on origin; each checked against the commit that first added its prereg (all match). Amendment tags R69-a1, R73-a1, R73-a2 not created (optional). |
+| 2026-12-06 | 59 (lead) | Amendment tags prereg-R69-amendment-1 (7a9f7a1), R73-amendment-1 (10bc71d), R73-amendment-2 (30cf135) verified on origin. |
