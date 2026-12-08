@@ -771,8 +771,8 @@ quad medians) 0.946 / 1.130 / 1.155 → **set closed by rule** (≥ 1.00 on two 
 three. Four of six predictions hit (M2 head 0.731, M3 fa 0.422 / 0.922 / 0.930, M5, M6); M1 and M4 (Llama-2 token-1 excess ratio 2.29)
 missed; Brier 0.16. Median tok/s base → m17 5.92 → 6.37 / 5.13 → 4.88 / 5.11 → 5.44; per-token graph at 1,555 0.931 / 0.971 / 0.964
 (*device*). The Llama-2 and DeepSeek loss is a token-1 stall (1.2 to 2.9 s, storage reads) in 5 of 12 m17 runs on those two models, none
-in base; K1 (49 to 61 MB lock there, 6.5 MB on Yi) is the suspect, not proven. results.csv has no rows after R76 (R77 to R81 to backfill,
-Annie). Open for the owner: options 1 to 4 in R81-result §5 (lead: record closure + host-only diagnosis of the stall; R82 H1 + KV1 only
+in base; K1 (49 to 61 MB lock there, 6.5 MB on Yi) is the suspect, not proven. results.csv rows R77 to R81 backfilled (Annie, 2026-12-08).
+Open for the owner: options 1 to 4 in R81-result §5 (lead: record closure + host-only diagnosis of the stall; R82 H1 + KV1 only
 under a new prereg if wanted).
 
 | 2026-12-08 | 60 (lead) | R81 scored: set closed (M1 0.946 / 1.130 / 1.155), 4 of 6 hits, Brier 0.16; token-1 stall in m17 on MHA models, K1 suspected. |
