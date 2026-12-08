@@ -776,3 +776,18 @@ Open for the owner: options 1 to 4 in R81-result §5 (lead: record closure + hos
 under a new prereg if wanted).
 
 | 2026-12-08 | 60 (lead) | R81 scored: set closed (M1 0.946 / 1.130 / 1.155), 4 of 6 hits, Brier 0.16; token-1 stall in m17 on MHA models, K1 suspected. |
+
+## Update 2026-12-08 (owner decision): R81 closure accepted; stall diagnosis to Tom; R82 paused; bottleneck list
+
+Owner, 2026-12-08 ("1과 2를 하고 3번은 잠시 중단합시다. 현재 병목 5가지를 뽑아주고 미치는 영향을 계산해주세요"):
+- Option 1: R81's closure accepted as written. No memo-17 switch (H1, K1, KV1) is adopted; choice A's build list stays at no-sub.
+- Option 2: Tom diagnoses the token-1 stall in R81's Llama-2 and DeepSeek m17 runs from the JSON, host only (handed over by the main
+  session).
+  Result: `reports/memo-17-work/tom-r81-stall.md` (script `tom_r81_stall.py`): K1 is the likely cause via memory displacement, unproven; fix = leave `VOLLIE_KV_LOCK` unset (*host* analysis of *device* JSON).
+- Option 3 (R82, H1 + KV1 without K1): **paused, not dropped.**
+- New: `reports/bottlenecks-2026-12-08.md`, the top five decode bottlenecks on R81's base arm with their impact. FFN mat-vecs 106 / 106 /
+  99 ms (55 to 67 % of the graph), attention projections 31 / 53 / 50, clock cap 14 / 22 / 31, outside-graph 10 / 17 / 16, head
+  12 / 6 / 19 (*device*). All runtime cuts stacked (mat-vecs and head to the 29.9 GB/s floor, token 1 removed): 8.0 / 6.9 / 7.0 tok/s.
+  Read-rate floor on stock bytes: 8.5 / 7.4 / 7.4 tok/s. 12 needs 59 to 69 % of today's bytes, or 43 to 51 GB/s (all *estimated*).
+
+| 2026-12-08 | 61 (lead) | Owner: R81 closure accepted, stall diagnosis to Tom, R82 paused; bottleneck list written (floor 8.5 / 7.4 / 7.4 tok/s, *estimated*). |
