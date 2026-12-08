@@ -762,3 +762,17 @@ Free space 4.1 GB → 88 GB. Deleted:
 
 | 2026-12-06 | 58 (lead) | Owner created tags prereg-R67 to R71, R73, R76 to R81 on origin; each checked against the commit that first added its prereg (all match). Amendment tags R69-a1, R73-a1, R73-a2 not created (optional). |
 | 2026-12-06 | 59 (lead) | Amendment tags prereg-R69-amendment-1 (7a9f7a1), R73-amendment-1 (10bc71d), R73-amendment-2 (30cf135) verified on origin. |
+
+## Update 2026-12-08 (lead): R81 scored, the memo-17 set closed as written
+
+JSON `vollie-research-r45-2026-12-08T1445.json` (`9d52f16a…217d`); `reports/R81-result.md`. No void; ABBA order, warm-ups, markers and
+lock lines as written; A78 at 1,555 MHz in nearly every token (Yi flagged: base 0.83 vs m17 1.00 at 1,555). M1 (m17 ÷ base decode time,
+quad medians) 0.946 / 1.130 / 1.155 → **set closed by rule** (≥ 1.00 on two models); H1, K1, KV1 not adopted. Identity holds on all
+three. Four of six predictions hit (M2 head 0.731, M3 fa 0.422 / 0.922 / 0.930, M5, M6); M1 and M4 (Llama-2 token-1 excess ratio 2.29)
+missed; Brier 0.16. Median tok/s base → m17 5.92 → 6.37 / 5.13 → 4.88 / 5.11 → 5.44; per-token graph at 1,555 0.931 / 0.971 / 0.964
+(*device*). The Llama-2 and DeepSeek loss is a token-1 stall (1.2 to 2.9 s, storage reads) in 5 of 12 m17 runs on those two models, none
+in base; K1 (49 to 61 MB lock there, 6.5 MB on Yi) is the suspect, not proven. results.csv has no rows after R76 (R77 to R81 to backfill,
+Annie). Open for the owner: options 1 to 4 in R81-result §5 (lead: record closure + host-only diagnosis of the stall; R82 H1 + KV1 only
+under a new prereg if wanted).
+
+| 2026-12-08 | 60 (lead) | R81 scored: set closed (M1 0.946 / 1.130 / 1.155), 4 of 6 hits, Brier 0.16; token-1 stall in m17 on MHA models, K1 suspected. |
