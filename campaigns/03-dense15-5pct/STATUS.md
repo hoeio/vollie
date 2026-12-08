@@ -806,3 +806,18 @@ New closures: lossless re-coding (nibble entropy 3.76 bits, *host*, at most abou
 Next: the owner decides among (a) reopen the GPU lane, (b) a new served file, (c) admissibility of a cool start, (d) record "no, with numbers". Nothing measured; no device round pending.
 
 | 2026-12-08 | 62 (lead) | Owner stopped R82 and the goal decision, opened memo-18 (paradigms): no paradigm reaches 12 on all three (best 8.6-11.3 / 8.1-10.5 / 8.0-10.4 tok/s, *estimated*); owner decision among lane / new file / cool start / "no". |
+
+## Update 2026-12-08 (owner decision and memo-19): GPU lane reopened as the base; inventions round
+
+Owner, 2026-12-08: "SoC 전체(CPU와 GPU) 사용과 2토큰 동시 검증을 기본으로 깔고 가되, 아예 새로운 방법을 고안해봅시다." The GPU lane (ended 2026-11-26) is reopened as the base (memo-18 paradigm 1: whole-SoC lane + width-2 lookahead); joint round memo-19 was opened to invent new methods on top.
+
+Result: `reports/memo-19-inventions.md` (Bonnie, joint; work files `reports/memo-19-work/`: `bonnie-base.md`, `bonnie_base19.py`, `bonnie_inv19.py`, `ebony-inventions.md`, `ebony_inv19.py`).
+- Base re-priced (centre, 32 tokens, *estimated*), Yi / Llama-2 / DeepSeek: cool 9.73 / 9.43 / 8.81; at the 1,555 cap 8.16 / 8.07 / 7.35 tok/s. Largest term: clock state at decode start (the heat comes from the prefill).
+- Stacks (cool, *estimated*): S1 (+B1 function split, +B4 head at lane rate, +N4) 11.97 / 11.07 / 10.88; S2 (+N3 3.5-bit GPU shard) 12.58 / 11.63 / 11.46; S3 (+F persistent kernel) 13.60 / 12.40 / 12.19. All need N1 (shared-unpack two-column Adreno kernel); without it S1 is 9.98 / 8.88 / 8.77.
+- A paper route to 12 exists but needs nine unbuilt things. P(12 on all three in a claim round) about 0.01 (judgement); P(>= 10 on all three) about 0.10 (judgement). Nothing meets the device-round condition; the deciding unknowns (Adreno 660 second-column cost, clock 10 to 13 s after load) are phone-only.
+- Owner decisions (memo section 6): probe-round exception, lane arm outside A', new sidecars, one +5 % budget for lane + B1 + N3, prefix-reuse reading, N7 streaming lag vs the metric clause, whether a below-goal S1 is wanted.
+- Test list T1 to T9 (memo section 7; T1, T3, T7 useful regardless); try list D1 to D5 (memo section 8), none proposed for a kit.
+
+Next: the owner answers the section 6 decisions; Tom takes T1, T3, T7 if released. Nothing measured; no device round pending.
+
+| 2026-12-08 | 63 (lead) | Owner reopened the GPU lane as base (whole SoC + width-2 lookahead) and opened memo-19 (inventions): S1 / S2 / S3 cool 11.97 / 11.07 / 10.88, 12.58 / 11.63 / 11.46, 13.60 / 12.40 / 12.19 tok/s (*estimated*, Yi / Llama-2 / DeepSeek), all need N1; P(12 on all three) about 0.01. |
