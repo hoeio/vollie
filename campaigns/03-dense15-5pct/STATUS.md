@@ -791,3 +791,18 @@ Owner, 2026-12-08 ("1과 2를 하고 3번은 잠시 중단합시다. 현재 병�
   Read-rate floor on stock bytes: 8.5 / 7.4 / 7.4 tok/s. 12 needs 59 to 69 % of today's bytes, or 43 to 51 GB/s (all *estimated*).
 
 | 2026-12-08 | 61 (lead) | Owner: R81 closure accepted, stall diagnosis to Tom, R82 paused; bottleneck list written (floor 8.5 / 7.4 / 7.4 tok/s, *estimated*). |
+
+## Update 2026-12-08 (owner decision and memo-18): R82 and the goal decision stopped, paradigm round opened
+
+Owner, 2026-12-08: "1, 2 둘다 멈추고 연구를 진행합니다. destructive creative하게, 아예 새로운 연산 시스템이나 체계 혹은 추론 방식을 택하여야 하기 때문입니다". R82 (H1 + KV1) and the goal decision are both stopped; a joint research round, memo-18, on new compute and inference paradigms was opened.
+
+Result: `reports/memo-18-paradigms.md` (Bonnie, joint with Ebony's `reports/memo-18-work/ebony-scout.md`; pricing `memo-18-work/bonnie-pricing.md`; scripts `bonnie_price18.py`, `ebony_ceil18.py`, `ebony_q4ent.py`). Verdict: no paradigm reaches 12 tok/s on all three models, under the terms or under any priced change of terms. Ranked (tok/s, Yi / Llama-2 / DeepSeek, all *estimated*):
+1. Whole-SoC lane + width-2 lookahead: 8.6-11.3 / 8.1-10.5 / 8.0-10.4. Needs the owner to reopen the GPU lane closed 2026-11-26; numerics change.
+2. Lower-bit new served file + table kernel: 7.0-10.0 / 6.3-8.7 / 6.2-8.6. A new file is the owner's decision.
+3. Cool-start + width 2 on CPU: 6.7-7.8 / 6.4-7.4 / 6.2-7.1.
+
+New closures: lossless re-coding (nibble entropy 3.76 bits, *host*, at most about 9 % fewer bytes), Hexagon (llama.cpp PR #17394 data), diffusion models, native low-bit 7B (none exists). Test list T1-T4 for Tom waits for owner decisions; the try list is empty. Open conflict: CAMPAIGN.md's 2026-11-24 note allows prefix reuse in the claim protocol, while memo-15 and memo-16 treat it as open.
+
+Next: the owner decides among (a) reopen the GPU lane, (b) a new served file, (c) admissibility of a cool start, (d) record "no, with numbers". Nothing measured; no device round pending.
+
+| 2026-12-08 | 62 (lead) | Owner stopped R82 and the goal decision, opened memo-18 (paradigms): no paradigm reaches 12 on all three (best 8.6-11.3 / 8.1-10.5 / 8.0-10.4 tok/s, *estimated*); owner decision among lane / new file / cool start / "no". |
