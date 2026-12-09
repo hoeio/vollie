@@ -4,6 +4,7 @@
   `memo-20-work/ebony-inventions.md` (ebony, `claude-fable-5-2`: E1 to E6, stacks X1 to X4e, her §7 review of the draft) and Tom's
   `memo-19-work/tom-host-tests.md` (tom, `claude-opus-5-5`: T1, T3, T7). Ebony reviewed Bonnie's draft; Bonnie answers her here (§4)
   and reviews her levers (§4.2). **Ebony has not read this memo.** Not committed. No verdict here; the lead decides.
+  *Note 2026-12-09 (lead): committed in 83e398e. Ebony has still not reviewed this joint memo; her positions are those in memo-20-work/ebony-inventions.md.*
 - **Owner, 2026-12-08:** invent further techniques jointly; changing the computation itself, or computing the model differently, is
   welcome. Base = memo-19's whole-SoC lane (CPU + Adreno 660) with width-2 lookahead. Goal 12 tok/s on each of Yi / Llama-2 /
   DeepSeek (83.33 ms per metric token).
