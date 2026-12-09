@@ -821,3 +821,21 @@ Result: `reports/memo-19-inventions.md` (Bonnie, joint; work files `reports/memo
 Next: the owner answers the section 6 decisions; Tom takes T1, T3, T7 if released. Nothing measured; no device round pending.
 
 | 2026-12-08 | 63 (lead) | Owner reopened the GPU lane as base (whole SoC + width-2 lookahead) and opened memo-19 (inventions): S1 / S2 / S3 cool 11.97 / 11.07 / 10.88, 12.58 / 11.63 / 11.46, 13.60 / 12.40 / 12.19 tok/s (*estimated*, Yi / Llama-2 / DeepSeek), all need N1; P(12 on all three) about 0.01. |
+
+## Update 2026-12-09 (lead): memo-19 host tests and memo-20 (computation-level inventions)
+
+Tom ran memo-19's T1, T3 and T7 on the host (`reports/memo-19-work/tom-host-tests.md`; no device run, no runtime patch; `tools/c3_head_dump.cpp` gained the knob `C3_HEAD_NOTOPK`, unset is byte-identical, checked with `cmp`). Bonnie and Ebony then re-priced the base at his values and added levers (`reports/memo-20-inventions.md`; work files `reports/memo-20-work/`; `joint20.py`, output `joint20-out.txt`).
+
+Tom's results (*host* unless marked; triples Yi / Llama-2 / DeepSeek):
+- T1, k = 2: pass (5.00 of 8 operations per extra position, host ratio 1.65). k = 16: **kill met** (best 0.705 to 0.713 per position against the 0.70 line; A78 issue count 0.73 to 0.79, *estimated*).
+- T7 (*device* data, no run): **not killed.** 1,555 before second 12 in 0 of 18 released-start runs; at second 12 the A78 cap is 2,150 in 14 of 18 and 2,419 in 4.
+- T3: head top-1 on the prompt set 0.349 / 0.449 / 0.457 (kill not met: one subject under 0.40); on the official prompt 0.419 / 0.258 / 0.323 on 31 pairs each (would meet it). The lead reads the prompt set as primary; **owner to confirm.** N7 sketch at rank 256, exact in the 256 rescored: 0.957 / 0.993 / 0.933, **kill met** on Yi and DeepSeek (rank 512: 0.989 / 0.999 / 0.982). N8 hindsight draft: **killed** (agreement share 0.11 to 0.12).
+
+memo-20 (all *estimated*; probabilities are judgement):
+- Weights-side reformulations are closed (low rank, delta reuse, progressive precision, layer-shared reads, factored scales; memo section 6, each with its *host* number).
+- Best exact stack X1s (output identical): cool 11.68 / 10.80 / 10.87 tok/s. Best without F: X3es 12.13 / 11.29 / 11.34 (spends budget). Only X4 (with F) reaches 12 on all three from a cool start (13.44 / 12.15 / 12.63). At 2,150, T7's usual state, nothing does (X4 12.96 / 11.75 / 12.25). Llama-2 is now the binding subject. On the official prompt's tokens per pass (1.391 / 1.185 / 1.333, *host*) Llama-2 stays near 10.5 tok/s or under.
+- P(12 on all three in a claim round): Bonnie 0.005, Ebony 0.01 to 0.02. P(>= 10 on all three): Bonnie about 0.06.
+
+Next: the owner answers decisions 1 to 7 in memo-20 section 7 (Llama-2 on the scored prompt and the head's kill-line reading; probe round; copies; E3 and the budget; identity under a state-dependent design; sidecars; streaming). Tom's test list T10 to T17 (memo-20 section 8) waits for release. No device round pending; nothing measured on the phone.
+
+| 2026-12-09 | 64 (lead) | Tom's host tests T1 / T3 / T7 (k 16 kill met, T7 not killed, head kill reading open, N7 rank 256 and N8 killed) and memo-20: best X1s 11.68 / 10.80 / 10.87 cool, only X4 (with F) reaches 12 on all three cool, nothing at 2,150 (*estimated*); P(12 on all three) 0.005 to 0.02; owner decisions 1 to 7 open. |
