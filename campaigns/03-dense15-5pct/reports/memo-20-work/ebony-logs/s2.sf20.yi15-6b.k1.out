@@ -1,0 +1,10 @@
+model yi15-6b-q4_0.gguf chunks 6 scored tokens 1530 add_bos False SF_ESC 0.03 SF_ESCA 0.03 SF_KEEP ['attn_k', 'attn_v']
+dense running PPL per chunk: 5.0138 6.9578 7.3954 8.4134 8.4383 8.1917
+sd of log(block scale / (r_i c_b)) over tensors: mean 0.195 [0.189, 0.419]
+dense  PPL    8.1917  ratio to dense 1.0000 (+-0.0000)  body bytes +0.0 %  escaped blocks 0.00 % (4 bytes each)  re-encode error / weight energy 0.00000 (max 0.00000)
+       per chunk: 1.0156 1.0233 1.0132 1.0330 1.0358 1.0378
+SF6    PPL    8.4081  ratio to dense 1.0264 (+-0.0042)  body bytes -6.9 %  escaped blocks 0.07 % (4 bytes each)  re-encode error / weight energy 0.00012 (max 0.00049)
+       per chunk: 1.0514 1.0519 1.0343 0.9850 1.0684 1.0013
+B2     PPL    8.4508  ratio to dense 1.0316 (+-0.0129)  body bytes -5.4 %  escaped blocks 0.75 % (4 bytes each)  re-encode error / weight energy 0.00373 (max 0.00389)
+       per chunk: 1.0737 1.0444 1.0438 1.0051 1.0398 1.0064
+B4     PPL    8.4805  ratio to dense 1.0353 (+-0.0103)  body bytes -7.9 %  escaped blocks 1.93 % (4 bytes each)  re-encode error / weight energy 0.00677 (max 0.00711)

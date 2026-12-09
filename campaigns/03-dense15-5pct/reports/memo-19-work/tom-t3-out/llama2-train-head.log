@@ -1,0 +1,13 @@
+head output.weight Q6_K 32000x4096, dequant 2 s
+train rows 237523, pairs 223916 train / 12107 held-out (75 prompts)
+ridge solved on 200000 pairs in 67 s
+step 0/1749 loss 19.183 held-out top1 (2048) 0.015 1 s
+step 500/1749 loss 4.135 held-out top1 (2048) 0.387 44 s
+step 1000/1749 loss 0.794 held-out top1 (2048) 0.435 79 s
+step 1500/1749 loss 0.859 held-out top1 (2048) 0.443 118 s
+step 1748/1749 loss 0.820 held-out top1 (2048) 0.445 140 s
+RESULT [held-out train prompts] pairs 12107  base 1.0000  top1 0.4372  short4096 0.4259  short8192 0.4362  short16384 0.4372  ridge 0.2584  tau 1.393  tau_short4096 1.385  tau_short8192 1.393  tau_short16384 1.393  tau_ridge 1.240
+RESULT [set] pairs 3597  base 0.9997  top1 0.4493  short4096 0.4356  short8192 0.4448  short16384 0.4493  ridge 0.2636  tau 1.402  tau_short4096 1.390  tau_short8192 1.397  tau_short16384 1.401  tau_ridge 1.240
+RESULT [official] pairs 31  base 1.0000  top1 0.2581  short4096 0.2903  short8192 0.2903  short16384 0.2581  ridge 0.2581  tau 1.185  tau_short4096 1.231  tau_short8192 1.231  tau_short16384 1.185  tau_ridge 1.280
+RESULT [phone] pairs 31  base 0.8710  top1 0.1935  short4096 0.1935  short8192 0.1935  short16384 0.1935  ridge 0.1935  tau 1.143  tau_short4096 1.143  tau_short8192 1.143  tau_short16384 1.143  tau_ridge 1.185
+saved lab/c3/head/m19/llama2/head-tok1500.pt sha256 717c4457fd27c015301967d074d8dab1232f2819a687a6b6474f5ec51ec51696 model_sha256 8eb4952f2592fdfc1288695f6b85aaf48d5628ec5d2c75f9387d3144652ad4bf train 140 s

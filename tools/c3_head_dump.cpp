@@ -16,6 +16,8 @@
 //                       if the file's add_bos flag allows it): the app's rule
 //   C3_HEAD_ONEBATCH=1  the whole prompt in one decode, its last row written as step 0 (the app's feeding); n_par 1 only
 //   C3_HEAD_KV=q8_0     K and V cache Q8_0 with flash attention on (the app's setting); f16 or unset = default
+//   C3_HEAD_NOTOPK=1    skip the .topk and .gap rows (both files stay empty); the other files are unchanged. For training
+//                       dumps on a loaded host: the per-row top-64 sort is most of the tool's own CPU time (memo-19 T3)
 // Build: see tools/c3_head_build.sh. Usage:
 //   c3_head_dump <model.gguf> <prompts.txt> <out> <n_gen> <n_par> [n_threads=8] [max_prompt=1024]
 #include "llama.h"
@@ -74,6 +76,7 @@ int main(int argc, char ** argv) {
     const char * tmpl = llama_model_chat_template(model, nullptr);
     const bool rendered = getenv("C3_HEAD_RENDERED") && atoi(getenv("C3_HEAD_RENDERED"));
     const bool onebatch = getenv("C3_HEAD_ONEBATCH") && atoi(getenv("C3_HEAD_ONEBATCH"));
+    const bool notopk = getenv("C3_HEAD_NOTOPK") && atoi(getenv("C3_HEAD_NOTOPK"));
     if (onebatch && n_par != 1) { fprintf(stderr, "C3_HEAD_ONEBATCH needs n_par 1\n"); return 1; }
     const std::string bos_text = llama_vocab_bos(vocab) >= 0 ? llama_vocab_get_text(vocab, llama_vocab_bos(vocab)) : "";
 
@@ -101,7 +104,7 @@ int main(int argc, char ** argv) {
         int32_t rec[4] = {sl.prompt, sl.step, best, sl.pos};
         fwrite(rec, sizeof(rec), 1, frows);
         fwrite(h16.data(), sizeof(ggml_fp16_t), n_embd, fh);
-        {   // top-64 token ids of this row's logits, best first (for last-logit rescoring)
+        if (!notopk) {   // top-64 token ids of this row's logits, best first (for last-logit rescoring)
             std::vector<int32_t> ids(n_vocab);
             for (int v = 0; v < n_vocab; v++) ids[v] = v;
             std::partial_sort(ids.begin(), ids.begin() + TOPK, ids.end(), [&](int x, int y) { return lg[x] > lg[y] || (lg[x] == lg[y] && x < y); });

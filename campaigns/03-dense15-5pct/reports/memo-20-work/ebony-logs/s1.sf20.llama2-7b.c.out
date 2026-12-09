@@ -1,0 +1,7 @@
+model llama2-7b-q4_0.gguf chunks 2 scored tokens 510 add_bos True
+dense running PPL per chunk: 5.7928 6.3326
+sd of log(block scale / (r_i c_b)) over tensors: mean 0.197 [0.188, 0.455]
+dense  PPL    6.3326  ratio to dense 1.0000 (+-0.0000)  body bytes +0.0 %  escaped blocks 0.00 % (4 bytes each)  re-encode error / weight energy 0.00000 (max 0.00000)
+Q8     PPL    6.3259  ratio to dense 0.9989 (+-0.0009)  body bytes +0.0 %  escaped blocks 0.00 % (4 bytes each)  re-encode error / weight energy 0.00000 (max 0.00000)
+SF4q   PPL    6.4789  ratio to dense 1.0231 (+-0.0004)  body bytes -8.3 %  escaped blocks 0.06 % (4 bytes each)  re-encode error / weight energy 0.00212 (max 0.00622)
+SF4g   PPL    6.6239  ratio to dense 1.0460 (+-0.0184)  body bytes -8.3 %  escaped blocks 0.06 % (4 bytes each)  re-encode error / weight energy 0.00212 (max 0.00622)

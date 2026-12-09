@@ -1,0 +1,32 @@
+
+[set] rows 3519 prompts 32 pairs 3487
+  head top-1 0.3487; tokens per pass 1.306
+  N5: mean p 0.592 vs top-1 0.349; bins (p range: n, accuracy): [0.0,0.1) 56 0.054; [0.1,0.2) 239 0.071; [0.2,0.3) 386 0.101; [0.3,0.5) 797 0.205; [0.5,0.7) 636 0.311; [0.7,0.9) 595 0.430; [0.9,1.0) 778 0.694;
+  N5 gate p >= 0.16: share of rows 0.949, accuracy inside 0.364, accuracy outside 0.067
+  N5 gate p >= 0.30: share of rows 0.805, accuracy inside 0.412, accuracy outside 0.087
+  N5 gate p >= 0.50: share of rows 0.576, accuracy inside 0.495, accuracy outside 0.150
+  N8 (after a miss): n 2252, d_top1 0.1061, head_top1_there 0.2824, share_agree 0.1150, head_acc_in_agree 0.3977, either 0.3428
+
+[official] rows 32 prompts 1 pairs 31
+  head top-1 0.4194; tokens per pass 1.391
+  N5: mean p 0.569 vs top-1 0.419; bins (p range: n, accuracy): [0.0,0.1) 0 nan; [0.1,0.2) 1 0.000; [0.2,0.3) 2 0.500; [0.3,0.5) 11 0.273; [0.5,0.7) 8 0.625; [0.7,0.9) 6 0.500; [0.9,1.0) 3 0.333;
+  N5 gate p >= 0.16: share of rows 0.968, accuracy inside 0.433, accuracy outside 0.000
+  N5 gate p >= 0.30: share of rows 0.903, accuracy inside 0.429, accuracy outside 0.333
+  N5 gate p >= 0.50: share of rows 0.548, accuracy inside 0.529, accuracy outside 0.286
+  N8 (after a miss): n 17, d_top1 0.1176, head_top1_there 0.3529, share_agree 0.1765, head_acc_in_agree 0.6667, either 0.3529
+
+[phone] rows 32 prompts 1 pairs 31
+  head top-1 0.4194; tokens per pass 1.455
+  N5: mean p 0.607 vs top-1 0.419; bins (p range: n, accuracy): [0.0,0.1) 0 nan; [0.1,0.2) 1 1.000; [0.2,0.3) 2 0.000; [0.3,0.5) 8 0.375; [0.5,0.7) 8 0.500; [0.7,0.9) 9 0.444; [0.9,1.0) 3 0.333;
+  N5 gate p >= 0.16: share of rows 1.000, accuracy inside 0.419, accuracy outside nan
+  N5 gate p >= 0.30: share of rows 0.903, accuracy inside 0.429, accuracy outside 0.333
+  N5 gate p >= 0.50: share of rows 0.645, accuracy inside 0.450, accuracy outside 0.364
+  N8 (after a miss): n 18, d_top1 0.0556, head_top1_there 0.3889, share_agree 0.1111, head_acc_in_agree 0.5000, either 0.3889
+
+N7 sketch: basis from 12800 wikitext-2 train decode states (wikiA); truth = the dump's greedy token
+  rank 256 int8 [set] n 3519: sketch top-1 = exact 0.3535; exact in top-16 0.7198, top-64 0.8639, top-256 0.9565
+  rank 256 int8 [official] n 32: sketch top-1 = exact 0.3750; exact in top-16 0.7188, top-64 0.9375, top-256 0.9375
+  rank 256 int8 [phone] n 32: sketch top-1 = exact 0.2812; exact in top-16 0.6875, top-64 0.8125, top-256 0.9062
+  rank 512 int8 [set] n 3519: sketch top-1 = exact 0.4916; exact in top-16 0.8474, top-64 0.9466, top-256 0.9886
+  rank 512 int8 [official] n 32: sketch top-1 = exact 0.4062; exact in top-16 0.8438, top-64 0.9688, top-256 0.9688
+  rank 512 int8 [phone] n 32: sketch top-1 = exact 0.4375; exact in top-16 0.8438, top-64 0.9375, top-256 1.0000

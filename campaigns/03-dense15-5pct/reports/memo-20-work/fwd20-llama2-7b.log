@@ -1,0 +1,34 @@
+layer 0  122 s  f: delta 1.34 q8eq 0.013 keep(mag/delta@1%) 0.69/0.75  h: zero 0.061 keep 0.38/0.51
+layer 1  240 s  f: delta 1.56 q8eq 0.009 keep(mag/delta@1%) 0.72/0.77  h: zero 0.054 keep 0.44/0.60
+layer 2  337 s  f: delta 1.51 q8eq 0.009 keep(mag/delta@1%) 0.73/0.77  h: zero 0.049 keep 0.50/0.65
+layer 3  386 s  f: delta 1.43 q8eq 0.009 keep(mag/delta@1%) 0.73/0.76  h: zero 0.046 keep 0.52/0.66
+layer 4  613 s  f: delta 1.32 q8eq 0.011 keep(mag/delta@1%) 0.73/0.75  h: zero 0.045 keep 0.52/0.66
+layer 5  651 s  f: delta 1.27 q8eq 0.011 keep(mag/delta@1%) 0.73/0.75  h: zero 0.041 keep 0.54/0.67
+layer 6  717 s  f: delta 1.21 q8eq 0.011 keep(mag/delta@1%) 0.73/0.75  h: zero 0.039 keep 0.55/0.66
+layer 7  777 s  f: delta 1.17 q8eq 0.012 keep(mag/delta@1%) 0.73/0.74  h: zero 0.038 keep 0.55/0.66
+layer 8  831 s  f: delta 1.14 q8eq 0.012 keep(mag/delta@1%) 0.73/0.74  h: zero 0.039 keep 0.55/0.66
+layer 9  883 s  f: delta 1.09 q8eq 0.013 keep(mag/delta@1%) 0.73/0.74  h: zero 0.038 keep 0.56/0.66
+layer 10  946 s  f: delta 1.06 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.038 keep 0.56/0.66
+layer 11  1002 s  f: delta 1.02 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.038 keep 0.56/0.65
+layer 12  1369 s  f: delta 1.03 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.038 keep 0.56/0.65
+layer 13  1473 s  f: delta 1.01 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.038 keep 0.55/0.65
+layer 14  1548 s  f: delta 1.02 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.040 keep 0.55/0.64
+layer 15  1628 s  f: delta 1.03 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.040 keep 0.55/0.64
+layer 16  1719 s  f: delta 0.99 q8eq 0.013 keep(mag/delta@1%) 0.73/0.73  h: zero 0.040 keep 0.54/0.64
+layer 17  1760 s  f: delta 1.05 q8eq 0.012 keep(mag/delta@1%) 0.73/0.74  h: zero 0.039 keep 0.55/0.65
+layer 18  1819 s  f: delta 1.06 q8eq 0.012 keep(mag/delta@1%) 0.73/0.74  h: zero 0.039 keep 0.55/0.65
+layer 19  1868 s  f: delta 1.11 q8eq 0.011 keep(mag/delta@1%) 0.73/0.74  h: zero 0.041 keep 0.54/0.65
+layer 20  1997 s  f: delta 1.10 q8eq 0.011 keep(mag/delta@1%) 0.73/0.74  h: zero 0.041 keep 0.54/0.65
+layer 21  2018 s  f: delta 1.14 q8eq 0.010 keep(mag/delta@1%) 0.73/0.74  h: zero 0.042 keep 0.54/0.65
+layer 22  2037 s  f: delta 1.16 q8eq 0.010 keep(mag/delta@1%) 0.73/0.74  h: zero 0.042 keep 0.54/0.66
+layer 23  2051 s  f: delta 1.21 q8eq 0.010 keep(mag/delta@1%) 0.73/0.75  h: zero 0.043 keep 0.54/0.67
+layer 24  2071 s  f: delta 1.24 q8eq 0.010 keep(mag/delta@1%) 0.73/0.75  h: zero 0.043 keep 0.54/0.67
+layer 25  2094 s  f: delta 1.24 q8eq 0.010 keep(mag/delta@1%) 0.73/0.75  h: zero 0.044 keep 0.54/0.67
+layer 26  2117 s  f: delta 1.26 q8eq 0.009 keep(mag/delta@1%) 0.73/0.75  h: zero 0.045 keep 0.53/0.66
+layer 27  2142 s  f: delta 1.28 q8eq 0.009 keep(mag/delta@1%) 0.73/0.75  h: zero 0.047 keep 0.52/0.65
+layer 28  2256 s  f: delta 1.30 q8eq 0.009 keep(mag/delta@1%) 0.73/0.75  h: zero 0.050 keep 0.51/0.64
+layer 29  2284 s  f: delta 1.32 q8eq 0.009 keep(mag/delta@1%) 0.73/0.75  h: zero 0.054 keep 0.50/0.63
+layer 30  2317 s  f: delta 1.31 q8eq 0.009 keep(mag/delta@1%) 0.73/0.75  h: zero 0.058 keep 0.47/0.59
+layer 31  2336 s  f: delta 1.32 q8eq 0.009 keep(mag/delta@1%) 0.73/0.75  h: zero 0.066 keep 0.45/0.54
+self-check: next-token top-1 0.579, perplexity 6.58 on 717 positions
+done 2462 s {"top1_on_text": 0.5788005578800558, "ppl_on_text": 6.5776768946877775, "positions": 720, "cos_winning_row_median": 0.17126895120254268, "plane3": {"argmax_same": 0.9486111111111111, "winner_in_top": {"2": 0.9930555555555556, "4": 1.0, "16": 1.0, "64": 1.0, "256": 1.0}, "worst_rank": 3, "rows_not_pruned_by_exact_bound_median": 32000.0, "rows": 32000}, "plane2": {"argmax_same": 0.8888888888888888, "winner_in_top": {"2": 0.9805555555555555, "4": 0.9958333333333333, "16": 0.9986111111111111, "64": 1.0, "256": 1.0}, "worst_rank": 23, "rows_not_pruned_by_exact_bound_median": 32000.0, "rows": 32000}}

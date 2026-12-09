@@ -1,0 +1,18 @@
+rows 448 x 4096 (1.03 MB, hot), reps 20 per slice, 201 trials, one thread; every position of every arm bit-equal to 0017 and stock
+0017 k1    best ns/w/pos 0.01834 | time / k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000 | per position / k1 1.000 | extra position / k1 0.000
+stock k1   best ns/w/pos 0.02204 | time / k1: median 1.197 (IQR 1.193 to 1.200), best/best 1.202 | per position / k1 1.197 | extra position / k1 0.000
+k2         best ns/w/pos 0.01520 | time / k1: median 1.654 (IQR 1.648 to 1.661), best/best 1.658 | per position / k1 0.827 | extra position / k1 0.654
+k16 flat   best ns/w/pos 0.01568 | time / k1: median 13.775 (IQR 13.627 to 43.395), best/best 13.681 | per position / k1 0.861 | extra position / k1 0.852
+k16 tile8  best ns/w/pos 0.01705 | time / k1: median 15.208 (IQR 14.757 to 46.026), best/best 14.874 | per position / k1 0.951 | extra position / k1 0.947
+k16 tile4  best ns/w/pos 0.01385 | time / k1: median 12.569 (IQR 12.040 to 40.074), best/best 12.080 | per position / k1 0.786 | extra position / k1 0.771
+k16 tile2  best ns/w/pos 0.01584 | time / k1: median 14.788 (IQR 13.767 to 48.656), best/best 13.823 | per position / k1 0.924 | extra position / k1 0.919
+k4         best ns/w/pos 0.01289 | time / k1: median 2.801 (IQR 2.776 to 2.820), best/best 2.811 | per position / k1 0.700 | extra position / k1 0.600
+k8         best ns/w/pos 0.01593 | time / k1: median 6.940 (IQR 6.883 to 9.990), best/best 6.949 | per position / k1 0.867 | extra position / k1 0.849
+k16 t4r16  best ns/w/pos 0.01312 | time / k1: median 11.445 (IQR 11.366 to 21.416), best/best 11.452 | per position / k1 0.715 | extra position / k1 0.696
+k16 t4r64  best ns/w/pos 0.01294 | time / k1: median 11.302 (IQR 11.218 to 30.793), best/best 11.294 | per position / k1 0.706 | extra position / k1 0.687
+k16 t8r16  best ns/w/pos 0.01627 | time / k1: median 14.729 (IQR 14.118 to 43.273), best/best 14.193 | per position / k1 0.921 | extra position / k1 0.915
+k16 t2r16  best ns/w/pos 0.01522 | time / k1: median 13.275 (IQR 13.187 to 26.087), best/best 13.282 | per position / k1 0.830 | extra position / k1 0.818
+k2 2row    best ns/w/pos 0.01319 | time / k1: median 1.433 (IQR 1.421 to 1.439), best/best 1.438 | per position / k1 0.717 | extra position / k1 0.433
+k16 2row t4r16 best ns/w/pos 0.01223 | time / k1: median 10.652 (IQR 10.586 to 33.635), best/best 10.672 | per position / k1 0.666 | extra position / k1 0.643
+k16 2row t2r16 best ns/w/pos 0.01325 | time / k1: median 11.606 (IQR 11.489 to 31.160), best/best 11.557 | per position / k1 0.725 | extra position / k1 0.707
+k16 2row t4r64 best ns/w/pos 0.01217 | time / k1: median 10.603 (IQR 10.555 to 15.935), best/best 10.620 | per position / k1 0.663 | extra position / k1 0.640

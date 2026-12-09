@@ -1,0 +1,95 @@
+All outputs *estimated*. tok/s Yi / Llama-2 / DeepSeek (delta ms per metric token against the centre base).
+
+== B7 own inputs first, alone on the centre base ==
+  centre base                                                        cool 9.73 / 9.43 / 8.81 | 2,150 9.45 / 9.20 / 8.51 | cap 8.16 / 8.07 / 7.35
+  B7 centre                                                          cool 10.82 / 10.33 / 9.59 (-10.3 / -9.2 / -9.3) | 2,150 10.52 / 10.12 / 9.27 (-10.8 / -9.9 / -9.6) | cap 9.04 / 8.85 / 7.96 (-11.9 / -10.9 / -10.5)
+  B7 high (launch on the lead thread, no slack)                      cool 11.52 / 10.91 / 10.06 (-16.0 / -14.4 / -14.1) | 2,150 11.18 / 10.67 / 9.73 (-16.4 / -15.0 / -14.7) | cap 9.52 / 9.28 / 8.30 (-17.6 / -16.1 / -15.5)
+  B7 low (o cold, 30 us of Eg left, 30 us per extra kernel)          cool 9.64 / 9.35 / 8.74 (1.0 / 0.9 / 0.9) | 2,150 9.36 / 9.11 / 8.45 (1.0 / 1.0 / 0.9) | cap 8.15 / 8.07 / 7.34 (0.1 / 0.1 / 0.2)
+  B7c variant: the CPU two-phase as well, segments x 0.90            cool 10.67 / 10.18 / 9.46 (-9.1 / -7.8 / -7.8) | 2,150 10.38 / 9.95 / 9.15 (-9.5 / -8.2 / -8.2) | cap 8.96 / 8.72 / 7.88 (-10.9 / -9.2 / -9.1)
+    the same at segments x 0.80                                      cool 10.29 / 9.80 / 9.13 (-5.6 / -4.0 / -3.9) | 2,150 10.02 / 9.60 / 8.85 (-6.0 / -4.5 / -4.5) | cap 8.68 / 8.47 / 7.65 (-7.3 / -5.7 / -5.4)
+    for scale: persistent kernel F                                   cool 11.59 / 10.97 / 10.11 (-16.5 / -14.8 / -14.6) | 2,150 11.24 / 10.73 / 9.77 (-16.9 / -15.5 / -15.1) | cap 9.57 / 9.32 / 8.33 (-18.0 / -16.5 / -16.0)
+    for scale: B1 function split with GPU attention                  cool 11.04 / 10.62 / 9.77 (-12.2 / -11.8 / -11.1) | 2,150 10.75 / 10.40 / 9.48 (-12.9 / -12.6 / -11.9) | cap 9.36 / 9.21 / 8.22 (-15.7 / -15.3 / -14.3)
+    for scale: B1 without GPU attention                              cool 10.47 / 10.03 / 9.34 (-7.2 / -6.3 / -6.4) | 2,150 10.14 / 9.79 / 9.02 (-7.2 / -6.6 / -6.6) | cap 8.73 / 8.56 / 7.75 (-8.1 / -7.0 / -7.1)
+  B7 + F                                                             cool 11.59 / 10.97 / 10.11 (-16.5 / -14.8 / -14.6) | 2,150 11.24 / 10.73 / 9.77 (-16.9 / -15.5 / -15.1) | cap 9.57 / 9.32 / 8.33 (-18.0 / -16.5 / -16.0)
+
+== what is left of the join term (centre, cool, steady, ms per pass) ==
+  base       joins 23.7 / 23.6 / 22.2  cpu_arith+state 5.0 / 5.8 / 5.3  pass 124.7 / 133.9 / 139.6
+  B7         joins 10.7 / 10.7 / 10.0  cpu_arith+state 5.0 / 5.8 / 5.3  pass 111.7 / 121.0 / 127.5
+  B7 high    joins 3.5 / 3.6 / 3.3  cpu_arith+state 5.0 / 5.8 / 5.3  pass 104.5 / 113.8 / 120.7
+  F          joins 2.6 / 2.6 / 2.4  cpu_arith+state 5.0 / 5.8 / 5.3  pass 103.9 / 113.2 / 120.2
+  B1         joins 11.8 / 11.8 / 11.1  cpu_arith+state 5.0 / 5.8 / 5.3  pass 109.0 / 117.3 / 124.6
+
+== B8 movable boundary: what a shard fixed for the wrong state costs (centre; tok/s) ==
+  decode at the 1,555 cap, shard designed cool     matched 8.16 / 8.07 / 7.35 | fixed 7.46 / 7.39 / 6.82 | loss ms 11.5 / 11.5 / 10.5
+  decode cool, shard designed for 1,555            matched 9.73 / 9.43 / 8.81 | fixed 9.04 / 8.78 / 8.29 | loss ms 7.9 / 7.8 / 7.2
+  decode at 2,150, shard designed cool             matched 9.45 / 9.20 / 8.51 | fixed 9.28 / 9.05 / 8.40 | loss ms 1.9 / 1.8 / 1.6
+  decode at 2,150, shard designed for 1,555        matched 9.45 / 9.20 / 8.51 | fixed 8.82 / 8.61 / 8.06 | loss ms 7.5 / 7.4 / 6.7
+  width 1 run on the width-2 shard (what a per-pass width choice needs), cap and cool:
+    cap: width-1 pass on its own shard 120.1 / 129.2 / 134.1 ms | on the width-2 shard 121.7 / 131.4 / 136.5 ms
+    cool: width-1 pass on its own shard 109.7 / 118.8 / 121.3 ms | on the width-2 shard 115.1 / 125.3 / 127.4 ms
+  128 tokens after a prefill (state changes inside the decode), shard fixed at the start against re-designed per state:
+    fixed 8.18 / 8.08 / 7.30 | per state 8.22 / 8.17 / 7.38
+
+== B9 head screen from the top 2 bits of the served Q6_K head, as the proposer in Ebony's N7 (no sidecar) ==
+  plane screen ms per pass at 1,555, two positions: 7.8 / 3.9 / 12.5 (N7's rank-256 sketch: 2.0)
+  N7, rank-256 int8 sketch, 1 % redone (memo-19)                     cool 11.01 / 10.03 / 10.10 (-11.9 / -6.4 / -14.5) | 2,150 10.79 / 9.83 / 9.99 (-13.2 / -7.0 / -17.3) | cap 9.43 / 8.65 / 8.92 (-16.6 / -8.2 / -23.9)
+  N7 with the 2-bit plane screen, 0.2 % redone                       cool 10.75 / 10.02 / 9.69 (-9.8 / -6.2 / -10.3) | 2,150 10.50 / 9.81 / 9.52 (-10.6 / -6.8 / -12.5) | cap 9.11 / 8.61 / 8.39 (-12.8 / -7.7 / -16.8)
+
+== stacks (32 tokens) ==
+  centre base
+      cool                       9.73 / 9.43 / 8.81   gap 19.4 / 22.7 / 30.2
+      2,150 at the first token   9.45 / 9.20 / 8.51   gap 22.5 / 25.4 / 34.1
+      1,555 cap                  8.16 / 8.07 / 7.35   gap 39.2 / 40.5 / 52.7
+  memo-19 S1 = B1 + B4 + N4 (needs GPU attention)
+      cool                       11.97 / 11.07 / 10.88   gap 0.2 / 7.0 / 8.6
+      2,150 at the first token   11.83 / 10.95 / 10.76   gap 1.2 / 8.0 / 9.6
+      1,555 cap                  10.61 / 9.86 / 9.71   gap 11.0 / 18.1 / 19.6
+  memo-19 S3 = S1 + N3 + F
+      cool                       13.60 / 12.40 / 12.19   gap -9.8 / -2.7 / -1.3
+      2,150 at the first token   13.37 / 12.26 / 12.07   gap -8.5 / -1.8 / -0.5
+      1,555 cap                  11.52 / 10.61 / 10.40   gap 3.5 / 10.9 / 12.8
+  R1 = B7 + B4 + N4 (row split; no GPU attention, no F)
+      cool                       11.83 / 10.91 / 10.74   gap 1.2 / 8.3 / 9.8
+      2,150 at the first token   11.69 / 10.77 / 10.61   gap 2.2 / 9.5 / 10.9
+      1,555 cap                  10.35 / 9.60 / 9.49   gap 13.3 / 20.8 / 22.1
+  R1x = B7 + B2 + B3 + N4 (head on the CPU)
+      cool                       11.48 / 10.73 / 10.25   gap 3.8 / 9.9 / 14.2
+      2,150 at the first token   11.30 / 10.59 / 10.08   gap 5.1 / 11.1 / 15.8
+      1,555 cap                  9.90 / 9.39 / 8.87   gap 17.7 / 23.2 / 29.4
+  R1 with B7 at its low end
+      cool                       10.45 / 9.82 / 9.70   gap 12.3 / 18.5 / 19.7
+      2,150 at the first token   10.27 / 9.64 / 9.55   gap 14.0 / 20.4 / 21.4
+      1,555 cap                  9.21 / 8.68 / 8.62   gap 25.3 / 31.8 / 32.7
+  R2 = R1 + N3
+      cool                       12.48 / 11.48 / 11.36   gap -3.2 / 3.8 / 4.7
+      2,150 at the first token   12.20 / 11.28 / 11.18   gap -1.4 / 5.3 / 6.1
+      1,555 cap                  10.45 / 9.68 / 9.58   gap 12.3 / 19.9 / 21.1
+  R3 = R2 + F
+      cool                       13.22 / 12.05 / 11.90   gap -7.7 / -0.3 / 0.7
+      2,150 at the first token   12.95 / 11.86 / 11.74   gap -6.1 / 1.0 / 1.8
+      1,555 cap                  11.00 / 10.11 / 9.98   gap 7.6 / 15.6 / 16.8
+  R1 without a two-column GPU kernel, adaptive width
+      cool                       9.90 / 8.68 / 8.69   gap 17.7 / 31.9 / 31.7
+      2,150 at the first token   9.81 / 8.47 / 8.60   gap 18.6 / 34.7 / 33.0
+      1,555 cap                  9.42 / 8.09 / 8.27   gap 22.8 / 40.3 / 37.6
+  128 tokens, adaptive width: R1 cool / after a prefill; R2 cool / after a prefill
+      12.60 / 11.77 / 11.60 | 10.51 / 9.82 / 9.67
+      13.34 / 12.43 / 12.29 | 10.65 / 9.87 / 9.74
+  R1 / R2 with the shard fixed for the wrong state (cap decode on a cool shard; cool decode on a cap shard):
+      R1: 9.45 / 8.74 / 8.73 | 11.03 / 10.24 / 10.17
+      R2: 9.09 / 8.47 / 8.47 | 11.18 / 10.36 / 10.25
+
+== floors: the centre pass with one term removed (cool, steady; tok/s and ms per metric token saved) ==
+  bus        per pass 68.9 / 80.6 / 75.6  per token 52.0 / 55.7 / 54.6  tok/s without it 20.52 / 20.74 / 17.56
+  cpu_arith  per pass 5.0 / 5.8 / 5.3  per token 3.8 / 4.0 / 3.9  tok/s without it 10.32 / 10.01 / 9.29
+  joins      per pass 23.7 / 23.6 / 22.2  per token 17.8 / 16.3 / 16.0  tok/s without it 12.07 / 11.42 / 10.47
+  head       per pass 12.9 / 6.4 / 20.7  per token 9.8 / 4.4 / 14.9  tok/s without it 11.00 / 10.06 / 10.35
+  attn       per pass 7.9 / 10.0 / 8.1  per token 5.9 / 6.9 / 5.9  tok/s without it 10.55 / 10.31 / 9.47
+  other      per pass 4.7 / 5.9 / 6.2  per token 3.5 / 4.1 / 4.4  tok/s without it 10.29 / 10.02 / 9.34
+  guess      per pass 1.6 / 1.6 / 1.6  per token 1.2 / 1.1 / 1.2  tok/s without it 10.05 / 9.73 / 9.06
+  bus bytes x 0.91 (entropy of the nibbles, memo-18)   tok/s 10.42 / 10.11 / 9.38
+  bus bytes x 0.889 (no scales at all)                 tok/s 10.53 / 10.24 / 9.48
+  bus bytes x 0.778 (3.5 bits on the whole body)       tok/s 11.22 / 10.93 / 10.06
+  bus bytes x 0.5                                      tok/s 13.38 / 13.15 / 11.87
+  only the bus left (every other term of the pass zero)  tok/s 17.06 / 14.91 / 15.33
+  tokens per pass that 12 needs with only the bus left  0.90 / 1.12 / 1.04; measured 1.33 / 1.45 / 1.39

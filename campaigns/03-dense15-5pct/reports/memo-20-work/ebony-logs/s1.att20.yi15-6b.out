@@ -1,0 +1,15 @@
+model yi15-6b-q4_0.gguf test chunks 6 scored tokens 1530 add_bos False layers 32 heads 32/4
+dense running PPL per chunk: 5.0138 6.9578 7.3954 8.4134 8.4383 8.1917
+dense  PPL    8.1917  ratio to dense 1.0000 (+-0.0000)  body bytes not read 0.00 %
+QKg10  PPL    8.2092  ratio to dense 1.0021 (+-0.0113)  body bytes not read 1.11 %
+QKg25  PPL    9.0402  ratio to dense 1.1036 (+-0.0373)  body bytes not read 2.73 %
+QKg50  PPL   16.5217  ratio to dense 2.0169 (+-0.0641)  body bytes not read 5.45 %
+QKg75  PPL   62.6836  ratio to dense 7.6521 (+-0.1085)  body bytes not read 8.18 %
+QKu50  PPL   14.5242  ratio to dense 1.7730 (+-0.0640)  body bytes not read 5.45 %
+QKw50  PPL 1309.6438  ratio to dense 159.8739 (+-0.3392)  body bytes not read 5.45 %
+V25    PPL    9.6898  ratio to dense 1.1829 (+-0.0229)  body bytes not read 0.30 %
+PAR1   PPL   10.1704  ratio to dense 1.2415 (+-0.0277)  body bytes not read 0.00 %
+PAR2   PPL   11.1076  ratio to dense 1.3559 (+-0.0318)  body bytes not read 0.00 %
+PAR4   PPL  316.1124  ratio to dense 38.5892 (+-0.0751)  body bytes not read 0.00 %
+QKtop  PPL   16.6848  ratio to dense 2.0368 (+-0.0710)  body bytes not read 2.73 %
+QV     PPL   25.8342  ratio to dense 3.1537 (+-0.0617)  body bytes not read 5.76 %

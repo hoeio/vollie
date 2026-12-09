@@ -1,0 +1,8 @@
+layer 0 1s
+layer 1 28s
+Error: command buffer exited with error status.
+	The Metal Performance Shaders operations encoded on it may not have completed.
+	Error: 
+	(null)
+	Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)
+	<AGXG16XFamilyCommandBuffer: 0x112583520>

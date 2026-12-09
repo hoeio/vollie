@@ -1,0 +1,2 @@
+model llama2-7b-q4_0.gguf test chunks 2 scored tokens 510 add_bos True layers 32 heads 32/32
+dense running PPL per chunk: 32009.6460 51036.6228

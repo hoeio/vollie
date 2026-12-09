@@ -1,0 +1,2 @@
+model deepseek7b-q4_0.gguf chunks 2 scored tokens 510 add_bos False
+dense running PPL per chunk: 102400.0000 102400.0000

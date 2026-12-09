@@ -1,0 +1,5 @@
+N7 sketch: basis from 3519 wikitext-2 train decode states (eval); truth = the dump's greedy token
+  rank 256 int8 [set] n 3519: sketch top-1 = exact 0.5902; exact in top-16 0.9457, top-64 0.9886, top-256 0.9991
+  rank 256 int8 [official] n 32: sketch top-1 = exact 0.3438; exact in top-16 0.7188, top-64 0.8750, top-256 0.9375
+  rank 512 int8 [set] n 3519: sketch top-1 = exact 0.7295; exact in top-16 0.9883, top-64 0.9991, top-256 1.0000
+  rank 512 int8 [official] n 32: sketch top-1 = exact 0.4062; exact in top-16 0.8438, top-64 0.9062, top-256 0.9375

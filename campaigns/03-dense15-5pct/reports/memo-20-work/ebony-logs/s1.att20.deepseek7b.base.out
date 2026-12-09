@@ -1,0 +1,6 @@
+model deepseek7b-q4_0.gguf test chunks 4 scored tokens 1020 add_bos False layers 30 heads 32/32
+dense running PPL per chunk: 5.1100 6.9326 6.5785 7.0236
+dense  PPL    7.0236  ratio to dense 1.0000 (+-0.0000)  body bytes not read 0.00 %
+QKg10  PPL    7.4056  ratio to dense 1.0544 (+-0.0189)  body bytes not read 1.66 %
+QKg25  PPL    8.0628  ratio to dense 1.1480 (+-0.0157)  body bytes not read 4.15 %
+PAR1   PPL    9.3828  ratio to dense 1.3359 (+-0.0167)  body bytes not read 0.00 %

@@ -1,0 +1,67 @@
+model llama2-7b-q4_0.gguf test chunks 2 scored tokens 510 add_bos True layers 32 heads 32/32
+dense running PPL per chunk: 5.7928 6.3326
+dense  PPL    6.3326  ratio to dense 1.0000 (+-0.0000)  body bytes not read 0.00 %
+A0     PPL  192.6908  ratio to dense 30.4284 (+-0.4244)  body bytes not read 1.04 %
+       per chunk: 19.9047 46.5161
+A1     PPL   19.0377  ratio to dense 3.0063 (+-0.2139)  body bytes not read 1.04 %
+       per chunk: 2.4273 3.7234
+A2     PPL    6.6576  ratio to dense 1.0513 (+-0.0003)  body bytes not read 1.04 %
+       per chunk: 1.0510 1.0517
+A3     PPL    6.6509  ratio to dense 1.0503 (+-0.0399)  body bytes not read 1.04 %
+       per chunk: 1.0092 1.0930
+A4     PPL    6.5825  ratio to dense 1.0395 (+-0.0248)  body bytes not read 1.04 %
+       per chunk: 1.0140 1.0655
+A5     PPL    6.4975  ratio to dense 1.0260 (+-0.0267)  body bytes not read 1.04 %
+       per chunk: 0.9991 1.0538
+A6     PPL    6.7071  ratio to dense 1.0591 (+-0.0181)  body bytes not read 1.04 %
+       per chunk: 1.0402 1.0784
+A7     PPL    6.5576  ratio to dense 1.0355 (+-0.0650)  body bytes not read 1.04 %
+       per chunk: 0.9704 1.1051
+A8     PPL    6.6297  ratio to dense 1.0469 (+-0.0204)  body bytes not read 1.04 %
+       per chunk: 1.0258 1.0684
+A9     PPL    6.5741  ratio to dense 1.0381 (+-0.0439)  body bytes not read 1.04 %
+       per chunk: 0.9935 1.0848
+A10    PPL    6.1874  ratio to dense 0.9771 (+-0.0136)  body bytes not read 1.04 %
+       per chunk: 0.9638 0.9905
+A11    PPL    6.1320  ratio to dense 0.9683 (+-0.0042)  body bytes not read 1.04 %
+       per chunk: 0.9724 0.9643
+A12    PPL    6.5001  ratio to dense 1.0264 (+-0.0038)  body bytes not read 1.04 %
+       per chunk: 1.0225 1.0304
+A13    PPL    6.2562  ratio to dense 0.9879 (+-0.0203)  body bytes not read 1.04 %
+       per chunk: 0.9680 1.0082
+A14    PPL    6.2841  ratio to dense 0.9923 (+-0.0079)  body bytes not read 1.04 %
+       per chunk: 0.9845 1.0003
+A15    PPL    6.7750  ratio to dense 1.0699 (+-0.0212)  body bytes not read 1.04 %
+       per chunk: 1.0475 1.0927
+A16    PPL    6.5577  ratio to dense 1.0356 (+-0.0260)  body bytes not read 1.04 %
+       per chunk: 1.0090 1.0628
+A17    PPL    6.6315  ratio to dense 1.0472 (+-0.0089)  body bytes not read 1.04 %
+       per chunk: 1.0566 1.0379
+A18    PPL    6.6246  ratio to dense 1.0461 (+-0.0018)  body bytes not read 1.04 %
+       per chunk: 1.0442 1.0480
+A19    PPL    6.8222  ratio to dense 1.0773 (+-0.0182)  body bytes not read 1.04 %
+       per chunk: 1.0971 1.0579
+A20    PPL    6.4460  ratio to dense 1.0179 (+-0.0001)  body bytes not read 1.04 %
+       per chunk: 1.0180 1.0178
+A21    PPL    6.5512  ratio to dense 1.0345 (+-0.0091)  body bytes not read 1.04 %
+       per chunk: 1.0251 1.0440
+A22    PPL    6.3057  ratio to dense 0.9958 (+-0.0030)  body bytes not read 1.04 %
+       per chunk: 0.9927 0.9988
+A23    PPL    6.3599  ratio to dense 1.0043 (+-0.0015)  body bytes not read 1.04 %
+       per chunk: 1.0028 1.0059
+A24    PPL    6.3761  ratio to dense 1.0069 (+-0.0174)  body bytes not read 1.04 %
+       per chunk: 0.9895 1.0245
+A25    PPL    6.6728  ratio to dense 1.0537 (+-0.0274)  body bytes not read 1.04 %
+       per chunk: 1.0829 1.0253
+A26    PPL    6.5568  ratio to dense 1.0354 (+-0.0155)  body bytes not read 1.04 %
+       per chunk: 1.0515 1.0195
+A27    PPL    6.2980  ratio to dense 0.9945 (+-0.0016)  body bytes not read 1.04 %
+       per chunk: 0.9929 0.9962
+A28    PPL    6.2303  ratio to dense 0.9839 (+-0.0052)  body bytes not read 1.04 %
+       per chunk: 0.9788 0.9890
+A29    PPL    6.5334  ratio to dense 1.0317 (+-0.0208)  body bytes not read 1.04 %
+       per chunk: 1.0534 1.0105
+A30    PPL    6.2247  ratio to dense 0.9830 (+-0.0052)  body bytes not read 1.04 %
+       per chunk: 0.9881 0.9779
+A31    PPL    6.3588  ratio to dense 1.0041 (+-0.0159)  body bytes not read 1.04 %
+       per chunk: 0.9883 1.0202

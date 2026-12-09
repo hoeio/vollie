@@ -1,0 +1,6 @@
+model deepseek7b-q4_0.gguf chunks 2 scored tokens 510 add_bos False
+dense running PPL per chunk: 5.1100 6.9326
+sd of log(block scale / (r_i c_b)) over tensors: mean 0.195 [0.188, 0.379]
+dense  PPL    6.9326  ratio to dense 1.0000 (+-0.0000)  body bytes +0.0 %  escaped blocks 0.00 % (4 bytes each)  re-encode error / weight energy 0.00000 (max 0.00000)
+L11    PPL    7.4432  ratio to dense 1.0736 (+-0.0017)  body bytes -18.3 %  escaped blocks 4.99 % (4 bytes each)  re-encode error / weight energy 0.01409 (max 0.01507)
+L8     PPL    7.1464  ratio to dense 1.0308 (+-0.0275)  body bytes -19.4 %  escaped blocks 50.40 % (4 bytes each)  re-encode error / weight energy 0.01101 (max 0.01370)

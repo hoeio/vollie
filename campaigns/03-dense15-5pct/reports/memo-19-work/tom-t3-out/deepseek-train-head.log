@@ -1,0 +1,13 @@
+head output.weight Q6_K 102400x4096, dequant 7 s
+train rows 181720, pairs 170689 train / 9531 held-out (75 prompts)
+ridge solved on 170689 pairs in 45 s
+step 0/1333 loss 15.491 held-out top1 (2048) 0.015 3 s
+step 500/1333 loss 3.276 held-out top1 (2048) 0.443 107 s
+step 1000/1333 loss 0.858 held-out top1 (2048) 0.480 213 s
+step 1332/1333 loss 0.727 held-out top1 (2048) 0.490 282 s
+RESULT [held-out train prompts] pairs 9531  base 0.9999  top1 0.4861  short4096 0.4590  short8192 0.4733  short16384 0.4817  ridge 0.2150  tau 1.448  tau_short4096 1.429  tau_short8192 1.440  tau_short16384 1.446  tau_ridge 1.205
+RESULT [set] pairs 2698  base 1.0000  top1 0.4574  short4096 0.4396  short8192 0.4474  short16384 0.4540  ridge 0.2090  tau 1.426  tau_short4096 1.407  tau_short8192 1.418  tau_short16384 1.423  tau_ridge 1.193
+RESULT [official] pairs 31  base 1.0000  top1 0.3226  short4096 0.2903  short8192 0.2903  short16384 0.2903  ridge 0.2258  tau 1.333  tau_short4096 1.280  tau_short8192 1.280  tau_short16384 1.280  tau_ridge 1.231
+RESULT [phone] pairs 31  base 0.8710  top1 0.4516  short4096 0.4194  short8192 0.4194  short16384 0.4194  ridge 0.1935  tau 1.391  tau_short4096 1.333  tau_short8192 1.333  tau_short16384 1.333  tau_ridge 1.185
+RESULT [cpuset] pairs 2733  base 0.9941  top1 0.4523  short4096 0.4351  short8192 0.4420  short16384 0.4482  ridge 0.2067  tau 1.426  tau_short4096 1.406  tau_short8192 1.416  tau_short16384 1.419  tau_ridge 1.193
+saved lab/c3/head/m19/deepseek/head-tok1500.pt sha256 855c620c8f0e8257432b221db26c0cd7f6fc6a255b8f2afdf8c50163b29386b0 model_sha256 f403ddc298020af0fe8dfbbfec9a74cd3f8951938d6c21540054d85f09315118 train 282 s

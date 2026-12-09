@@ -1,0 +1,26 @@
+dot_stock k  1 rows 1: loop vector-pipe  22 loads/stores   9 other  7 | per 32 w per row-position: vec 11.000 ls 4.500
+           {'LS:ldp': 1, 'LS:ldr': 2, 'LS:ldur': 6, '_add': 5, '_b.lo': 1, '_cmp': 1, 'and': 2, 'fcvt': 4, 'fmla': 2, 'fmul': 2, 'movi': 4, 'scvtf': 2, 'sdot': 4, 'usra': 2}
+dot_k1    k  1 rows 1: loop vector-pipe  16 loads/stores   9 other  7 | per 32 w per row-position: vec 8.000 ls 4.500
+           {'LS:ldp': 3, 'LS:ldr': 1, 'LS:ldur': 5, '_add': 5, '_b.lo': 1, '_cmp': 1, 'and': 2, 'fcvt': 2, 'fmla': 2, 'fmul': 2, 'scvtf': 2, 'sdot': 4, 'ushr': 2}
+dot_k2    k  2 rows 1: loop vector-pipe  26 loads/stores  14 other 10 | per 32 w per row-position: vec 6.500 ls 3.500
+           {'LS:ldp': 6, 'LS:ldr': 1, 'LS:ldur': 7, '_add': 8, '_b.lo': 1, '_cmp': 1, 'and': 2, 'fcvt': 2, 'fmla': 4, 'fmul': 4, 'scvtf': 4, 'sdot': 8, 'ushr': 2}
+dot_k4    k  4 rows 1: loop vector-pipe  46 loads/stores  24 other 18 | per 32 w per row-position: vec 5.750 ls 3.000
+           {'LS:ldp': 12, 'LS:ldr': 1, 'LS:ldur': 11, '_add': 16, '_b.lo': 1, '_cmp': 1, 'and': 2, 'fcvt': 2, 'fmla': 8, 'fmul': 8, 'scvtf': 8, 'sdot': 16, 'ushr': 2}
+dot_k8    k  8 rows 1: loop vector-pipe  87 loads/stores  54 other 31 | per 32 w per row-position: vec 5.438 ls 3.375
+           {'LS:ldp': 27, 'LS:ldr': 5, 'LS:ldur': 19, 'LS:stp': 3, '_add': 29, '_b.lo': 1, '_cmp': 1, 'and': 2, 'fcvt': 2, 'fmla': 16, 'fmul': 16, 'movi': 1, 'scvtf': 16, 'sdot': 32, 'ushr': 2}
+dot_k16   k 16 rows 1: loop vector-pipe 183 loads/stores 153 other 55 | per 32 w per row-position: vec 5.719 ls 4.781
+           {'LS:ldp': 52, 'LS:ldr': 44, 'LS:ldur': 35, 'LS:stp': 2, 'LS:str': 20, '_add': 53, '_b.lo': 1, '_cmp': 1, 'and': 2, 'fcvt': 2, 'fmla': 32, 'fmov': 4, 'fmul': 32, 'mov': 12, 'movi': 1, 'scvtf': 32, 'sdot': 64, 'ushr': 2}
+dot_r2k1  k  1 rows 2: loop vector-pipe  34 loads/stores  13 other 10 | per 32 w per row-position: vec 8.500 ls 3.250
+           {'LS:ldp': 3, 'LS:ldr': 4, 'LS:ldur': 6, '_add': 7, '_and': 1, '_b.lo': 1, '_cmp': 1, 'and': 4, 'fcvt': 4, 'fmla': 4, 'fmul': 4, 'mov': 2, 'scvtf': 4, 'sdot': 8, 'ushr': 4}
+dot_r2k2  k  2 rows 2: loop vector-pipe  56 loads/stores  18 other 14 | per 32 w per row-position: vec 7.000 ls 2.250
+           {'LS:ldp': 6, 'LS:ldr': 2, 'LS:ldur': 10, '_add': 10, '_and': 1, '_b.lo': 1, '_cmp': 1, '_lsl': 1, 'and': 4, 'fcvt': 4, 'fmla': 8, 'fmul': 8, 'mov': 4, 'scvtf': 8, 'sdot': 16, 'ushr': 4}
+dot_r2k4  k  4 rows 2: loop vector-pipe 101 loads/stores  46 other 20 | per 32 w per row-position: vec 6.312 ls 2.875
+           {'LS:ldp': 14, 'LS:ldr': 10, 'LS:ldur': 14, 'LS:stp': 4, 'LS:str': 4, '_add': 16, '_and': 1, '_b.lo': 1, '_cmp': 1, '_lsl': 1, 'and': 4, 'fcvt': 4, 'fmla': 16, 'fmul': 16, 'mov': 8, 'movi': 1, 'scvtf': 16, 'sdot': 32, 'ushr': 4}
+
+0017 k1: 8.0 vector-pipe ops and 4.5 loads per 32 weights (memo-16 E-T34: 8 and 9 per 64 w)
+dot_k2: extra position = 5.00 of 8 vector-pipe ops (0.625); loads+stores per extra position 2.50 of 4.5
+dot_k4: extra position = 5.00 of 8 vector-pipe ops (0.625); loads+stores per extra position 2.50 of 4.5
+dot_k8: extra position = 5.07 of 8 vector-pipe ops (0.634); loads+stores per extra position 3.21 of 4.5
+dot_k16: extra position = 5.57 of 8 vector-pipe ops (0.696); loads+stores per extra position 4.80 of 4.5
+dot_r2k2 (per row): extra position = 5.50 vector-pipe ops; per row-position 7.00 of 0017's 8; loads per row-position 2.25
+dot_r2k4 (per row): extra position = 5.58 vector-pipe ops; per row-position 6.31 of 0017's 8; loads per row-position 2.88

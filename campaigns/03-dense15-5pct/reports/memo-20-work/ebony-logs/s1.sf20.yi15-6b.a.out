@@ -1,0 +1,2 @@
+model yi15-6b-q4_0.gguf chunks 2 scored tokens 510 add_bos False
+dense running PPL per chunk: 64000.6050 64001.1797

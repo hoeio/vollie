@@ -1,0 +1,15 @@
+model llama2-7b-q4_0.gguf test chunks 6 scored tokens 1530 add_bos True layers 32 heads 32/32
+dense running PPL per chunk: 5.7928 6.3326 7.0048 7.9895 8.1317 7.9205
+dense  PPL    7.9205  ratio to dense 1.0000 (+-0.0000)  body bytes not read 0.00 %
+QKg10  PPL    7.9774  ratio to dense 1.0072 (+-0.0021)  body bytes not read 1.66 %
+QKg25  PPL    8.2205  ratio to dense 1.0379 (+-0.0066)  body bytes not read 4.15 %
+QKg50  PPL   10.4768  ratio to dense 1.3227 (+-0.0384)  body bytes not read 8.29 %
+QKg75  PPL 3504.3105  ratio to dense 442.4368 (+-0.1285)  body bytes not read 12.44 %
+QKu50  PPL   10.4527  ratio to dense 1.3197 (+-0.0371)  body bytes not read 8.29 %
+QKw50  PPL 6450.9619  ratio to dense 814.4664 (+-0.1077)  body bytes not read 8.29 %
+V25    PPL   14.0969  ratio to dense 1.7798 (+-0.0445)  body bytes not read 2.07 %
+PAR1   PPL    8.1054  ratio to dense 1.0234 (+-0.0209)  body bytes not read 0.00 %
+PAR2   PPL    8.3838  ratio to dense 1.0585 (+-0.0270)  body bytes not read 0.00 %
+PAR4   PPL  177.4605  ratio to dense 22.4053 (+-0.1712)  body bytes not read 0.00 %
+QKtop  PPL  461.1923  ratio to dense 58.2278 (+-0.1692)  body bytes not read 4.15 %
+QV     PPL   19.9493  ratio to dense 2.5187 (+-0.0885)  body bytes not read 10.36 %
