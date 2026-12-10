@@ -1,0 +1,14 @@
+llama2: train pairs 100000; copy candidates in 0 s; rows with a match 0.584, copy right there 0.415
+  hard step 0/781 loss 19.525 0 s
+  hard step 200/781 loss 5.304 39 s
+  hard step 400/781 loss 2.691 79 s
+  hard step 600/781 loss 0.454 140 s
+  ptr step 0/781 loss 19.525 1 s
+  ptr step 200/781 loss 5.186 90 s
+  ptr step 400/781 loss 2.565 154 s
+  ptr step 600/781 loss 0.429 215 s
+
+llama2, 100000 pairs, 2.0 epochs: top-1 | tokens per pass (*host*)
+  set      hard 0.392 | 1.360; hard + rule T 0.464 | 1.423; ptr 0.402 | 1.368; ptr + rule T 0.462 | 1.419; hard-or-copy ceiling 0.542 | 1.496; n 3597
+  official hard 0.226 | 1.185; hard + rule T 0.387 | 1.333; ptr 0.226 | 1.185; ptr + rule T 0.387 | 1.333; hard-or-copy ceiling 0.516 | 1.455; n 31
+  phone    hard 0.226 | 1.143; hard + rule T 0.355 | 1.280; ptr 0.129 | 1.103; ptr + rule T 0.290 | 1.231; hard-or-copy ceiling 0.452 | 1.333; n 31

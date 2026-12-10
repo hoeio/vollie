@@ -1,0 +1,14 @@
+yi: train pairs 100000; copy candidates in 1 s; rows with a match 0.565, copy right there 0.348
+  hard step 0/781 loss 15.897 1 s
+  hard step 200/781 loss 6.311 52 s
+  hard step 400/781 loss 3.783 101 s
+  hard step 600/781 loss 1.318 165 s
+  ptr step 0/781 loss 15.897 1 s
+  ptr step 200/781 loss 6.234 109 s
+  ptr step 400/781 loss 3.698 239 s
+  ptr step 600/781 loss 1.271 473 s
+
+yi, 100000 pairs, 2.0 epochs: top-1 | tokens per pass (*host*)
+  set      hard 0.290 | 1.259; hard + rule T 0.363 | 1.320; ptr 0.303 | 1.269; ptr + rule T 0.366 | 1.323; hard-or-copy ceiling 0.436 | 1.384; n 3487
+  official hard 0.194 | 1.143; hard + rule T 0.355 | 1.280; ptr 0.226 | 1.185; ptr + rule T 0.387 | 1.333; hard-or-copy ceiling 0.387 | 1.280; n 31
+  phone    hard 0.290 | 1.280; hard + rule T 0.323 | 1.333; ptr 0.387 | 1.333; ptr + rule T 0.387 | 1.333; hard-or-copy ceiling 0.419 | 1.333; n 31

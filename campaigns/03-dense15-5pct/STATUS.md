@@ -856,3 +856,23 @@ Next: Tom runs T10 to T17 on the host (released 2026-12-10; order T10, T11, T16,
 | 2026-12-09 | 64 (lead) | Tom's host tests T1 / T3 / T7 (k 16 kill met, T7 not killed, head kill reading open, N7 rank 256 and N8 killed) and memo-20: best X1s 11.68 / 10.80 / 10.87 cool, only X4 (with F) reaches 12 on all three cool, nothing at 2,150 (*estimated*); P(12 on all three) 0.005 to 0.02; owner decisions 1 to 7 open. |
 | 2026-12-10 | 65 (lead / annie) | CLAUDE.md entry point brought up to date (campaign 3 state through memo-20); no research or device work. |
 | 2026-12-10 | 66 (lead) | Owner decisions on memo-20 section 7 recorded: (a) below-goal result wanted, per model; probe round decided as the lead proposed (host tests T10 to T17 first, then one minimal model-free probe as an exception with a pre-registration); copies, E3 on the perplexity budget, B8′ identity (Ebony), all sidecars, N7 streaming lag inside the metric clause. Tom released on host tests T10 to T17; no device round pending. |
+
+## Update 2026-12-10 (memo-21: tokens per pass)
+
+The owner opened the round 2026-12-10: "지금 가장 큰 병목을 해결할 새로운 방법을 고안하고 개발하는 연구". Joint round Bonnie + Ebony; memo: [reports/memo-21-tokens-per-pass.md](reports/memo-21-tokens-per-pass.md), work files in [reports/memo-21-work/](reports/memo-21-work/). Every number below is *estimated* unless marked *host*; nothing ran on the phone. Triples are Yi / Llama-2 / DeepSeek. Numbers checked against the memo (sections 1 and 2, tables).
+
+- **Bottleneck (Bonnie and Ebony, independently):** the weight stream per committed token, 51.0 / 55.5 / 51.2 ms of 86.7 / 94.3 / 92.9 ms per token on X1s at 2,150 MHz (*estimated*). Only tokens per pass has reach: 12 tok/s at 2,150 needs 1.36 / 1.61 / 1.61 tokens per pass (*estimated*).
+- **V1 (copy-or-head proposer, rule T's form; *host*, exact):** 11.97 / 10.93 / 11.07 tok/s on X1s at 2,150 (*estimated* from the *host* tokens per pass).
+- **B12 (a draft layer with attention, EAGLE form; 133 MB sidecar):** 13.49 / 11.64 / 11.63 at first-token acceptance 0.65 and 14.08 / 12.13 / 12.12 at 0.73 (*estimated*). No acceptance number exists on our states; the 0.73 to 0.81 is *published* for LLaMA2-Chat 7B.
+- **V4 (the model's own last layer as the draft layer):** new, unbuilt, no measurement.
+- **Closed:** V1', V1b, V1c, V2, V3, B14, B15 (reasons in memo-21 section 6).
+- **Judgement:** P(12 on all three in a claim round) 0.01 (both researchers).
+- **Test list T18 to T23 and try list ED5** are in memo-21 section 8; none run except as noted below. No device round is pending.
+
+Owner decisions, 2026-12-10:
+1. A draft layer of this size (B12, 133 MB) is allowed as a trained guess head / sidecar.
+2. Training text is openly licensed text only; ShareGPT is not used for training.
+
+Lead, 2026-12-10: the public checkpoint yuhuili/EAGLE-llama2-chat-7B is Apache-2.0 (checked 2026-12-10) and is used as a host test (T20) only. The owner approved running T19 and T20 on Llama-2 now; Tom has them queued first. T20 results are not reported yet and are not recorded here.
+
+| 2026-12-10 | 67 (lead) | memo-21 joint round committed: bottleneck is weight touches per committed token; V1 11.97 / 10.93 / 11.07, B12 13.49 / 11.64 / 11.63 at 0.65 (*estimated*), V4 unbuilt; P(12 on all three) 0.01; T18 to T23, ED5. Owner decisions: B12-size draft layer allowed; openly licensed training text only. T19 and T20 (Llama-2, host) queued with Tom, not reported. |

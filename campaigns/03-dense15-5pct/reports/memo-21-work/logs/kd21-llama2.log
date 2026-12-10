@@ -1,0 +1,21 @@
+llama2: vocab 32000, train pairs 100000, shortlist 8192 covers 0.992 of targets, epochs 2.0
+  hard step 0/781 loss 19.525 1 s
+  hard step 20/781 loss 12.350 14 s
+  hard step 200/781 loss 5.304 109 s
+  hard step 400/781 loss 2.691 216 s
+  hard step 600/781 loss 0.454 295 s
+llama2 hard: held-out top-1 0.376 tokens/pass nan (n 3000); set top-1 0.392 tokens/pass 1.360 (n 3597); official top-1 0.226 tokens/pass 1.185 (n 31); phone top-1 0.226 tokens/pass 1.143 (n 31); 336 s
+  kd step 0/781 loss 38.916 0 s
+  kd step 20/781 loss 24.426 5 s
+  kd step 200/781 loss 10.369 43 s
+  kd step 400/781 loss 5.256 90 s
+  kd step 600/781 loss 1.151 139 s
+llama2 kd  : held-out top-1 0.380 tokens/pass nan (n 3000); set top-1 0.391 tokens/pass 1.361 (n 3597); official top-1 0.226 tokens/pass 1.143 (n 31); phone top-1 0.161 tokens/pass 1.103 (n 31); 218 s
+  fr step 0/781 loss 20.847 1 s
+  fr step 20/781 loss 13.658 8 s
+  fr step 200/781 loss 7.004 105 s
+  fr step 400/781 loss 4.473 157 s
+  fr step 600/781 loss 2.168 206 s
+llama2 fr  : held-out top-1 0.367 tokens/pass nan (n 3000); set top-1 0.371 tokens/pass 1.339 (n 3597); official top-1 0.194 tokens/pass 1.143 (n 31); phone top-1 0.065 tokens/pass 1.067 (n 31); 251 s
+llama2 kd - hard: held-out +0.004; set -0.002; official +0.000; phone -0.065
+llama2 fr - hard: held-out -0.009; set -0.021; official -0.032; phone -0.161

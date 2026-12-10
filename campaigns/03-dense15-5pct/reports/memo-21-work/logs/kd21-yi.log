@@ -1,0 +1,21 @@
+yi: vocab 64000, train pairs 100000, shortlist 8192 covers 0.962 of targets, epochs 2.0
+  hard step 0/781 loss 15.897 0 s
+  hard step 20/781 loss 9.836 5 s
+  hard step 200/781 loss 6.311 48 s
+  hard step 400/781 loss 3.783 92 s
+  hard step 600/781 loss 1.318 132 s
+yi hard: held-out top-1 0.292 tokens/pass nan (n 3000); set top-1 0.290 tokens/pass 1.259 (n 3487); official top-1 0.194 tokens/pass 1.143 (n 31); phone top-1 0.290 tokens/pass 1.280 (n 31); 178 s
+  kd step 0/781 loss 31.422 0 s
+  kd step 20/781 loss 19.232 6 s
+  kd step 200/781 loss 11.992 60 s
+  kd step 400/781 loss 7.333 120 s
+  kd step 600/781 loss 3.040 179 s
+yi kd  : held-out top-1 0.300 tokens/pass nan (n 3000); set top-1 0.299 tokens/pass 1.263 (n 3487); official top-1 0.226 tokens/pass 1.185 (n 31); phone top-1 0.258 tokens/pass 1.185 (n 31); 240 s
+  fr step 0/781 loss 16.776 0 s
+  fr step 20/781 loss 10.722 5 s
+  fr step 200/781 loss 7.322 58 s
+  fr step 400/781 loss 4.797 107 s
+  fr step 600/781 loss 2.397 158 s
+yi fr  : held-out top-1 0.296 tokens/pass nan (n 3000); set top-1 0.296 tokens/pass 1.260 (n 3487); official top-1 0.194 tokens/pass 1.143 (n 31); phone top-1 0.323 tokens/pass 1.280 (n 31); 211 s
+yi kd - hard: held-out +0.008; set +0.008; official +0.032; phone -0.032
+yi fr - hard: held-out +0.004; set +0.005; official +0.000; phone +0.032

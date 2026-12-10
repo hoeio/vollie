@@ -1,0 +1,52 @@
+V1 fused proposer. All numbers *host* (counts on Tom's T3 dumps and head-tok1500 guesses). Yi / Llama-2 / DeepSeek.
+fitted on even set prompts: max-min-gain rule N 1 TH 0.7; max-sum rule N 1 TH 0.7
+per-length thresholds (copy when head p < th[match length]), fitted on even set prompts, made monotone: {0: 0.0, 1: 0.4, 2: 0.8, 3: 0.9, 4: 1.01, 5: 1.01, 6: 1.01, 7: 1.01, 8: 1.01}
+
+== set, odd prompts (held out from the fit): top-1 | tokens per pass ==
+  head alone (T3)                                                                              0.357 / 0.461 / 0.459 | 1.310 / 1.413 / 1.421
+  copy first, n >= 1, else head (memo-09 'ah', nmax 8)                                         0.384 / 0.467 / 0.442 | 1.357 / 1.424 / 1.422
+  rule T's form (r24): copy when match >= 2, else head (longest match up to 8 here, 3 there)   0.425 / 0.532 / 0.499 | 1.379 / 1.479 / 1.464
+  fused: copy when match >= 1 and head p < 0.7                                                 0.415 / 0.520 / 0.504 | 1.369 / 1.476 / 1.478
+  max-min rule: match >= 1, p < 0.7                                                            0.415 / 0.520 / 0.504 | 1.369 / 1.476 / 1.478
+  fused, per-length thresholds                                                                 0.430 / 0.536 / 0.516 | 1.378 / 1.492 / 1.474
+  oracle: head or copy, whichever is right (upper bound of any selector)                       0.489 / 0.589 / 0.579 | 1.431 / 1.534 / 1.527
+  per-length + width-3 burst at match >= 4 (tokens per width-2 pass cost, W3 1.18)             0.430 / 0.536 / 0.516 | 1.397 / 1.521 / 1.490
+  per-length + width-3 burst at match >= 8                                                     0.430 / 0.536 / 0.516 | 1.389 / 1.509 / 1.488
+
+== set, all 32 prompts: top-1 | tokens per pass ==
+  head alone (T3)                                                                              0.349 / 0.449 / 0.457 | 1.306 / 1.402 / 1.426
+  copy first, n >= 1, else head (memo-09 'ah', nmax 8)                                         0.367 / 0.440 / 0.444 | 1.343 / 1.405 / 1.435
+  rule T's form (r24): copy when match >= 2, else head (longest match up to 8 here, 3 there)   0.404 / 0.497 / 0.498 | 1.359 / 1.450 / 1.472
+  fused: copy when match >= 1 and head p < 0.7                                                 0.399 / 0.498 / 0.508 | 1.357 / 1.455 / 1.489
+  max-min rule: match >= 1, p < 0.7                                                            0.399 / 0.498 / 0.508 | 1.357 / 1.455 / 1.489
+  fused, per-length thresholds                                                                 0.415 / 0.509 / 0.516 | 1.362 / 1.464 / 1.485
+  oracle: head or copy, whichever is right (upper bound of any selector)                       0.477 / 0.578 / 0.587 | 1.420 / 1.527 / 1.548
+  per-length + width-3 burst at match >= 4 (tokens per width-2 pass cost, W3 1.18)             0.415 / 0.509 / 0.516 | 1.373 / 1.476 / 1.495
+  per-length + width-3 burst at match >= 8                                                     0.415 / 0.509 / 0.516 | 1.372 / 1.473 / 1.494
+
+== official prompt, host text (31 pairs): top-1 | tokens per pass ==
+  head alone (T3)                                                                              0.419 / 0.258 / 0.323 | 1.391 / 1.185 / 1.333
+  copy first, n >= 1, else head (memo-09 'ah', nmax 8)                                         0.484 / 0.452 / 0.516 | 1.455 / 1.280 / 1.455
+  rule T's form (r24): copy when match >= 2, else head (longest match up to 8 here, 3 there)   0.548 / 0.419 / 0.484 | 1.524 / 1.333 / 1.391
+  fused: copy when match >= 1 and head p < 0.7                                                 0.419 / 0.419 / 0.484 | 1.391 / 1.333 / 1.455
+  max-min rule: match >= 1, p < 0.7                                                            0.419 / 0.419 / 0.484 | 1.391 / 1.333 / 1.455
+  fused, per-length thresholds                                                                 0.484 / 0.419 / 0.484 | 1.455 / 1.333 / 1.391
+  oracle: head or copy, whichever is right (upper bound of any selector)                       0.581 / 0.548 / 0.516 | 1.524 / 1.455 / 1.455
+  per-length + width-3 burst at match >= 4 (tokens per width-2 pass cost, W3 1.18)             0.484 / 0.419 / 0.484 | 1.431 / 1.304 / 1.420
+  per-length + width-3 burst at match >= 8                                                     0.484 / 0.419 / 0.484 | 1.455 / 1.333 / 1.443
+
+== official prompt, the phone's text (31 pairs): top-1 | tokens per pass ==
+  head alone (T3)                                                                              0.419 / 0.194 / 0.452 | 1.455 / 1.143 / 1.391
+  copy first, n >= 1, else head (memo-09 'ah', nmax 8)                                         0.355 / 0.419 / 0.419 | 1.333 / 1.280 / 1.333
+  rule T's form (r24): copy when match >= 2, else head (longest match up to 8 here, 3 there)   0.452 / 0.355 / 0.484 | 1.524 / 1.280 / 1.455
+  fused: copy when match >= 1 and head p < 0.7                                                 0.355 / 0.419 / 0.516 | 1.391 / 1.280 / 1.455
+  max-min rule: match >= 1, p < 0.7                                                            0.355 / 0.419 / 0.516 | 1.391 / 1.280 / 1.455
+  fused, per-length thresholds                                                                 0.387 / 0.355 / 0.484 | 1.391 / 1.280 / 1.455
+  oracle: head or copy, whichever is right (upper bound of any selector)                       0.484 / 0.452 / 0.581 | 1.524 / 1.333 / 1.524
+  per-length + width-3 burst at match >= 4 (tokens per width-2 pass cost, W3 1.18)             0.387 / 0.355 / 0.484 | 1.391 / 1.262 / 1.431
+  per-length + width-3 burst at match >= 8                                                     0.387 / 0.355 / 0.484 | 1.391 / 1.280 / 1.455
+
+== where the copy candidate is right, by match length (set, all prompts): n rows, copy accuracy, head accuracy on the same rows ==
+  yi       0: 1482 0.00 0.30; 1: 983 0.23 0.36; 2: 375 0.43 0.38; 3: 188 0.57 0.38; 4: 113 0.68 0.44; 5: 85 0.62 0.38; 6: 58 0.71 0.59; 7: 40 0.60 0.40; 8: 163 0.86 0.39
+  llama2   0: 1496 0.00 0.44; 1: 1006 0.23 0.44; 2: 367 0.47 0.43; 3: 193 0.64 0.47; 4: 134 0.58 0.43; 5: 87 0.67 0.44; 6: 59 0.66 0.44; 7: 39 0.72 0.46; 8: 216 0.87 0.59
+  deepseek 0: 1067 0.00 0.44; 1: 771 0.28 0.47; 2: 327 0.46 0.45; 3: 163 0.60 0.50; 4: 107 0.56 0.44; 5: 62 0.60 0.34; 6: 37 0.68 0.46; 7: 25 0.68 0.40; 8: 139 0.86 0.54

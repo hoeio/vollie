@@ -1,0 +1,8 @@
+V1b static store (the head's own training replies). *host*. Fitted on even set prompts: store match >= 6, seen >= 5 times.
+  set, odd prompts (held out)  rule T form: top-1 0.425 / 0.532 / 0.499 tokens/pass 1.379 / 1.479 / 1.464 | + store: top-1 0.425 / 0.532 / 0.499 tokens/pass 1.379 / 1.479 / 1.464
+  set, all                     rule T form: top-1 0.404 / 0.497 / 0.498 tokens/pass 1.359 / 1.450 / 1.472 | + store: top-1 0.403 / 0.496 / 0.498 tokens/pass 1.359 / 1.450 / 1.472
+  official, host text          rule T form: top-1 0.548 / 0.419 / 0.484 tokens/pass 1.524 / 1.333 / 1.391 | + store: top-1 0.548 / 0.419 / 0.484 tokens/pass 1.524 / 1.333 / 1.391
+  official, phone text         rule T form: top-1 0.452 / 0.355 / 0.484 tokens/pass 1.524 / 1.280 / 1.455 | + store: top-1 0.452 / 0.355 / 0.484 tokens/pass 1.524 / 1.280 / 1.455
+  yi       store match length: n rows, store accuracy, head accuracy there: 1: 895 0.17 0.26; 2: 745 0.23 0.34; 3: 376 0.33 0.38; 4: 166 0.42 0.48; 5: 99 0.39 0.52; 6: 89 0.37 0.42
+  llama2   store match length: n rows, store accuracy, head accuracy there: 1: 783 0.20 0.33; 2: 728 0.27 0.41; 3: 408 0.36 0.53; 4: 235 0.40 0.56; 5: 125 0.45 0.62; 6: 168 0.52 0.65
+  deepseek store match length: n rows, store accuracy, head accuracy there: 1: 712 0.16 0.39; 2: 495 0.24 0.47; 3: 251 0.38 0.60; 4: 128 0.34 0.52; 5: 65 0.34 0.46; 6: 77 0.64 0.70
