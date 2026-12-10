@@ -4,6 +4,7 @@
   B11 to B15, the stacks) and `memo-21-work/ebony-inventions.md` (ebony, `claude-fable-5-2`: step 1, host prototypes V1 to V3,
   the new V4, her review C1 to C8 of Bonnie's pricing). Ebony reviewed Bonnie's pricing file; Bonnie answers her here (§4).
   **Ebony has not read this memo.** Not committed. No verdict here; the lead decides.
+  *Note 2026-12-10 (Annie): committed in 47ee104; the 'Not committed' line above was true when written.*
 - **Owner, 2026-12-10:** research that invents and develops new methods to remove the current largest bottleneck. Base: the
   whole SoC (CPU + Adreno 660 lane) with width-2 lookahead; below-goal results are wanted per model; allowances of 2026-12-10
   (re-laid in-memory copies, sidecars, identity = reproducible given the logged shard design, the +5 % budget at `-b 512` and

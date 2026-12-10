@@ -1,0 +1,50 @@
+selftest ok (layer vs transformers max abs err 0.00e+00)
+check ('nosys', 'set'): head(final state) = dump argmax on 3628/3629 reply rows
+check ('nosys', 'official'): head(final state) = dump argmax on 32/32 reply rows
+check ('nosys', 'phone'): head(final state) = dump argmax on 32/32 reply rows
+check ('sys', 'set'): head(final state) = dump argmax on 3743/3743 reply rows
+check ('sys', 'official'): head(final state) = dump argmax on 32/32 reply rows
+check ('sys', 'phone'): head(final state) = dump argmax on 32/32 reply rows
+base loaded, sketch basis fitted (55 s)
+
+first-token agreement (top-1 over reply pairs) | tokens per pass (width 2); *host*. layer quant / read-out / system prompt
+  fp16  full               nosys set      : layer 0.6858 | 1.653;  rule T on top 0.6341 | 1.602
+  fp16  full               nosys official : layer 0.7742 | 1.684;  rule T on top 0.6774 | 1.524
+  fp16  full               nosys phone    : layer 0.6452 | 1.524;  rule T on top 0.5806 | 1.524 | against the host argmax: 0.7097
+  fp16  full               sys   set      : layer 0.7470 | 1.726;  rule T on top 0.6807 | 1.662
+  fp16  full               sys   official : layer 0.6129 | 1.684;  rule T on top 0.5806 | 1.524
+  fp16  full               sys   phone    : layer 0.6129 | 1.600;  rule T on top 0.5484 | 1.524 | against the host argmax: 0.6774
+  fp16  sketch r512 M1024  nosys set      : layer 0.6858 | 1.653;  rule T on top 0.6341 | 1.602
+  fp16  sketch r512 M1024  nosys official : layer 0.7742 | 1.684;  rule T on top 0.6774 | 1.524
+  fp16  sketch r512 M1024  nosys phone    : layer 0.6452 | 1.524;  rule T on top 0.5806 | 1.524 | against the host argmax: 0.7097
+  fp16  sketch r512 M1024  sys   set      : layer 0.7467 | 1.726;  rule T on top 0.6804 | 1.662
+  fp16  sketch r512 M1024  sys   official : layer 0.6129 | 1.684;  rule T on top 0.5806 | 1.524
+  fp16  sketch r512 M1024  sys   phone    : layer 0.6129 | 1.600;  rule T on top 0.5484 | 1.524 | against the host argmax: 0.6774
+  fp16  sketch r512 M256   nosys set      : layer 0.6856 | 1.653;  rule T on top 0.6339 | 1.602
+  fp16  sketch r512 M256   nosys official : layer 0.7742 | 1.684;  rule T on top 0.6774 | 1.524
+  fp16  sketch r512 M256   nosys phone    : layer 0.6452 | 1.524;  rule T on top 0.5806 | 1.524 | against the host argmax: 0.7097
+  fp16  sketch r512 M256   sys   set      : layer 0.7472 | 1.726;  rule T on top 0.6804 | 1.662
+  fp16  sketch r512 M256   sys   official : layer 0.6129 | 1.684;  rule T on top 0.5806 | 1.524
+  fp16  sketch r512 M256   sys   phone    : layer 0.6129 | 1.600;  rule T on top 0.5484 | 1.524 | against the host argmax: 0.6774
+  fp16  full, checkpoint embed  nosys set      : layer 0.6858 | 1.651
+  fp16  full, checkpoint embed  nosys official : layer 0.7742 | 1.684
+  fp16  full, checkpoint embed  nosys phone    : layer 0.6452 | 1.524
+  q8_0  full               nosys set      : layer 0.6858 | 1.653;  rule T on top 0.6339 | 1.602
+  q8_0  full               nosys official : layer 0.7742 | 1.684;  rule T on top 0.6774 | 1.524
+  q8_0  full               nosys phone    : layer 0.6452 | 1.524;  rule T on top 0.5806 | 1.524 | against the host argmax: 0.7097
+  q8_0  full               sys   set      : layer 0.7456 | 1.725;  rule T on top 0.6799 | 1.661
+  q8_0  full               sys   official : layer 0.6129 | 1.684;  rule T on top 0.5806 | 1.524
+  q8_0  full               sys   phone    : layer 0.6129 | 1.600;  rule T on top 0.5484 | 1.524 | against the host argmax: 0.6774
+  q4_0  full               nosys set      : layer 0.6800 | 1.640;  rule T on top 0.6289 | 1.595
+  q4_0  full               nosys official : layer 0.7742 | 1.684;  rule T on top 0.6774 | 1.524
+  q4_0  full               nosys phone    : layer 0.6452 | 1.524;  rule T on top 0.5806 | 1.524 | against the host argmax: 0.7097
+  q4_0  full               sys   set      : layer 0.7427 | 1.719;  rule T on top 0.6783 | 1.656
+  q4_0  full               sys   official : layer 0.7097 | 1.778;  rule T on top 0.6774 | 1.600
+  q4_0  full               sys   phone    : layer 0.6774 | 1.600;  rule T on top 0.6129 | 1.524 | against the host argmax: 0.7419
+  T3 head head-tok1500.pt  nosys set      : head 0.4493 | 1.402;  rule T on top 0.4974 | 1.450
+  T3 head head-tok1500.pt  nosys official : head 0.2581 | 1.185;  rule T on top 0.4194 | 1.333
+  T3 head head-tok1500.pt  nosys phone    : head 0.1935 | 1.143;  rule T on top 0.3548 | 1.280
+  T3 head head-tok3000.pt  nosys set      : head 0.4865 | 1.437;  rule T on top 0.5235 | 1.476
+  T3 head head-tok3000.pt  nosys official : head 0.2258 | 1.231;  rule T on top 0.4194 | 1.391
+  T3 head head-tok3000.pt  nosys phone    : head 0.0968 | 1.067;  rule T on top 0.2581 | 1.231
+done (332 s)

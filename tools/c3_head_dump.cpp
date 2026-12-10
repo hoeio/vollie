@@ -18,10 +18,23 @@
 //   C3_HEAD_KV=q8_0     K and V cache Q8_0 with flash attention on (the app's setting); f16 or unset = default
 //   C3_HEAD_NOTOPK=1    skip the .topk and .gap rows (both files stay empty); the other files are unchanged. For training
 //                       dumps on a loaded host: the per-row top-64 sort is most of the tool's own CPU time (memo-19 T3)
+//   C3_HEAD_ALLPOS=1    (memo-21 T19) also write EVERY position, prompt and reply, n_par 1 only, to three more files:
+//                       <out>.arows int32[5] {prompt, step, argmax, pos, next}: step < 0 for prompt positions (-1 = the one
+//                                   before the last prompt token), next = the token that follows in the text (prompt
+//                                   token, greedy token, or the forced token)
+//                       <out>.a16   fp16[n_embd] the final state (post output-norm, as .h16)
+//                       <out>.l16   fp16[n_embd] the state below the last layer (the last layer's input, l_out-(n_layer-2),
+//                                   read with the scheduler's eval callback)
+//                       The six files above are unchanged by this knob (checked with cmp, memo-21 T19)
+//   C3_HEAD_FORCE=f     (memo-21 T19) one prompt only: the reply is the int32 token ids of file f instead of the greedy
+//                       tokens (the phone's text); .rows then holds the forced token, as tom_t3_hind's T3_WRITE
+//   C3_HEAD_SYSTEM=f    (memo-21 T19) a system message (the text of file f, escaped as the prompts) before each user
+//                       message, through the model's own template; not with C3_HEAD_RENDERED
 // Build: see tools/c3_head_build.sh. Usage:
 //   c3_head_dump <model.gguf> <prompts.txt> <out> <n_gen> <n_par> [n_threads=8] [max_prompt=1024]
 #include "llama.h"
 #include "ggml.h"
+#include "ggml-backend.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -29,6 +42,19 @@
 #include <vector>
 #include <fstream>
 #include <algorithm>
+
+struct below_last { int il; std::vector<float> data; int64_t ne1 = 0; };   // C3_HEAD_ALLPOS: l_out of layer n_layer-2
+static bool below_last_cb(struct ggml_tensor * t, bool ask, void * ud) {
+    below_last * bl = (below_last *) ud;
+    char name[32]; snprintf(name, sizeof(name), "l_out-%d", bl->il);
+    if (strcmp(t->name, name) != 0) return ask ? false : true;
+    if (ask) return true;
+    GGML_ASSERT(t->type == GGML_TYPE_F32 && ggml_is_contiguous(t));
+    bl->ne1 = t->ne[1];
+    bl->data.resize(ggml_nelements(t));
+    ggml_backend_tensor_get(t, bl->data.data(), 0, ggml_nbytes(t));
+    return true;
+}
 
 static std::string unescape(const std::string & s) {
     std::string o;
@@ -69,6 +95,9 @@ int main(int argc, char ** argv) {
         cp.type_k = cp.type_v = GGML_TYPE_Q8_0; cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
     } else if (getenv("C3_HEAD_KV") && strcmp(getenv("C3_HEAD_KV"), "f16")) { fprintf(stderr, "C3_HEAD_KV: f16 or q8_0\n"); return 1; }
     cp.pooling_type = LLAMA_POOLING_TYPE_NONE;
+    const bool allpos = getenv("C3_HEAD_ALLPOS") && atoi(getenv("C3_HEAD_ALLPOS"));
+    below_last bl; bl.il = llama_model_n_layer(model) - 2;
+    if (allpos) { cp.cb_eval = below_last_cb; cp.cb_eval_user_data = &bl; }
     cp.embeddings = true;  // toggling llama_set_embeddings between decodes crashed in decode at this base; prompt tokens are then all output (extra head pass, harmless)
     llama_context * ctx = llama_init_from_model(model, cp);
     if (!ctx) { fprintf(stderr, "ctx failed\n"); return 1; }
@@ -78,6 +107,18 @@ int main(int argc, char ** argv) {
     const bool onebatch = getenv("C3_HEAD_ONEBATCH") && atoi(getenv("C3_HEAD_ONEBATCH"));
     const bool notopk = getenv("C3_HEAD_NOTOPK") && atoi(getenv("C3_HEAD_NOTOPK"));
     if (onebatch && n_par != 1) { fprintf(stderr, "C3_HEAD_ONEBATCH needs n_par 1\n"); return 1; }
+    if (allpos && (n_par != 1 || onebatch)) { fprintf(stderr, "C3_HEAD_ALLPOS needs n_par 1, not C3_HEAD_ONEBATCH\n"); return 1; }
+    std::vector<int32_t> forced;
+    if (getenv("C3_HEAD_FORCE")) {
+        std::ifstream f(getenv("C3_HEAD_FORCE"), std::ios::binary); int32_t v; while (f.read((char *) &v, 4)) forced.push_back(v);
+        if (forced.empty() || prompts.size() != 1 || n_par != 1) { fprintf(stderr, "C3_HEAD_FORCE: one prompt, n_par 1, non-empty file\n"); return 1; }
+    }
+    std::string sys_text;
+    if (getenv("C3_HEAD_SYSTEM")) {
+        std::ifstream f(getenv("C3_HEAD_SYSTEM")); std::string l, all; while (std::getline(f, l)) all += l;
+        sys_text = unescape(all);
+        if (rendered || sys_text.empty()) { fprintf(stderr, "C3_HEAD_SYSTEM: non-empty, not with C3_HEAD_RENDERED\n"); return 1; }
+    }
     const std::string bos_text = llama_vocab_bos(vocab) >= 0 ? llama_vocab_get_text(vocab, llama_vocab_bos(vocab)) : "";
 
     FILE * frows = fopen((std::string(argv[3]) + ".rows").c_str(), "wb");
@@ -87,6 +128,23 @@ int main(int argc, char ** argv) {
     FILE * ftopk = fopen((std::string(argv[3]) + ".topk").c_str(), "wb");
     FILE * fgap = fopen((std::string(argv[3]) + ".gap").c_str(), "wb");
     const int TOPK = 64;
+    FILE * farows = nullptr, * fa16 = nullptr, * fl16 = nullptr;
+    if (allpos) {
+        farows = fopen((std::string(argv[3]) + ".arows").c_str(), "wb");
+        fa16 = fopen((std::string(argv[3]) + ".a16").c_str(), "wb");
+        fl16 = fopen((std::string(argv[3]) + ".l16").c_str(), "wb");
+    }
+    auto emit_all = [&](int prompt, int step, int pos, int i, int next) {   // C3_HEAD_ALLPOS row from output i of the last decode
+        const float * lg = llama_get_logits_ith(ctx, i);
+        int best = 0;
+        for (int v = 1; v < n_vocab; v++) if (lg[v] > lg[best]) best = v;
+        int32_t rec[5] = {prompt, step, best, pos, next};
+        fwrite(rec, sizeof(rec), 1, farows);
+        std::vector<ggml_fp16_t> t(n_embd);
+        ggml_fp32_to_fp16_row(llama_get_embeddings_ith(ctx, i), t.data(), n_embd); fwrite(t.data(), sizeof(ggml_fp16_t), n_embd, fa16);
+        GGML_ASSERT(i < bl.ne1);
+        ggml_fp32_to_fp16_row(bl.data.data() + (size_t) i * n_embd, t.data(), n_embd); fwrite(t.data(), sizeof(ggml_fp16_t), n_embd, fl16);
+    };
 
     struct Slot { int prompt = -1, step = 0, pos = 0; llama_token next = 0; };
     std::vector<Slot> slots(n_par);
@@ -101,6 +159,9 @@ int main(int argc, char ** argv) {
         int best = 0;
         for (int v = 1; v < n_vocab; v++) if (lg[v] > lg[best]) best = v;
         ggml_fp32_to_fp16_row(em, h16.data(), n_embd);
+        const int nxt = !forced.empty() && sl.step < (int) forced.size() ? forced[sl.step] : best;
+        if (allpos) emit_all(sl.prompt, sl.step, sl.pos, i, nxt);
+        if (!forced.empty()) best = nxt;
         int32_t rec[4] = {sl.prompt, sl.step, best, sl.pos};
         fwrite(rec, sizeof(rec), 1, frows);
         fwrite(h16.data(), sizeof(ggml_fp16_t), n_embd, fh);
@@ -114,7 +175,7 @@ int main(int argc, char ** argv) {
         }
         n_rows++;
         sl.step++; sl.pos++; sl.next = best;
-        if (llama_vocab_is_eog(vocab, best) || sl.step >= n_gen) {
+        if ((forced.empty() && llama_vocab_is_eog(vocab, best)) || sl.step >= n_gen || (!forced.empty() && sl.step >= (int) forced.size())) {
             n_done++;
             if (n_done % 50 == 0) { fprintf(stderr, "done %d prompts, %d rows\n", n_done, n_rows); fflush(frows); fflush(fh); }
             sl.prompt = -2;  // refilled after this step: start() decodes, which would overwrite the outputs read above
@@ -127,10 +188,11 @@ int main(int argc, char ** argv) {
             std::string text;
             if (rendered) text = prompts[pi];
             else {
-                llama_chat_message msg = {"user", prompts[pi].c_str()};
-                std::vector<char> buf(prompts[pi].size() * 2 + 512);
-                int n = llama_chat_apply_template(tmpl, &msg, 1, true, buf.data(), (int) buf.size());
-                if (n > (int) buf.size()) { buf.resize(n + 1); n = llama_chat_apply_template(tmpl, &msg, 1, true, buf.data(), (int) buf.size()); }
+                llama_chat_message msgs[2] = {{"system", sys_text.c_str()}, {"user", prompts[pi].c_str()}};
+                llama_chat_message * msg = sys_text.empty() ? &msgs[1] : msgs; const size_t nm = sys_text.empty() ? 1 : 2;
+                std::vector<char> buf(prompts[pi].size() * 2 + sys_text.size() * 2 + 512);
+                int n = llama_chat_apply_template(tmpl, msg, nm, true, buf.data(), (int) buf.size());
+                if (n > (int) buf.size()) { buf.resize(n + 1); n = llama_chat_apply_template(tmpl, msg, nm, true, buf.data(), (int) buf.size()); }
                 if (n < 0) { fprintf(stderr, "template failed\n"); exit(1); }
                 text.assign(buf.data(), n);
             }
@@ -143,10 +205,11 @@ int main(int argc, char ** argv) {
             b.n_tokens = 0;
             const int nf = onebatch ? nt : nt - 1;   // onebatch: the last prompt token too, its row is step 0
             for (int i = 0; i < nf; i++) {
-                b.token[i] = tok[i]; b.pos[i] = i; b.n_seq_id[i] = 1; b.seq_id[i][0] = s; b.logits[i] = onebatch && i == nf - 1;
+                b.token[i] = tok[i]; b.pos[i] = i; b.n_seq_id[i] = 1; b.seq_id[i][0] = s; b.logits[i] = (onebatch && i == nf - 1) || allpos;
             }
             b.n_tokens = nf;
             if (llama_decode(ctx, b)) { fprintf(stderr, "prompt decode failed\n"); exit(1); }
+            if (allpos) for (int i = 0; i < nf; i++) emit_all(pi, i - nf, i, i, tok[i + 1]);
             { int32_t hdr[2] = {pi, nt}; fwrite(hdr, sizeof(hdr), 1, fptok); fwrite(tok.data(), sizeof(llama_token), nt, fptok); }
             slots[s] = {pi, 0, nt - 1, tok[nt - 1]};
             if (onebatch) { emit(s, nf - 1); if (slots[s].prompt == -2) continue; }   // done at step 0: next prompt
@@ -171,6 +234,7 @@ int main(int argc, char ** argv) {
         for (int s : act) if (slots[s].prompt == -2) start(s);
     }
     fprintf(stderr, "finished: %d prompts, %d rows, n_embd %d, n_vocab %d\n", n_done, n_rows, n_embd, n_vocab);
+    if (allpos) { fclose(farows); fclose(fa16); fclose(fl16); }
     fclose(frows); fclose(fh); fclose(fskip); fclose(fptok); fclose(ftopk); fclose(fgap);
     llama_batch_free(b);
     llama_free(ctx);

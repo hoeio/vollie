@@ -876,3 +876,18 @@ Owner decisions, 2026-12-10:
 Lead, 2026-12-10: the public checkpoint yuhuili/EAGLE-llama2-chat-7B is Apache-2.0 (checked 2026-12-10) and is used as a host test (T20) only. The owner approved running T19 and T20 on Llama-2 now; Tom has them queued first. T20 results are not reported yet and are not recorded here.
 
 | 2026-12-10 | 67 (lead) | memo-21 joint round committed: bottleneck is weight touches per committed token; V1 11.97 / 10.93 / 11.07, B12 13.49 / 11.64 / 11.63 at 0.65 (*estimated*), V4 unbuilt; P(12 on all three) 0.01; T18 to T23, ED5. Owner decisions: B12-size draft layer allowed; openly licensed training text only. T19 and T20 (Llama-2, host) queued with Tom, not reported. |
+
+## Update 2026-12-10 (T20: public EAGLE layer on Llama-2; lead's verdict)
+
+Tom's T19 (every-position dump; knobs `C3_HEAD_ALLPOS`, `C3_HEAD_FORCE`, `C3_HEAD_SYSTEM` in `tools/c3_head_dump.cpp`, unset = byte-identical by `cmp`) and T20 (public `yuhuili/EAGLE-llama2-chat-7B`, Apache-2.0, on our Llama-2 Q4_0 states) are in `reports/memo-21-work/tom-t19-t20.md` and `tom-t20-out.txt`. All numbers *host* (relative only); nothing ran on the phone.
+
+- **B12's kill is not met on Llama-2.** Kill lines: under 0.60 on the set, or under 0.45 on the scored prompt's host text. Layer values are above both lines in every arm (0.60 set, 0.45 scored prompt).
+- **Plan value (lead):** Q4_0 layer, no system prompt, sketch read-out. First-token agreement **0.680** on the set (Q4_0 full head 0.6800; the rank-512 sketch costs under 0.001 for fp16), **0.774** on the scored prompt's host text, **0.645** on the phone's text (*host*; 31 pairs on the last two, one pair = 0.032).
+- **The system-prompt arm is not the plan value.** It gives 0.743 on the set (Q4_0, 0.7427) but changes the served text. With it the scored prompt falls (fp16 0.613).
+- **Quantising costs little:** Q8_0 within 0.002 of fp16; Q4_0 −0.006 on the set (0.6858 to 0.6800); rank-512 sketch read-out under 0.006 in every arm.
+- **Rule T on top of the layer lowers agreement** (fp16 set 0.6858 to 0.6341, about −0.05). V1 applies only to the one-state head.
+- **Against the lines:** 0.680 is above X3es's 0.62 and below the 0.71 that X1s needs at 2,150 on Llama-2 (memo-21 section 4).
+- **Still open:** Yi and DeepSeek (T23 needs training; the owner allows only openly licensed text); the layer's ms on the phone (ED5); Q8 activations and the tree, which were not modelled (fp32 arithmetic on fp16 states; only the first token scored).
+- **T11:** kill **met**. After the 3,000-prompt retrain Llama-2's official value is 1.2308 tokens per pass and 5.6 % of all windows lie below it (`memo-20-work/tom-host-tests-20.md`). Llama-2 is planned at the official value 1.2308 (*host*).
+
+| 2026-12-10 | 68 (lead) | T19 and T20 reported (Tom, host): B12 kill not met on Llama-2; plan value 0.680 set / 0.774 scored / 0.645 phone text (Q4_0 layer, no system prompt, sketch read-out; 0.743 with system prompt is not the plan value); rule T on the layer lowers agreement; 0.680 is above X3es 0.62, below X1s 0.71; T11 kill met, Llama-2 at 1.2308. Open: Yi and DeepSeek, ED5, Q8 activations. |
