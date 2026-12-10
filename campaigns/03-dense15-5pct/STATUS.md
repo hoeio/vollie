@@ -891,3 +891,16 @@ Tom's T19 (every-position dump; knobs `C3_HEAD_ALLPOS`, `C3_HEAD_FORCE`, `C3_HEA
 - **T11:** kill **met**. After the 3,000-prompt retrain Llama-2's official value is 1.2308 tokens per pass and 5.6 % of all windows lie below it (`memo-20-work/tom-host-tests-20.md`). Llama-2 is planned at the official value 1.2308 (*host*).
 
 | 2026-12-10 | 68 (lead) | T19 and T20 reported (Tom, host): B12 kill not met on Llama-2; plan value 0.680 set / 0.774 scored / 0.645 phone text (Q4_0 layer, no system prompt, sketch read-out; 0.743 with system prompt is not the plan value); rule T on the layer lowers agreement; 0.680 is above X3es 0.62, below X1s 0.71; T11 kill met, Llama-2 at 1.2308. Open: Yi and DeepSeek, ED5, Q8 activations. |
+| 2026-12-11 | 69 (lead) | memo-20 T12 to T17 scored and T23 Yi reported (Tom, host): T12 identity holds, per-block kernel 1.17 to 1.18 x 0017 (CPU side closed for that form), group-of-8 0.98 to 1.00 (adoptable once in patch 0025); T13 not killed (1.0124 / 1.0123 / 1.0120 at -b 512); T14 not killed (6.0 of 8, 0.777 x 0017); T15 kill met on DeepSeek (1.0347); T17 not killed; T23 Yi kill met (0.342 against 0.55). DeepSeek and Llama-2 control still running. |
+
+## Update 2026-12-11 (memo-20 T12–T17 scored; T23 Yi)
+
+Lead's verdicts on Tom's host tests (all *host*; sources `reports/memo-20-work/tom-host-tests-20.md`, `reports/memo-21-work/tom-t23.md`). Patches 0023 to 0026 and the scripts are committed with this block.
+
+- **T12 (E6):** per-chunk identity holds at `-b 512`, `-ub 32`, `-ub 1` on Llama-2 and Yi. The per-block kernel runs at 1.17 to 1.18 x 0017 (medians at load 15; best/best 1.13 to 1.17 at load 46 to 52), so the CPU side is closed for that form. The group-of-8 form runs at 0.98 to 1.00 (medians 0.977 to 0.997), under 1.05, and is adoptable once written into patch 0025 (the hook calls the per-block form today).
+- **T13 (G2):** not killed. `-b 512` ratio 1.0124 / 1.0123 / 1.0120 (Yi / Llama-2 / DeepSeek); `-ub 1` (10 chunks, a deviation from 40) 1.0215 / 1.0078 / 1.0103. N3 not built.
+- **T14 (G2 kernel):** not killed (6.0 of 8 ops; 0.777 x 0017).
+- **T15 (E3):** kill met on DeepSeek (1.0347 against the 1.02 line), so E3 is closed for DeepSeek. Yi 1.0153 and Llama-2 0.9992 pass. Greedy replies differ (identical replies 1, 2, 0 of 32 for Yi, Llama-2, DeepSeek).
+- **T17 (B7 numerics):** not killed (B7 / stock 0.9982 to 0.9999); greedy tokens not run.
+- **T23 Yi:** kill met. The trained draft layer reaches 0.342 held-out on the set against the 0.55 line (one-state head 0.349); train 0.694 at epoch 6 (overfit). Data: 444,254 reply positions of openly licensed text (oasst1 Apache-2.0 rev fdf72ae0, dolly-15k CC BY-SA 3.0 rev bdd27f4d; 3,000 pairs). The lead reads this as B12 closed on Yi at one night's open data, not closed as an architecture. Pass cost by count 5.5 to 6.7 ms with overlap (*estimated*). DeepSeek and the Llama-2 control are still running; their outputs are not committed yet.
+- **Open owner decision:** more training data needs about 45 GB of fp16 states (lead's figure, *estimated*; tom-t23.md records 46 GB free falling to 41 GB for the 688,139-row dump) against 41 GB free, so streamed training or lower-precision storage is needed.

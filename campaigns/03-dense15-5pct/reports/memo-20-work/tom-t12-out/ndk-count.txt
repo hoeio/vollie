@@ -1,0 +1,3 @@
+dot_k1: per 32 w: vector-pipe 8.00, loads/stores 4.50, scalar/other 3.50; A78 V0 4 V1 2 any 8 scalar 11 per iteration -> floor 7.00 cycles per 64 w; all instructions per 64 w 32.0
+e6_k1: per 32 w: vector-pipe 7.00, loads/stores 5.00, scalar/other 9.50; A78 V0 4 V1 2 any 8 scalar 21 per iteration -> floor 7.00 cycles per 64 w; all instructions per 64 w 43.0
+e6b_k1: per 32 w: vector-pipe 7.00, loads/stores 4.62, scalar/other 3.62; A78 V0 16 V1 8 any 32 scalar 36 per iteration -> floor 7.00 cycles per 64 w; all instructions per 64 w 30.5

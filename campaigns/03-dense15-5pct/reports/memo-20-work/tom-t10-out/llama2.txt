@@ -1,0 +1,24 @@
+llama2-7b-q4_0.gguf: head 32000 x 4096 Q6_K
+
+[set] rows 3629; exact argmax = dump token on 1.0000
+  plane2-s: argmax same 0.9537; in top-16 1.0000 (miss 0), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 4; p99 rank 1
+  plane2-d: argmax same 0.0036; in top-16 0.0130 (miss 3582), in top-64 0.0245 (miss 3540), in top-256 0.0400 (miss 3484); worst rank 31999; p99 rank 31997
+  plane2-n: argmax same 0.0008; in top-16 0.0069 (miss 3604), in top-64 0.0190 (miss 3560), in top-256 0.0402 (miss 3483); worst rank 31999; p99 rank 31972
+
+[official] rows 32; exact argmax = dump token on 1.0000
+  plane2-s: argmax same 0.9375; in top-16 1.0000 (miss 0), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 1; p99 rank 1
+  plane2-d: argmax same 0.0000; in top-16 0.0312 (miss 31), in top-64 0.0312 (miss 31), in top-256 0.0312 (miss 31); worst rank 31989; p99 rank 31971
+  plane2-n: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0312 (miss 31); worst rank 31635; p99 rank 31504
+
+[phone] rows 32; exact argmax = dump token on 0.8750
+  plane2-s: argmax same 0.9375; in top-16 1.0000 (miss 0), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 1; p99 rank 1
+  plane2-d: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0312 (miss 31); worst rank 31951; p99 rank 31922
+  plane2-n: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0312 (miss 31); worst rank 31894; p99 rank 31813
+
+N7 sketch (T3 basis, 12489 wikitext-2 train states), truth = exact argmax:
+  rank 256 [set] n 3629: top-1 0.5453; top-16 0.9000, top-64 0.9664, top-256 0.9928, top-1024 0.9992, top-4096 0.9997
+  rank 256 [official] n 32: top-1 0.5938; top-16 0.9062, top-64 0.9688, top-256 1.0000, top-1024 1.0000, top-4096 1.0000
+  rank 256 [phone] n 32: top-1 0.5000; top-16 0.8750, top-64 0.9375, top-256 1.0000, top-1024 1.0000, top-4096 1.0000
+  rank 512 [set] n 3629: top-1 0.6925; top-16 0.9708, top-64 0.9909, top-256 0.9986, top-1024 0.9997, top-4096 0.9997
+  rank 512 [official] n 32: top-1 0.8125; top-16 0.9375, top-64 1.0000, top-256 1.0000, top-1024 1.0000, top-4096 1.0000
+  rank 512 [phone] n 32: top-1 0.7188; top-16 0.9062, top-64 1.0000, top-256 1.0000, top-1024 1.0000, top-4096 1.0000

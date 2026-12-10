@@ -34,9 +34,10 @@ def gg():                                   # gguf-py from the 3.8 site-packages
         sys.path.remove(GGUF_PY)
     return gguf
 sys.path.insert(0, os.path.join(HERE, '../memo-20-work')); sys.path.insert(0, HERE)
-EAGLE = os.path.join(REPO, 'lab/c3/eagle/dl-llama2chat/pytorch_model.bin')
-MODEL = os.path.join(REPO, 'lab/c3/models/llama2-7b-q4_0.gguf')
-D21 = os.path.join(REPO, 'lab/c3/head/m21/llama2'); D19 = os.path.join(REPO, 'lab/c3/head/m19/llama2')
+EAGLE = os.environ.get('T20_LAYER') or os.path.join(REPO, 'lab/c3/eagle/dl-llama2chat/pytorch_model.bin')
+MODEL = os.environ.get('T20_MODEL') or os.path.join(REPO, 'lab/c3/models/llama2-7b-q4_0.gguf')
+SUBJ = os.environ.get('T20_SUBJ', 'llama2')     # memo-21 T23: T20_LAYER / T20_MODEL / T20_SUBJ score a trained layer on another subject
+D21 = os.path.join(REPO, 'lab/c3/head/m21', SUBJ); D19 = os.path.join(REPO, 'lab/c3/head/m19', SUBJ)
 torch.set_num_threads(int(os.environ.get('T20_THREADS', '6')))
 
 
@@ -73,7 +74,7 @@ def load_eagle(quant):
          'o': 'layers.0.self_attn.o_proj.weight', 'gate': 'layers.0.mlp.gate_proj.weight', 'up': 'layers.0.mlp.up_proj.weight',
          'down': 'layers.0.mlp.down_proj.weight', 'post': 'layers.0.post_attention_layernorm.weight', 'fc': 'fc.weight', 'fcb': 'fc.bias'}
     P = {k: sd[v].float() for k, v in m.items()}
-    emb = sd['embed_tokens.weight'].float()
+    emb = sd['embed_tokens.weight'].float() if 'embed_tokens.weight' in sd else None   # T23 layers use the file's
     for k in ('q', 'k', 'v', 'o', 'gate', 'up', 'down', 'fc'):
         w = P[k].half().float()                                         # the shipped dtype (config: float16)
         if quant in ('q8_0', 'q4_0'):
@@ -224,7 +225,7 @@ def main():
                 if f == 'phone':
                     c = score(res, ptok, target='argmax'); extra = f' | against the host argmax: {c[0]:.4f}'
                 print(f'  {quant:5s} {ro:18s} {sysv:5s} {f:9s}: layer {a[0]:.4f} | {a[1]:.3f};  rule T on top {b[0]:.4f} | {b[1]:.3f}{extra}', flush=True)
-        if quant == 'fp16':     # the checkpoint's own embed_tokens instead of the file's (EAGLE loads the base's; information only)
+        if quant == 'fp16' and emb_ck is not None:     # the checkpoint's own embed_tokens instead of the file's (EAGLE loads the base's; information only)
             for (sysv, f), (seqs, ptok) in dumps.items():
                 if sysv != 'nosys': continue
                 a = score(guesses(P, emb_ck, seqs, W), ptok)

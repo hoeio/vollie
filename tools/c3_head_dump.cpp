@@ -26,6 +26,10 @@
 //                       <out>.l16   fp16[n_embd] the state below the last layer (the last layer's input, l_out-(n_layer-2),
 //                                   read with the scheduler's eval callback)
 //                       The six files above are unchanged by this knob (checked with cmp, memo-21 T19)
+//                       C3_HEAD_ALLPOS=2: the same without .l16 (training dumps, memo-21 T23)
+//   C3_HEAD_REPLY=f     (memo-21 T23) teacher forcing: line i of f (escaped as the prompts) is a reply, tokenized without
+//                       special tokens and appended to prompt i's tokens; <out>.rbound int32 {prompt, prompt tokens}
+//                       per prompt. Use with n_gen 1 and C3_HEAD_ALLPOS: every position of prompt and reply is dumped
 //   C3_HEAD_FORCE=f     (memo-21 T19) one prompt only: the reply is the int32 token ids of file f instead of the greedy
 //                       tokens (the phone's text); .rows then holds the forced token, as tom_t3_hind's T3_WRITE
 //   C3_HEAD_SYSTEM=f    (memo-21 T19) a system message (the text of file f, escaped as the prompts) before each user
@@ -97,7 +101,8 @@ int main(int argc, char ** argv) {
     cp.pooling_type = LLAMA_POOLING_TYPE_NONE;
     const bool allpos = getenv("C3_HEAD_ALLPOS") && atoi(getenv("C3_HEAD_ALLPOS"));
     below_last bl; bl.il = llama_model_n_layer(model) - 2;
-    if (allpos) { cp.cb_eval = below_last_cb; cp.cb_eval_user_data = &bl; }
+    const bool want_l16 = allpos && atoi(getenv("C3_HEAD_ALLPOS")) != 2;
+    if (want_l16) { cp.cb_eval = below_last_cb; cp.cb_eval_user_data = &bl; }
     cp.embeddings = true;  // toggling llama_set_embeddings between decodes crashed in decode at this base; prompt tokens are then all output (extra head pass, harmless)
     llama_context * ctx = llama_init_from_model(model, cp);
     if (!ctx) { fprintf(stderr, "ctx failed\n"); return 1; }
@@ -112,6 +117,13 @@ int main(int argc, char ** argv) {
     if (getenv("C3_HEAD_FORCE")) {
         std::ifstream f(getenv("C3_HEAD_FORCE"), std::ios::binary); int32_t v; while (f.read((char *) &v, 4)) forced.push_back(v);
         if (forced.empty() || prompts.size() != 1 || n_par != 1) { fprintf(stderr, "C3_HEAD_FORCE: one prompt, n_par 1, non-empty file\n"); return 1; }
+    }
+    std::vector<std::string> replies;
+    FILE * frb = nullptr;
+    if (getenv("C3_HEAD_REPLY")) {
+        std::ifstream f(getenv("C3_HEAD_REPLY")); std::string l; while (std::getline(f, l)) replies.push_back(unescape(l));
+        if (replies.size() != prompts.size()) { fprintf(stderr, "C3_HEAD_REPLY: one reply per prompt\n"); return 1; }
+        frb = fopen((std::string(argv[3]) + ".rbound").c_str(), "wb");
     }
     std::string sys_text;
     if (getenv("C3_HEAD_SYSTEM")) {
@@ -132,7 +144,7 @@ int main(int argc, char ** argv) {
     if (allpos) {
         farows = fopen((std::string(argv[3]) + ".arows").c_str(), "wb");
         fa16 = fopen((std::string(argv[3]) + ".a16").c_str(), "wb");
-        fl16 = fopen((std::string(argv[3]) + ".l16").c_str(), "wb");
+        if (want_l16) fl16 = fopen((std::string(argv[3]) + ".l16").c_str(), "wb");
     }
     auto emit_all = [&](int prompt, int step, int pos, int i, int next) {   // C3_HEAD_ALLPOS row from output i of the last decode
         const float * lg = llama_get_logits_ith(ctx, i);
@@ -142,6 +154,7 @@ int main(int argc, char ** argv) {
         fwrite(rec, sizeof(rec), 1, farows);
         std::vector<ggml_fp16_t> t(n_embd);
         ggml_fp32_to_fp16_row(llama_get_embeddings_ith(ctx, i), t.data(), n_embd); fwrite(t.data(), sizeof(ggml_fp16_t), n_embd, fa16);
+        if (!want_l16) return;
         GGML_ASSERT(i < bl.ne1);
         ggml_fp32_to_fp16_row(bl.data.data() + (size_t) i * n_embd, t.data(), n_embd); fwrite(t.data(), sizeof(ggml_fp16_t), n_embd, fl16);
     };
@@ -199,7 +212,15 @@ int main(int argc, char ** argv) {
             const bool add_special = !rendered || bos_text.empty() || text.compare(0, bos_text.size(), bos_text) != 0;
             std::vector<llama_token> tok(text.size() + 8);
             int nt = llama_tokenize(vocab, text.c_str(), (int) text.size(), tok.data(), (int) tok.size(), add_special, true);
+            const int n_prompt_tok = nt;
+            if (!replies.empty() && nt > 0) {
+                const std::string & r = replies[pi];
+                tok.resize(nt + r.size() + 8);
+                const int nr = llama_tokenize(vocab, r.c_str(), (int) r.size(), tok.data() + nt, (int) r.size() + 8, false, false);
+                nt = nr < 0 ? max_prompt + 1 : nt + nr;
+            }
             if (nt < 2 || nt > max_prompt) { fprintf(fskip, "%d\n", pi); continue; }
+            if (frb) { int32_t rb[2] = {pi, n_prompt_tok}; fwrite(rb, sizeof(rb), 1, frb); }
             if (pi == 0) fprintf(stderr, "prompt 0 formatted (%d tokens):\n%s\n---\n", nt, text.c_str());
             llama_memory_seq_rm(mem, s, -1, -1);
             b.n_tokens = 0;
@@ -234,7 +255,8 @@ int main(int argc, char ** argv) {
         for (int s : act) if (slots[s].prompt == -2) start(s);
     }
     fprintf(stderr, "finished: %d prompts, %d rows, n_embd %d, n_vocab %d\n", n_done, n_rows, n_embd, n_vocab);
-    if (allpos) { fclose(farows); fclose(fa16); fclose(fl16); }
+    if (allpos) { fclose(farows); fclose(fa16); if (fl16) fclose(fl16); }
+    if (frb) fclose(frb);
     fclose(frows); fclose(fh); fclose(fskip); fclose(fptok); fclose(ftopk); fclose(fgap);
     llama_batch_free(b);
     llama_free(ctx);

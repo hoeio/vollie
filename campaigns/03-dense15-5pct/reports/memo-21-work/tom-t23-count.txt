@@ -1,0 +1,7 @@
+draft layer pass cost by count, one position, *estimated*
+  Yi       A78 7 cyc/64 w: weights 235.9 M, Q4_0 133 MB; arithmetic 3.24 ms, bus 6.03 ms -> 6.03 to 9.27 ms per pass
+  Yi       A78 9 cyc/64 w: weights 235.9 M, Q4_0 133 MB; arithmetic 4.10 ms, bus 6.03 ms -> 6.03 to 10.13 ms per pass
+  Llama-2  A78 7 cyc/64 w: weights 235.9 M, Q4_0 133 MB; arithmetic 3.12 ms, bus 5.48 ms -> 5.48 to 8.60 ms per pass
+  Llama-2  A78 9 cyc/64 w: weights 235.9 M, Q4_0 133 MB; arithmetic 3.98 ms, bus 5.48 ms -> 5.48 to 9.46 ms per pass
+  DeepSeek A78 7 cyc/64 w: weights 235.9 M, Q4_0 133 MB; arithmetic 3.38 ms, bus 6.69 ms -> 6.69 to 10.07 ms per pass
+  DeepSeek A78 9 cyc/64 w: weights 235.9 M, Q4_0 133 MB; arithmetic 4.24 ms, bus 6.69 ms -> 6.69 to 10.93 ms per pass

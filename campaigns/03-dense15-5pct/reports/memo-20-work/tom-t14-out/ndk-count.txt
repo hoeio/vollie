@@ -1,0 +1,6 @@
+g2_k1 loop 0 (main, 128 w per position per iteration, k 1): vector-pipe 24 -> 6.000 per 32 w per position; loads/stores 2.500; A78 V0 4 V1 4 any 14 floor 11.0 cycles -> 5.50 per 64 w per position
+g2_k1 loop 1 (escape, 64 w per position per iteration, k 1): vector-pipe 14 -> 7.000 per 32 w per position; loads/stores 3.000; A78 V0 4 V1 2 any 8 floor 7.0 cycles -> 7.00 per 64 w per position
+g2_k2 loop 0 (main, 128 w per position per iteration, k 2): vector-pipe 38 -> 4.750 per 32 w per position; loads/stores 2.000; A78 V0 8 V1 4 any 24 floor 18.0 cycles -> 4.50 per 64 w per position
+g2_k2 loop 1 (escape, 64 w per position per iteration, k 1): vector-pipe 14 -> 7.000 per 32 w per position; loads/stores 3.000; A78 V0 4 V1 2 any 8 floor 7.0 cycles -> 7.00 per 64 w per position
+g2_k2 loop 2 (escape, 64 w per position per iteration, k 1): vector-pipe 14 -> 7.000 per 32 w per position; loads/stores 3.000; A78 V0 4 V1 2 any 8 floor 7.0 cycles -> 7.00 per 64 w per position
+0017 k1 (same file, T1's kernel): 8.0 vector-pipe ops per 32 w

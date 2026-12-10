@@ -1,0 +1,185 @@
+diff --git a/ggml/src/ggml-cpu/arch/arm/quants.c b/ggml/src/ggml-cpu/arch/arm/quants.c
+index dea6e7b..3c87882 100644
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -301,6 +301,81 @@ void ggml_vec_dot_q2_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const voi
+     *s = sumf;
+ }
+ 
++// Vollie c3 0025 (memo-20 T12, E6): the NEON one-row Q4_0 x Q8_0 dot below, with each block's scale read through an 11-bit
++// index (packed little-endian bit stream, block b at bit b0 + 11 b) into the tensor's table of distinct fp16 scales. Same
++// arithmetic and order as ggml_vec_dot_q4_0_q8_0's NEON path (nrc == 1), so the result is the same bit for bit when
++// table[index] is the block's own scale. The block's d field is not read. Only called with VOLLIE_E6 set.
++static inline uint32_t vollie_e6_idx(const uint8_t * bits, size_t b) {
++    uint32_t w; memcpy(&w, bits + (b >> 3), 4); return (w >> (b & 7)) & 0x7FF;
++}
++void ggml_vec_dot_q4_0_q8_0_vollie_e6(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                      const uint8_t * GGML_RESTRICT bits, size_t b0, const ggml_fp16_t * GGML_RESTRICT table);
++void ggml_vec_dot_q4_0_q8_0_vollie_e6(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                      const uint8_t * GGML_RESTRICT bits, size_t b0, const ggml_fp16_t * GGML_RESTRICT table) {
++    const int qk = QK8_0;
++    const int nb = n / qk;
++    const block_q4_0 * GGML_RESTRICT x = vx;
++    const block_q8_0 * GGML_RESTRICT y = vy;
++    int ib = 0;
++    float sumf = 0;
++#if defined(__ARM_NEON) && !defined(__ARM_FEATURE_SVE)
++    float32x4_t sumv0 = vdupq_n_f32(0.0f);
++    float32x4_t sumv1 = vdupq_n_f32(0.0f);
++
++    for (; ib + 1 < nb; ib += 2) {
++        const block_q4_0 * GGML_RESTRICT x0 = &x[ib + 0];
++        const block_q4_0 * GGML_RESTRICT x1 = &x[ib + 1];
++        const block_q8_0 * GGML_RESTRICT y0 = &y[ib + 0];
++        const block_q8_0 * GGML_RESTRICT y1 = &y[ib + 1];
++        const ggml_fp16_t d0 = table[vollie_e6_idx(bits, b0 + 11 * (size_t) ib)];
++        const ggml_fp16_t d1 = table[vollie_e6_idx(bits, b0 + 11 * (size_t) (ib + 1))];
++
++        const uint8x16_t m4b = vdupq_n_u8(0x0F);
++        const int8x16_t  s8b = vdupq_n_s8(0x8);
++
++        const uint8x16_t v0_0 = vld1q_u8(x0->qs);
++        const uint8x16_t v0_1 = vld1q_u8(x1->qs);
++
++        const int8x16_t v0_0l = vreinterpretq_s8_u8(vandq_u8  (v0_0, m4b));
++        const int8x16_t v0_0h = vreinterpretq_s8_u8(vshrq_n_u8(v0_0, 4));
++        const int8x16_t v0_1l = vreinterpretq_s8_u8(vandq_u8  (v0_1, m4b));
++        const int8x16_t v0_1h = vreinterpretq_s8_u8(vshrq_n_u8(v0_1, 4));
++
++        const int8x16_t v0_0ls = vsubq_s8(v0_0l, s8b);
++        const int8x16_t v0_0hs = vsubq_s8(v0_0h, s8b);
++        const int8x16_t v0_1ls = vsubq_s8(v0_1l, s8b);
++        const int8x16_t v0_1hs = vsubq_s8(v0_1h, s8b);
++
++        const int8x16_t v1_0l = vld1q_s8(y0->qs);
++        const int8x16_t v1_0h = vld1q_s8(y0->qs + 16);
++        const int8x16_t v1_1l = vld1q_s8(y1->qs);
++        const int8x16_t v1_1h = vld1q_s8(y1->qs + 16);
++
++        const int32x4_t p_0 = ggml_vdotq_s32(ggml_vdotq_s32(vdupq_n_s32(0), v0_0ls, v1_0l), v0_0hs, v1_0h);
++        const int32x4_t p_1 = ggml_vdotq_s32(ggml_vdotq_s32(vdupq_n_s32(0), v0_1ls, v1_1l), v0_1hs, v1_1h);
++
++        sumv0 = vmlaq_n_f32(sumv0, vcvtq_f32_s32(p_0), GGML_CPU_FP16_TO_FP32(d0)*GGML_CPU_FP16_TO_FP32(y0->d));
++        sumv1 = vmlaq_n_f32(sumv1, vcvtq_f32_s32(p_1), GGML_CPU_FP16_TO_FP32(d1)*GGML_CPU_FP16_TO_FP32(y1->d));
++    }
++
++    sumf = vaddvq_f32(sumv0) + vaddvq_f32(sumv1);
++#endif
++    // (other builds: every block goes through the scalar loop below; bit-identity is claimed for the NEON path only)
++    for (; ib < nb; ++ib) {
++        int sumi0 = 0;
++        int sumi1 = 0;
++        for (int j = 0; j < qk/2; ++j) {
++            const int v0 = (x[ib].qs[j] & 0x0F) - 8;
++            const int v1 = (x[ib].qs[j] >>   4) - 8;
++            sumi0 += (v0 * y[ib].qs[j]);
++            sumi1 += (v1 * y[ib].qs[j + qk/2]);
++        }
++        int sumi = sumi0 + sumi1;
++        sumf += sumi*GGML_CPU_FP16_TO_FP32(table[vollie_e6_idx(bits, b0 + 11 * (size_t) ib)])*GGML_CPU_FP16_TO_FP32(y[ib].d);
++    }
++    *s = sumf;
++}
++
+ void ggml_vec_dot_q4_0_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+     const int qk = QK8_0;
+     const int nb = n / qk;
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 85c8e2d..45ff487 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1206,6 +1206,71 @@ static void vollie_y1b_rows(int64_t ne00, const char * src0_row, size_t nb01, co
+ static int vollie_y1b_on(void) { return 0; }
+ #endif
+ 
++// Vollie c3 0025 (memo-20 T12, E6; VOLLIE_E6=1, unset/0 = off): every plain Q4_0 row is read through E6's layout: the 16 nibble
++// bytes of each block plus an 11-bit index into the tensor's table of distinct fp16 scales (built once per tensor at first use;
++// a tensor with more than 2,048 distinct scales keeps the stock path). Only the one-row vec_dot path (the plain-row kernel) is
++// hooked; with repack or llamafile on, those paths are taken first, so the check build turns both off.
++#include <pthread.h>
++void ggml_vec_dot_q4_0_q8_0_vollie_e6(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                      const uint8_t * GGML_RESTRICT bits, size_t b0, const ggml_fp16_t * GGML_RESTRICT table);
++struct vollie_e6 { const void * data; size_t nblk; uint8_t * bits; ggml_fp16_t table[2048]; int ok; };
++static struct vollie_e6 * vollie_e6_list = NULL; static int vollie_e6_n = 0, vollie_e6_cap = 0;
++static pthread_mutex_t vollie_e6_mu = PTHREAD_MUTEX_INITIALIZER;
++static int vollie_e6_on(void) {
++    static int on = -1;
++    if (on < 0) { const char * e = getenv("VOLLIE_E6"); on = (e && atoi(e) == 1); if (on) { fprintf(stderr, "vollie: VOLLIE_E6=1 (Q4_0 scales through an 11-bit index)\n"); } }
++    return on;
++}
++static int vollie_e6_cmp(const void * a, const void * b) { const ggml_fp16_t x = *(const ggml_fp16_t *) a, y = *(const ggml_fp16_t *) b; return (x > y) - (x < y); }
++static const struct vollie_e6 * vollie_e6_get(const struct ggml_tensor * t) {
++    static _Thread_local const void * last_data = NULL; static _Thread_local const struct vollie_e6 * last = NULL;
++    if (last_data == t->data && last_data != NULL) { return last; }
++    const struct vollie_e6 * r = NULL;
++    const size_t nblk = (size_t) (ggml_nbytes(t) / sizeof(block_q4_0));
++    pthread_mutex_lock(&vollie_e6_mu);
++    for (int i = 0; i < vollie_e6_n; i++) {
++        if (vollie_e6_list[i].data == t->data && vollie_e6_list[i].nblk == nblk) {
++            r = vollie_e6_list[i].ok ? &vollie_e6_list[i] : NULL;
++            pthread_mutex_unlock(&vollie_e6_mu); last_data = t->data; last = r; return r;
++        }
++    }
++    if (vollie_e6_n == vollie_e6_cap) {
++        vollie_e6_cap = vollie_e6_cap ? 2 * vollie_e6_cap : 512;
++        vollie_e6_list = realloc(vollie_e6_list, sizeof(struct vollie_e6) * (size_t) vollie_e6_cap);
++        GGML_ASSERT(vollie_e6_list);
++    }
++    struct vollie_e6 * e = &vollie_e6_list[vollie_e6_n];
++    e->data = t->data; e->nblk = nblk; e->ok = 0; e->bits = NULL;
++    const block_q4_0 * b = (const block_q4_0 *) t->data;
++    ggml_fp16_t * d = malloc(sizeof(ggml_fp16_t) * nblk);
++    GGML_ASSERT(d);
++    for (size_t i = 0; i < nblk; i++) { d[i] = b[i].d; }
++    qsort(d, nblk, sizeof(ggml_fp16_t), vollie_e6_cmp);
++    size_t nu = 0;
++    for (size_t i = 0; i < nblk; i++) { if (nu == 0 || d[i] != d[nu - 1]) { d[nu++] = d[i]; } }
++    if (nu <= 2048) {
++        memcpy(e->table, d, nu * sizeof(ggml_fp16_t));
++        e->bits = calloc((nblk * 11 + 7) / 8 + 4, 1);
++        GGML_ASSERT(e->bits);
++        for (size_t i = 0; i < nblk; i++) {
++            const ggml_fp16_t v = b[i].d;
++            size_t lo = 0, hi = nu - 1;                                  // binary search: table is sorted by bit pattern
++            while (lo < hi) { const size_t m = (lo + hi) / 2; if (d[m] < v) { lo = m + 1; } else { hi = m; } }
++            GGML_ASSERT(d[lo] == v);
++            const size_t bit = 11 * i;
++            for (int k = 0; k < 11; k++) { if ((lo >> k) & 1) { e->bits[(bit + k) >> 3] |= (uint8_t) (1u << ((bit + k) & 7)); } }
++        }
++        e->ok = 1;
++    }
++    fprintf(stderr, "vollie: E6 %s: %zu blocks, %zu distinct scales%s\n", t->name, nblk, nu, e->ok ? "" : " (over 2,048: stock path)");
++    free(d);
++    vollie_e6_n++;
++    r = e->ok ? e : NULL;
++    pthread_mutex_unlock(&vollie_e6_mu);
++    last_data = t->data; last = r;
++    return r;
++}
++
+ static void ggml_compute_forward_mul_mat_one_chunk(
+     const struct ggml_compute_params * params,
+     struct ggml_tensor * dst,
+@@ -1222,6 +1287,8 @@ static void ggml_compute_forward_mul_mat_one_chunk(
+     GGML_TENSOR_BINARY_OP_LOCALS
+ 
+     const bool src1_cont = ggml_is_contiguous(src1);
++    const struct vollie_e6 * e6 = (type == GGML_TYPE_Q4_0 && num_rows_per_vec_dot == 1 && ggml_is_contiguous(src0) && vollie_e6_on())
++                                  ? vollie_e6_get(src0) : NULL; // Vollie c3 0025
+ 
+     ggml_vec_dot_t const vec_dot      = type_traits_cpu[type].vec_dot;
+     enum ggml_type const vec_dot_type = type_traits_cpu[type].vec_dot_type;
+@@ -1290,6 +1357,13 @@ static void ggml_compute_forward_mul_mat_one_chunk(
+                     continue;
+                 }
+ #endif
++                if (e6) { // Vollie c3 0025
++                    for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ir0++) {
++                        const char * row = src0_row + ir0 * nb01;
++                        ggml_vec_dot_q4_0_q8_0_vollie_e6(ne00, &tmp[ir0 - iir0], row, src1_col, e6->bits,
++                                                          11 * (size_t) ((row - (const char *) src0->data) / sizeof(block_q4_0)), e6->table);
++                    }
++                } else
+                 for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ir0 += num_rows_per_vec_dot) {
+                     vec_dot(ne00, &tmp[ir0 - iir0], (num_rows_per_vec_dot > 1 ? 16 : 0), src0_row + ir0 * nb01, (num_rows_per_vec_dot > 1 ? nb01 : 0), src1_col, (num_rows_per_vec_dot > 1 ? src1_col_stride : 0), num_rows_per_vec_dot);
+                 }

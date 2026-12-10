@@ -1,0 +1,31 @@
+deepseek7b-q4_0.gguf: head 102400 x 4096 Q6_K
+
+[set] rows 2730; exact argmax = dump token on 1.0000
+  plane2-s: argmax same 0.8952; in top-16 1.0000 (miss 0), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 8; p99 rank 3
+  plane2-d: argmax same 0.0000; in top-16 0.0000 (miss 2730), in top-64 0.0000 (miss 2730), in top-256 0.0000 (miss 2730); worst rank 102398; p99 rank 102201
+  plane2-n: argmax same 0.0011; in top-16 0.0040 (miss 2719), in top-64 0.0088 (miss 2706), in top-256 0.0198 (miss 2676); worst rank 102399; p99 rank 102211
+
+[official] rows 32; exact argmax = dump token on 1.0000
+  plane2-s: argmax same 0.8438; in top-16 1.0000 (miss 0), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 4; p99 rank 3
+  plane2-d: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0000 (miss 32); worst rank 99385; p99 rank 98437
+  plane2-n: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0000 (miss 32); worst rank 97836; p99 rank 97817
+
+[phone] rows 32; exact argmax = dump token on 0.8750
+  plane2-s: argmax same 0.8125; in top-16 1.0000 (miss 0), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 2; p99 rank 1
+  plane2-d: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0000 (miss 32); worst rank 101901; p99 rank 101547
+  plane2-n: argmax same 0.0000; in top-16 0.0000 (miss 32), in top-64 0.0000 (miss 32), in top-256 0.0312 (miss 31); worst rank 101119; p99 rank 100841
+
+[cpuset] rows 2765; exact argmax = dump token on 0.9942
+  plane2-s: argmax same 0.8966; in top-16 0.9996 (miss 1), in top-64 1.0000 (miss 0), in top-256 1.0000 (miss 0); worst rank 20; p99 rank 3
+  plane2-d: argmax same 0.0000; in top-16 0.0000 (miss 2765), in top-64 0.0000 (miss 2765), in top-256 0.0000 (miss 2765); worst rank 102397; p99 rank 102188
+  plane2-n: argmax same 0.0011; in top-16 0.0033 (miss 2756), in top-64 0.0069 (miss 2746), in top-256 0.0170 (miss 2718); worst rank 102399; p99 rank 102206
+
+N7 sketch (T3 basis, 12776 wikitext-2 train states), truth = exact argmax:
+  rank 256 [set] n 2730: top-1 0.3850; top-16 0.6879, top-64 0.8304, top-256 0.9330, top-1024 0.9817, top-4096 0.9996
+  rank 256 [official] n 32: top-1 0.3125; top-16 0.7500, top-64 0.8750, top-256 0.9688, top-1024 1.0000, top-4096 1.0000
+  rank 256 [phone] n 32: top-1 0.3125; top-16 0.8125, top-64 0.8750, top-256 0.9375, top-1024 1.0000, top-4096 1.0000
+  rank 256 [cpuset] n 2765: top-1 0.3808; top-16 0.6897, top-64 0.8289, top-256 0.9306, top-1024 0.9805, top-4096 0.9996
+  rank 512 [set] n 2730: top-1 0.4593; top-16 0.8326, top-64 0.9370, top-256 0.9817, top-1024 0.9960, top-4096 1.0000
+  rank 512 [official] n 32: top-1 0.3750; top-16 0.8750, top-64 0.9375, top-256 1.0000, top-1024 1.0000, top-4096 1.0000
+  rank 512 [phone] n 32: top-1 0.4688; top-16 0.8750, top-64 0.9375, top-256 1.0000, top-1024 1.0000, top-4096 1.0000
+  rank 512 [cpuset] n 2765: top-1 0.4568; top-16 0.8307, top-64 0.9378, top-256 0.9779, top-1024 0.9957, top-4096 1.0000

@@ -1,0 +1,33 @@
+== run a 22:35:02 load { 38.84 29.98 23.47 }
+0017 k1  best ns/w/pos 0.03947 | time / 0017 k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000
+0017 k2  best ns/w/pos 0.03472 | time / 0017 k1: median 1.490 (IQR 1.022 to 2.595), best/best 1.759
+G2 k1    best ns/w/pos 0.03053 | time / 0017 k1: median 0.634 (IQR 0.401 to 1.279), best/best 0.774
+G2 k2    best ns/w/pos 0.02692 | time / 0017 k2: median 0.812 (IQR 0.566 to 1.092), best/best 0.775
+== run b 22:35:09 load { 39.18 30.20 23.59 }
+0017 k1  best ns/w/pos 0.03949 | time / 0017 k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000
+0017 k2  best ns/w/pos 0.04859 | time / 0017 k1: median 1.815 (IQR 1.284 to 2.466), best/best 2.461
+G2 k1    best ns/w/pos 0.03191 | time / 0017 k1: median 0.787 (IQR 0.682 to 1.313), best/best 0.808
+G2 k2    best ns/w/pos 0.02915 | time / 0017 k2: median 0.813 (IQR 0.507 to 1.038), best/best 0.600
+== run c 22:35:15 load { 38.54 30.34 23.71 }
+0017 k1  best ns/w/pos 0.04447 | time / 0017 k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000
+0017 k2  best ns/w/pos 0.04011 | time / 0017 k1: median 1.625 (IQR 1.000 to 3.069), best/best 1.804
+G2 k1    best ns/w/pos 0.03610 | time / 0017 k1: median 0.937 (IQR 0.425 to 1.474), best/best 0.812
+G2 k2    best ns/w/pos 0.02866 | time / 0017 k2: median 0.782 (IQR 0.577 to 1.165), best/best 0.714
+== run d 05:00:24 load { 14.70 17.47 21.08 }
+identity: g2_k1 and g2_k2 bit-equal to the scalar reference on 448 rows x 2 positions; escapes 296 of 28672 pairs (1.03 %); worst |G2 - float dot| / sum|terms| 9.99e-09
+0017 k1  best ns/w/pos 0.01895 | time / 0017 k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000
+0017 k2  best ns/w/pos 0.01590 | time / 0017 k1: median 1.682 (IQR 1.676 to 1.690), best/best 1.678
+G2 k1    best ns/w/pos 0.01461 | time / 0017 k1: median 0.778 (IQR 0.774 to 0.781), best/best 0.771
+G2 k2    best ns/w/pos 0.01200 | time / 0017 k2: median 0.754 (IQR 0.750 to 0.758), best/best 0.755
+== run e 05:00:26 load { 14.70 17.47 21.08 }
+identity: g2_k1 and g2_k2 bit-equal to the scalar reference on 448 rows x 2 positions; escapes 296 of 28672 pairs (1.03 %); worst |G2 - float dot| / sum|terms| 9.99e-09
+0017 k1  best ns/w/pos 0.01924 | time / 0017 k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000
+0017 k2  best ns/w/pos 0.01591 | time / 0017 k1: median 1.675 (IQR 1.637 to 1.705), best/best 1.654
+G2 k1    best ns/w/pos 0.01474 | time / 0017 k1: median 0.777 (IQR 0.770 to 0.786), best/best 0.766
+G2 k2    best ns/w/pos 0.01198 | time / 0017 k2: median 0.755 (IQR 0.739 to 0.761), best/best 0.753
+== run f 05:00:27 load { 14.70 17.47 21.08 }
+identity: g2_k1 and g2_k2 bit-equal to the scalar reference on 448 rows x 2 positions; escapes 296 of 28672 pairs (1.03 %); worst |G2 - float dot| / sum|terms| 9.99e-09
+0017 k1  best ns/w/pos 0.01876 | time / 0017 k1: median 1.000 (IQR 1.000 to 1.000), best/best 1.000
+0017 k2  best ns/w/pos 0.01581 | time / 0017 k1: median 1.676 (IQR 1.670 to 1.691), best/best 1.686
+G2 k1    best ns/w/pos 0.01474 | time / 0017 k1: median 0.778 (IQR 0.771 to 0.784), best/best 0.786
+G2 k2    best ns/w/pos 0.01198 | time / 0017 k2: median 0.754 (IQR 0.744 to 0.759), best/best 0.758

@@ -1,0 +1,18 @@
+== yi
+set, whole: top-1 0.349, tokens per pass 1.306
+  first windows n 30: tokens per pass p10 1.103 p25 1.197 median 1.333 p75 1.391 p90 1.455 min 1.067 max 1.600; top-1 p10 0.126 median 0.323 p90 0.519
+  all windows n 104: tokens per pass p10 1.156 p25 1.231 median 1.280 p75 1.391 p90 1.455 min 1.067 max 1.684; top-1 p10 0.194 median 0.323 p90 0.516
+official: top-1 0.419, tokens per pass 1.391; first: share of windows below 0.667 (top-1 below 0.700), all: share of windows below 0.692 (top-1 below 0.731),
+phone: top-1 0.419, tokens per pass 1.455; first: share of windows below 0.867 (top-1 below 0.700), all: share of windows below 0.837 (top-1 below 0.731),
+== llama2
+set, whole: top-1 0.449, tokens per pass 1.402
+  first windows n 30: tokens per pass p10 1.275 p25 1.333 median 1.455 p75 1.524 p90 1.684 min 1.103 max 1.778; top-1 p10 0.313 median 0.516 p90 0.710
+  all windows n 107: tokens per pass p10 1.231 p25 1.333 median 1.391 p75 1.455 p90 1.600 min 1.103 max 1.778; top-1 p10 0.265 median 0.452 p90 0.645
+official: top-1 0.258, tokens per pass 1.185; first: share of windows below 0.067 (top-1 below 0.100), all: share of windows below 0.037 (top-1 below 0.103),
+phone: top-1 0.194, tokens per pass 1.143; first: share of windows below 0.067 (top-1 below 0.067), all: share of windows below 0.028 (top-1 below 0.037),
+== deepseek
+set, whole: top-1 0.457, tokens per pass 1.426
+  first windows n 28: tokens per pass p10 1.265 p25 1.320 median 1.423 p75 1.524 p90 1.600 min 1.143 max 1.684; top-1 p10 0.290 median 0.435 p90 0.645
+  all windows n 76: tokens per pass p10 1.280 p25 1.333 median 1.455 p75 1.524 p90 1.600 min 1.143 max 1.778; top-1 p10 0.323 median 0.452 p90 0.581
+official: top-1 0.323, tokens per pass 1.333; first: share of windows below 0.250 (top-1 below 0.143), all: share of windows below 0.197 (top-1 below 0.092),
+phone: top-1 0.452, tokens per pass 1.391; first: share of windows below 0.321 (top-1 below 0.500), all: share of windows below 0.355 (top-1 below 0.474),

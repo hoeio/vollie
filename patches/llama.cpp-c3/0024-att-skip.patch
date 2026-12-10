@@ -1,0 +1,70 @@
+diff --git a/src/models/llama.cpp b/src/models/llama.cpp
+index f9c1251..ead42ac 100644
+--- a/src/models/llama.cpp
++++ b/src/models/llama.cpp
+@@ -1,5 +1,31 @@
+ #include "models.h"
+ 
++#include <cstdio>
++#include <cstdlib>
++#include <set>
++#include <string>
++
++// Vollie c3 0024 (memo-20 T15, E3): VOLLIE_ATT_SKIP=<l>[,<l>...] runs the listed layers without their attention sublayer
++// (the residual passes through; no q, k, v, o, no KV write for that layer). Unset or empty = off (graph unchanged).
++static const std::set<int> & vollie_att_skip() {
++    static const std::set<int> s = [] {
++        std::set<int> r;
++        const char * e = getenv("VOLLIE_ATT_SKIP");
++        if (e && *e) {
++            std::string t(e);
++            size_t a = 0;
++            while (a < t.size()) {
++                size_t b = t.find(',', a); if (b == std::string::npos) { b = t.size(); }
++                if (b > a) { r.insert(atoi(t.substr(a, b - a).c_str())); }
++                a = b + 1;
++            }
++            fprintf(stderr, "vollie: VOLLIE_ATT_SKIP=%s (%zu attention sublayers skipped)\n", e, r.size());
++        }
++        return r;
++    }();
++    return s;
++}
++
+ void llama_model_llama::load_arch_hparams(llama_model_loader & ml) {
+     uint32_t n_vocab = 0;
+     ml.get_key(LLM_KV_VOCAB_SIZE, n_vocab, false) || ml.get_arr_n(LLM_KV_TOKENIZER_LIST, n_vocab, false);
+@@ -127,15 +153,18 @@ llama_model_llama::graph<embed>::graph(const llama_model & model, const llm_grap
+         res->t_layer_inp[il] = inpL;
+ 
+         ggml_tensor * inpSA = inpL;
++        const bool att_skip = !vollie_att_skip().empty() && vollie_att_skip().count(il) > 0; // Vollie c3 0024
+ 
+         // norm
++        if (!att_skip) {
+         cur = build_norm(inpL,
+                 model.layers[il].attn_norm, NULL,
+                 LLM_NORM_RMS, il);
+         cb(cur, "attn_norm", il);
++        }
+ 
+         // self-attention
+-        {
++        if (!att_skip) {
+             // rope freq factors for llama3; may return nullptr for llama2 and other models
+             ggml_tensor * rope_factors = model.get_rope_factors(cparams, il);
+ 
+@@ -172,10 +201,12 @@ llama_model_llama::graph<embed>::graph(const llama_model & model, const llm_grap
+             cb(cur, "attn_out", il);
+         }
+         if (il == n_layer - 1 && inp_out_ids) {
++            if (!att_skip) {
+             cur   = ggml_get_rows(ctx0,   cur, inp_out_ids);
++            }
+             inpSA = ggml_get_rows(ctx0, inpSA, inp_out_ids);
+         }
+-        ggml_tensor * ffn_inp = ggml_add(ctx0, cur, inpSA);
++        ggml_tensor * ffn_inp = att_skip ? inpSA : ggml_add(ctx0, cur, inpSA);
+         cb(ffn_inp, "ffn_inp", il);
+ 
+         // feed-forward network (non-MoE)

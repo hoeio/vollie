@@ -1,0 +1,134 @@
+T16: B7 as a discrete-event run on R76's x4sg percentiles. All outputs *estimated*; inputs *device* (R76) and Bonnie's model.
+R76 rows (gap ms: lf p10/p50/p90 | e2s p10/p50/p90, ms):
+   0.0: 0.032/0.034/0.038 | 0.117/0.121/0.133
+   0.1: 0.033/0.035/0.195 | 0.117/0.122/0.138
+   0.2: 0.196/0.206/0.216 | 0.118/0.124/0.204
+   0.3: 0.195/0.198/0.212 | 0.118/0.125/0.260
+   0.4: 0.195/0.199/0.229 | 0.121/0.128/0.265
+   0.5: 0.195/0.200/0.239 | 0.120/0.131/0.313
+   1.0: 0.195/0.199/0.234 | 0.124/0.274/0.631
+   5.0: 0.194/0.203/0.240 | 0.166/0.478/0.906
+
+== state cool (k = 2) ==
+  Yi: base pass chain 117.42 ms (cold share 0.473, GPU idle before o 473 us); shares {'qkv': 0.35000000000000003, 'o': 0.32000000000000006, 'gate|up': 0.45000000000000007, 'down': 0.42000000000000004}
+    B7, qgap 0.00                                P(cold at 0.1 ms) 0.3: pass 97.01 ms, -15.63 ms per token; cold share 0.250; GPU idle before o 634 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.1: pass 98.97 ms, -11.70 ms per token; cold share 0.250; GPU idle before o 630 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.3: pass 98.97 ms, -14.13 ms per token; cold share 0.250; GPU idle before o 630 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.5: pass 98.97 ms, -16.45 ms per token; cold share 0.250; GPU idle before o 630 us; o waits on a chunk 0 us
+    B7, qgap 0.06                                P(cold at 0.1 ms) 0.3: pass 103.40 ms, -10.74 ms per token; cold share 0.250; GPU idle before o 629 us; o waits on a chunk 0 us
+    B7, qgap 0.148 (= R76's relaunch gap)        P(cold at 0.1 ms) 0.3: pass 109.49 ms, -6.07 ms per token; cold share 0.250; GPU idle before o 635 us; o waits on a chunk 0 us
+    B7 + head chunks 0.025, qgap 0.02            P(cold at 0.1 ms) 0.3: pass 94.63 ms, -17.45 ms per token; cold share 0.000; GPU idle before o 74 us; o waits on a chunk 0 us
+    B7 + head chunks 0.05, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 94.27 ms, -17.72 ms per token; cold share 0.000; GPU idle before o 58 us; o waits on a chunk 0 us
+    B7 + head chunks 0.10, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 94.05 ms, -17.90 ms per token; cold share 0.000; GPU idle before o 30 us; o waits on a chunk 0 us
+    B7 + head chunks 0.20, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 93.82 ms, -18.07 ms per token; cold share 0.000; GPU idle before o 63 us; o waits on a chunk 0 us
+    B7 + own term last, qgap 0.02                P(cold at 0.1 ms) 0.3: pass 96.06 ms, -16.35 ms per token; cold share 0.202; GPU idle before o 466 us; o waits on a chunk 0 us
+    B7 + own term last + chunks 0.05, qgap 0.02  P(cold at 0.1 ms) 0.3: pass 92.28 ms, -19.25 ms per token; cold share 0.000; GPU idle before o 58 us; o waits on a chunk 2 us
+    reference: base with Bonnie's constants (only o cold) 110.47 ms; DES base - that = +6.95 ms per pass
+      B7 (R76 distributions) qgap 0.0: -10.31 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.02: -8.81 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.06: -5.42 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.148: -0.75 ms per token against the constant-valued base
+    analytic (joint20 B7, o cold), steady pass: -5.72 ms per token
+  Llama-2: base pass chain 134.47 ms (cold share 0.521, GPU idle before o 555 us); shares {'qkv': 0.42000000000000004, 'o': 0.31000000000000005, 'gate|up': 0.45000000000000007, 'down': 0.42000000000000004}
+    B7, qgap 0.00                                P(cold at 0.1 ms) 0.3: pass 113.36 ms, -15.06 ms per token; cold share 0.250; GPU idle before o 714 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.1: pass 114.84 ms, -12.02 ms per token; cold share 0.250; GPU idle before o 708 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.3: pass 114.84 ms, -14.00 ms per token; cold share 0.250; GPU idle before o 708 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.5: pass 114.84 ms, -16.05 ms per token; cold share 0.250; GPU idle before o 708 us; o waits on a chunk 0 us
+    B7, qgap 0.06                                P(cold at 0.1 ms) 0.3: pass 117.30 ms, -12.25 ms per token; cold share 0.250; GPU idle before o 708 us; o waits on a chunk 0 us
+    B7, qgap 0.148 (= R76's relaunch gap)        P(cold at 0.1 ms) 0.3: pass 124.81 ms, -6.89 ms per token; cold share 0.250; GPU idle before o 704 us; o waits on a chunk 0 us
+    B7 + head chunks 0.025, qgap 0.02            P(cold at 0.1 ms) 0.3: pass 110.60 ms, -17.02 ms per token; cold share 0.050; GPU idle before o 256 us; o waits on a chunk 0 us
+    B7 + head chunks 0.05, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 111.83 ms, -16.14 ms per token; cold share 0.118; GPU idle before o 363 us; o waits on a chunk 0 us
+    B7 + head chunks 0.10, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 112.99 ms, -15.32 ms per token; cold share 0.189; GPU idle before o 450 us; o waits on a chunk 0 us
+    B7 + head chunks 0.20, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 113.55 ms, -14.92 ms per token; cold share 0.220; GPU idle before o 488 us; o waits on a chunk 0 us
+    B7 + own term last, qgap 0.02                P(cold at 0.1 ms) 0.3: pass 104.72 ms, -21.22 ms per token; cold share 0.033; GPU idle before o 222 us; o waits on a chunk 0 us
+    B7 + own term last + chunks 0.05, qgap 0.02  P(cold at 0.1 ms) 0.3: pass 104.16 ms, -21.61 ms per token; cold share 0.000; GPU idle before o 26 us; o waits on a chunk 1 us
+    reference: base with Bonnie's constants (only o cold) 126.43 ms; DES base - that = +8.03 ms per pass
+      B7 (R76 distributions) qgap 0.0: -9.33 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.02: -8.27 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.06: -6.52 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.148: -1.16 ms per token against the constant-valued base
+    analytic (joint20 B7, o cold), steady pass: -5.28 ms per token
+  DeepSeek: base pass chain 125.80 ms (cold share 0.543, GPU idle before o 519 us); shares {'qkv': 0.42000000000000004, 'o': 0.31000000000000005, 'gate|up': 0.45000000000000007, 'down': 0.42000000000000004}
+    B7, qgap 0.00                                P(cold at 0.1 ms) 0.3: pass 105.39 ms, -14.31 ms per token; cold share 0.250; GPU idle before o 685 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.1: pass 106.96 ms, -11.53 ms per token; cold share 0.250; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.3: pass 106.96 ms, -13.21 ms per token; cold share 0.250; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.5: pass 106.96 ms, -15.05 ms per token; cold share 0.250; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.06                                P(cold at 0.1 ms) 0.3: pass 109.14 ms, -11.68 ms per token; cold share 0.250; GPU idle before o 674 us; o waits on a chunk 0 us
+    B7, qgap 0.148 (= R76's relaunch gap)        P(cold at 0.1 ms) 0.3: pass 116.06 ms, -6.84 ms per token; cold share 0.250; GPU idle before o 669 us; o waits on a chunk 0 us
+    B7 + head chunks 0.025, qgap 0.02            P(cold at 0.1 ms) 0.3: pass 101.98 ms, -16.71 ms per token; cold share 0.000; GPU idle before o 81 us; o waits on a chunk 0 us
+    B7 + head chunks 0.05, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 101.66 ms, -16.93 ms per token; cold share 0.000; GPU idle before o 32 us; o waits on a chunk 0 us
+    B7 + head chunks 0.10, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 101.35 ms, -17.15 ms per token; cold share 0.000; GPU idle before o 32 us; o waits on a chunk 0 us
+    B7 + head chunks 0.20, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 103.44 ms, -15.68 ms per token; cold share 0.000; GPU idle before o 42 us; o waits on a chunk 67 us
+    B7 + own term last, qgap 0.02                P(cold at 0.1 ms) 0.3: pass 97.78 ms, -19.65 ms per token; cold share 0.045; GPU idle before o 240 us; o waits on a chunk 0 us
+    B7 + own term last + chunks 0.05, qgap 0.02  P(cold at 0.1 ms) 0.3: pass 97.46 ms, -19.88 ms per token; cold share 0.000; GPU idle before o 40 us; o waits on a chunk 9 us
+    reference: base with Bonnie's constants (only o cold) 117.78 ms; DES base - that = +8.02 ms per pass
+      B7 (R76 distributions) qgap 0.0: -8.69 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.02: -7.58 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.06: -6.06 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.148: -1.21 ms per token against the constant-valued base
+    analytic (joint20 B7, o cold), steady pass: -4.91 ms per token
+
+== state 2,150 (k = 2) ==
+  Yi: base pass chain 123.35 ms (cold share 0.503, GPU idle before o 513 us); shares {'qkv': 0.38000000000000006, 'o': 0.34, 'gate|up': 0.4700000000000001, 'down': 0.44000000000000006}
+    B7, qgap 0.00                                P(cold at 0.1 ms) 0.3: pass 101.79 ms, -16.51 ms per token; cold share 0.250; GPU idle before o 680 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.1: pass 104.56 ms, -12.20 ms per token; cold share 0.250; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.3: pass 104.56 ms, -14.39 ms per token; cold share 0.250; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.5: pass 104.56 ms, -16.73 ms per token; cold share 0.250; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.06                                P(cold at 0.1 ms) 0.3: pass 108.30 ms, -11.52 ms per token; cold share 0.251; GPU idle before o 672 us; o waits on a chunk 0 us
+    B7, qgap 0.148 (= R76's relaunch gap)        P(cold at 0.1 ms) 0.3: pass 115.27 ms, -6.18 ms per token; cold share 0.250; GPU idle before o 673 us; o waits on a chunk 0 us
+    B7 + head chunks 0.025, qgap 0.02            P(cold at 0.1 ms) 0.3: pass 99.21 ms, -18.48 ms per token; cold share 0.000; GPU idle before o 82 us; o waits on a chunk 0 us
+    B7 + head chunks 0.05, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 98.86 ms, -18.75 ms per token; cold share 0.000; GPU idle before o 34 us; o waits on a chunk 0 us
+    B7 + head chunks 0.10, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 98.53 ms, -19.00 ms per token; cold share 0.000; GPU idle before o 73 us; o waits on a chunk 0 us
+    B7 + head chunks 0.20, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 98.30 ms, -19.18 ms per token; cold share 0.000; GPU idle before o 106 us; o waits on a chunk 0 us
+    B7 + own term last, qgap 0.02                P(cold at 0.1 ms) 0.3: pass 102.04 ms, -16.31 ms per token; cold share 0.249; GPU idle before o 527 us; o waits on a chunk 0 us
+    B7 + own term last + chunks 0.05, qgap 0.02  P(cold at 0.1 ms) 0.3: pass 96.64 ms, -20.45 ms per token; cold share 0.000; GPU idle before o 24 us; o waits on a chunk 0 us
+    reference: base with Bonnie's constants (only o cold) 115.55 ms; DES base - that = +7.80 ms per pass
+      B7 (R76 distributions) qgap 0.0: -10.53 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.02: -8.41 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.06: -5.55 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.148: -0.21 ms per token against the constant-valued base
+    analytic (joint20 B7, o cold), steady pass: -6.33 ms per token
+  Llama-2: base pass chain 141.12 ms (cold share 0.549, GPU idle before o 608 us); shares {'qkv': 0.44000000000000006, 'o': 0.34, 'gate|up': 0.4700000000000001, 'down': 0.44000000000000006}
+    B7, qgap 0.00                                P(cold at 0.1 ms) 0.3: pass 118.51 ms, -16.13 ms per token; cold share 0.250; GPU idle before o 769 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.1: pass 120.37 ms, -13.05 ms per token; cold share 0.250; GPU idle before o 760 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.3: pass 120.37 ms, -14.80 ms per token; cold share 0.250; GPU idle before o 760 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.5: pass 120.37 ms, -16.77 ms per token; cold share 0.250; GPU idle before o 760 us; o waits on a chunk 0 us
+    B7, qgap 0.06                                P(cold at 0.1 ms) 0.3: pass 123.94 ms, -12.26 ms per token; cold share 0.250; GPU idle before o 757 us; o waits on a chunk 0 us
+    B7, qgap 0.148 (= R76's relaunch gap)        P(cold at 0.1 ms) 0.3: pass 131.47 ms, -6.88 ms per token; cold share 0.250; GPU idle before o 762 us; o waits on a chunk 0 us
+    B7 + head chunks 0.025, qgap 0.02            P(cold at 0.1 ms) 0.3: pass 116.94 ms, -17.25 ms per token; cold share 0.097; GPU idle before o 339 us; o waits on a chunk 0 us
+    B7 + head chunks 0.05, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 119.24 ms, -15.61 ms per token; cold share 0.222; GPU idle before o 490 us; o waits on a chunk 0 us
+    B7 + head chunks 0.10, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 120.09 ms, -15.00 ms per token; cold share 0.250; GPU idle before o 546 us; o waits on a chunk 0 us
+    B7 + head chunks 0.20, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 119.98 ms, -15.08 ms per token; cold share 0.250; GPU idle before o 562 us; o waits on a chunk 0 us
+    B7 + own term last, qgap 0.02                P(cold at 0.1 ms) 0.3: pass 110.33 ms, -21.97 ms per token; cold share 0.071; GPU idle before o 303 us; o waits on a chunk 0 us
+    B7 + own term last + chunks 0.05, qgap 0.02  P(cold at 0.1 ms) 0.3: pass 109.08 ms, -22.85 ms per token; cold share 0.000; GPU idle before o 55 us; o waits on a chunk 0 us
+    reference: base with Bonnie's constants (only o cold) 132.34 ms; DES base - that = +8.78 ms per pass
+      B7 (R76 distributions) qgap 0.0: -9.87 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.02: -8.54 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.06: -6.00 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.148: -0.62 ms per token against the constant-valued base
+    analytic (joint20 B7, o cold), steady pass: -5.84 ms per token
+  DeepSeek: base pass chain 132.00 ms (cold share 0.573, GPU idle before o 565 us); shares {'qkv': 0.44000000000000006, 'o': 0.34, 'gate|up': 0.4700000000000001, 'down': 0.44000000000000006}
+    B7, qgap 0.00                                P(cold at 0.1 ms) 0.3: pass 110.03 ms, -15.40 ms per token; cold share 0.250; GPU idle before o 728 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.1: pass 111.75 ms, -12.67 ms per token; cold share 0.250; GPU idle before o 719 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.3: pass 111.75 ms, -14.20 ms per token; cold share 0.250; GPU idle before o 719 us; o waits on a chunk 0 us
+    B7, qgap 0.02                                P(cold at 0.1 ms) 0.5: pass 111.75 ms, -15.89 ms per token; cold share 0.250; GPU idle before o 719 us; o waits on a chunk 0 us
+    B7, qgap 0.06                                P(cold at 0.1 ms) 0.3: pass 114.96 ms, -11.95 ms per token; cold share 0.250; GPU idle before o 716 us; o waits on a chunk 0 us
+    B7, qgap 0.148 (= R76's relaunch gap)        P(cold at 0.1 ms) 0.3: pass 122.15 ms, -6.90 ms per token; cold share 0.250; GPU idle before o 721 us; o waits on a chunk 0 us
+    B7 + head chunks 0.025, qgap 0.02            P(cold at 0.1 ms) 0.3: pass 106.88 ms, -17.61 ms per token; cold share 0.000; GPU idle before o 84 us; o waits on a chunk 0 us
+    B7 + head chunks 0.05, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 106.53 ms, -17.86 ms per token; cold share 0.000; GPU idle before o 54 us; o waits on a chunk 2 us
+    B7 + head chunks 0.10, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 106.81 ms, -17.67 ms per token; cold share 0.000; GPU idle before o 22 us; o waits on a chunk 4 us
+    B7 + head chunks 0.20, qgap 0.02             P(cold at 0.1 ms) 0.3: pass 107.39 ms, -17.26 ms per token; cold share 0.000; GPU idle before o 29 us; o waits on a chunk 4 us
+    B7 + own term last, qgap 0.02                P(cold at 0.1 ms) 0.3: pass 102.15 ms, -20.93 ms per token; cold share 0.044; GPU idle before o 238 us; o waits on a chunk 0 us
+    B7 + own term last + chunks 0.05, qgap 0.02  P(cold at 0.1 ms) 0.3: pass 101.45 ms, -21.43 ms per token; cold share 0.000; GPU idle before o 29 us; o waits on a chunk 0 us
+    reference: base with Bonnie's constants (only o cold) 123.16 ms; DES base - that = +8.84 ms per pass
+      B7 (R76 distributions) qgap 0.0: -9.21 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.02: -8.00 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.06: -5.75 ms per token against the constant-valued base
+      B7 (R76 distributions) qgap 0.148: -0.71 ms per token against the constant-valued base
+    analytic (joint20 B7, o cold), steady pass: -5.36 ms per token
+
+== kill (memo-20 T16): B7 under 3 ms per token on any subject at 2,150 ==
+  B7, qgap 0.00                            gain 16.51 / 16.13 / 15.40 ms per token -> not met
+  B7, qgap 0.02                            gain 14.39 / 14.80 / 14.20 ms per token -> not met
+  B7, qgap 0.06                            gain 11.52 / 12.26 / 11.95 ms per token -> not met
+  B7, qgap 0.148 (= R76's relaunch gap)    gain 6.18 / 6.88 / 6.90 ms per token -> not met

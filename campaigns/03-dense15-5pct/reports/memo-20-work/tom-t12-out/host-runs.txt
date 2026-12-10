@@ -1,0 +1,37 @@
+== run a 22:58:12 load { 46.27 51.65 51.82 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+rows 448 x 4096 hot, reps 200, 31 trials, one thread (*host*: Apple M4 Pro, relative only)
+E6 k1 / 0017 k1: median 1.195 (IQR 1.174 to 1.938), best/best 1.212; best ns/w 0.02600 vs 0.02146
+E6b k1 / 0017 k1: median 1.144 (IQR 0.976 to 1.794), best/best 0.990; best ns/w 0.02125 vs 0.02146
+== run b 22:58:14 load { 46.27 51.65 51.82 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+rows 448 x 4096 hot, reps 200, 31 trials, one thread (*host*: Apple M4 Pro, relative only)
+E6 k1 / 0017 k1: median 1.204 (IQR 0.703 to 1.776), best/best 1.209; best ns/w 0.02581 vs 0.02134
+E6b k1 / 0017 k1: median 1.011 (IQR 0.813 to 1.658), best/best 1.015; best ns/w 0.02166 vs 0.02134
+== run c 22:58:15 load { 46.27 51.65 51.82 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+rows 448 x 4096 hot, reps 200, 31 trials, one thread (*host*: Apple M4 Pro, relative only)
+E6 k1 / 0017 k1: median 1.165 (IQR 0.824 to 1.740), best/best 1.166; best ns/w 0.02704 vs 0.02319
+E6b k1 / 0017 k1: median 0.995 (IQR 0.546 to 1.403), best/best 0.975; best ns/w 0.02261 vs 0.02319
+== run d 22:58:16 load { 46.09 51.52 51.78 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+rows 448 x 4096 hot, reps 200, 31 trials, one thread (*host*: Apple M4 Pro, relative only)
+E6 k1 / 0017 k1: median 1.179 (IQR 0.579 to 2.106), best/best 1.130; best ns/w 0.02546 vs 0.02253
+E6b k1 / 0017 k1: median 0.990 (IQR 0.565 to 1.174), best/best 0.943; best ns/w 0.02124 vs 0.02253
+== run e 22:58:18 load { 46.09 51.52 51.78 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+rows 448 x 4096 hot, reps 200, 31 trials, one thread (*host*: Apple M4 Pro, relative only)
+E6 k1 / 0017 k1: median 1.166 (IQR 0.899 to 1.808), best/best 1.163; best ns/w 0.02645 vs 0.02275
+E6b k1 / 0017 k1: median 0.981 (IQR 0.754 to 1.275), best/best 0.973; best ns/w 0.02214 vs 0.02275
+== run f 05:00:33 load { 14.73 17.39 21.01 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+E6 k1 / 0017 k1: median 1.168 (IQR 1.162 to 1.172), best/best 1.171; best ns/w 0.02329 vs 0.01990
+E6b k1 / 0017 k1: median 0.977 (IQR 0.973 to 0.980), best/best 0.982; best ns/w 0.01954 vs 0.01990
+== run g 05:00:34 load { 14.73 17.39 21.01 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+E6 k1 / 0017 k1: median 1.183 (IQR 1.178 to 1.194), best/best 1.189; best ns/w 0.02307 vs 0.01941
+E6b k1 / 0017 k1: median 0.997 (IQR 0.992 to 1.000), best/best 0.999; best ns/w 0.01939 vs 0.01941
+== run h 05:00:34 load { 14.73 17.39 21.01 }
+identity: e6_k1 bit-equal to 0017's dot_k1 and to stock's dot on 448 rows; 2000 distinct scales; bytes per 32 w 17.375 (Q4_0 18)
+E6 k1 / 0017 k1: median 1.167 (IQR 1.163 to 1.176), best/best 1.168; best ns/w 0.02342 vs 0.02004
+E6b k1 / 0017 k1: median 0.979 (IQR 0.975 to 0.982), best/best 1.008; best ns/w 0.02019 vs 0.02004
