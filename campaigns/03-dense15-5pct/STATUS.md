@@ -838,5 +838,21 @@ memo-20 (all *estimated*; probabilities are judgement):
 
 Next: the owner answers decisions 1 to 7 in memo-20 section 7 (Llama-2 on the scored prompt and the head's kill-line reading; probe round; copies; E3 and the budget; identity under a state-dependent design; sidecars; streaming). Tom's test list T10 to T17 (memo-20 section 8) waits for release. No device round pending; nothing measured on the phone.
 
+## Update 2026-12-10 (owner decisions on memo-20 section 7)
+
+Owner, 2026-12-10, verbatim: "1에 대해서는 a로 갑니다. 2에 대해서는 다시 고민해보세요. 3에 대해서는 시도할 여지가 있는 것 같습니다. 4에 대해서는 그것으로 검증이 충분하다고 생각합니다. 5에 대해서는 Ebony의 제안을 따릅니다. 6에 대해서는 전부 허용합니다. 7에 대해서는 권고안을 따르겠습니다".
+
+Record (numbers are those of `reports/memo-20-inventions.md` section 7; sidecar sizes checked against it):
+1. **(a): continue toward a below-goal result, reported per model.** This also settles memo-19 item 7: a below-goal stack such as S1 / X1s is wanted. Head kill line: the owner did not answer separately; the lead's reading stands (prompt set primary: kill not met). T11 tests whether Llama-2's official-prompt value is ordinary spread.
+2. **Probe round: decided (owner, 2026-12-10, after first returning it to the lead for rethinking; on the lead's proposal: "좋습니다. 이렇게 하죠").** No probe now. Order: (1) Tom first runs host tests T10 to T17 (memo-20 section 8). (2) Then the lead proposes one minimal model-free probe holding only the cells no host test can settle and that every stack depends on: D2 (second column on the Adreno 660, decides N1) and ED1 (start gap / idle-to-cold, decides B7), plus ED4 only if T10 keeps B9 open; ED2 and ED3 only after T12 and T14 pass. The probe goes to the owner as an exception with a pre-registration; the device hold rule is unchanged.
+3. **Copies: allowed to try.** A re-laid CPU shard in memory beside the GPU shard (arm A′'s kind of copy) may be built for E6 and G2 on the host, with A′'s fair-comparison rules. Device use still needs a pre-registration.
+4. **E3:** the perplexity budget (+5 %, at `-b 512` and `-ub 1`) is a sufficient test; E3 is not excluded. On Yi the budget holds one of G2, N3, E3, chosen after T13 and T15.
+5. **Identity under B8′:** Ebony's definition: the text is reproducible given the logged shard design.
+6. **Sidecars: all allowed:** N7 rank-512 sketch (41 / 25 / 61 MB, *estimated*), B9's copy (84 / 42 / 134 MB, *estimated*), E3's two integers per model (triples are Yi / Llama-2 / DeepSeek).
+7. **Streaming, lead's recommendation adopted:** N7's one-pass hand-over lag is inside the metric clause (CAMPAIGN.md line 51: committed tokens count) under three conditions: a token counts only when it is handed to the app; the timed window ends when the 32nd token is handed over (the last token's exact head inside the window, as priced in memo-19 and memo-20); greedy output identical to stock. The lag (one pass, in ms) is reported beside tok/s in every result. This also settles memo-19 item 6.
+
+Next: Tom runs T10 to T17 on the host (released 2026-12-10; order T10, T11, T16, T17, then T12 to T15). No device round pending.
+
 | 2026-12-09 | 64 (lead) | Tom's host tests T1 / T3 / T7 (k 16 kill met, T7 not killed, head kill reading open, N7 rank 256 and N8 killed) and memo-20: best X1s 11.68 / 10.80 / 10.87 cool, only X4 (with F) reaches 12 on all three cool, nothing at 2,150 (*estimated*); P(12 on all three) 0.005 to 0.02; owner decisions 1 to 7 open. |
 | 2026-12-10 | 65 (lead / annie) | CLAUDE.md entry point brought up to date (campaign 3 state through memo-20); no research or device work. |
+| 2026-12-10 | 66 (lead) | Owner decisions on memo-20 section 7 recorded: (a) below-goal result wanted, per model; probe round decided as the lead proposed (host tests T10 to T17 first, then one minimal model-free probe as an exception with a pre-registration); copies, E3 on the perplexity budget, B8′ identity (Ebony), all sidecars, N7 streaming lag inside the metric clause. Tom released on host tests T10 to T17; no device round pending. |

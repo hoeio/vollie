@@ -281,3 +281,5 @@ held constant when the GPU draws less; the CPU's coupling beside the GPU (0.17) 
 model is fitted on one matrix size; state slowdowns come from one R76 block with a packed CPU kernel. B1's GPU attention is
 assumed as fast per head as the GPU's share of the rows. DeepSeek has no head. Ebony has not reviewed this memo. The Ghidorah and
 PR pages were read through a summarising fetch; every source marked "search summary" was not read.
+
+*Note 2026-12-10 (annie): items 6 (streaming) and 7 (below-goal results) of this section were settled by the owner's answers to memo-20 section 7; see [STATUS.md](../STATUS.md), block "Update 2026-12-10 (owner decisions on memo-20 section 7)". The text above is unchanged.*

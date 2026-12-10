@@ -296,3 +296,5 @@ from a lane decode. "N7's chunks keep `o` warm" is memo-19's assumption carried 
 launch is not modelled. The 1,785 column was not re-run (memo-19: the centre keeps 46 % of the cool gain there). B8's losses
 are at the drafts' tokens per pass. G2 with E6's index, B6 and the 128-token decodes were not re-priced. The idle time before
 `o` uses the model's attention time per layer, which is a fit to R81, not a lane measurement.
+
+*Note 2026-12-10 (annie): the owner answered section 7; the answers and what follows from them are recorded in [STATUS.md](../STATUS.md), block "Update 2026-12-10 (owner decisions on memo-20 section 7)". The text above is unchanged.*
