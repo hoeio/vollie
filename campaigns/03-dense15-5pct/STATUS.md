@@ -839,3 +839,4 @@ memo-20 (all *estimated*; probabilities are judgement):
 Next: the owner answers decisions 1 to 7 in memo-20 section 7 (Llama-2 on the scored prompt and the head's kill-line reading; probe round; copies; E3 and the budget; identity under a state-dependent design; sidecars; streaming). Tom's test list T10 to T17 (memo-20 section 8) waits for release. No device round pending; nothing measured on the phone.
 
 | 2026-12-09 | 64 (lead) | Tom's host tests T1 / T3 / T7 (k 16 kill met, T7 not killed, head kill reading open, N7 rank 256 and N8 killed) and memo-20: best X1s 11.68 / 10.80 / 10.87 cool, only X4 (with F) reaches 12 on all three cool, nothing at 2,150 (*estimated*); P(12 on all three) 0.005 to 0.02; owner decisions 1 to 7 open. |
+| 2026-12-10 | 65 (lead / annie) | CLAUDE.md entry point brought up to date (campaign 3 state through memo-20); no research or device work. |

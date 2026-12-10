@@ -4,6 +4,7 @@ You are continuing a long research project. **Read this file, then
 [campaigns/02-25toks-5pct/STATUS.md](campaigns/02-25toks-5pct/STATUS.md)**; that file says where the work stands
 and what to do next. Do not start from the 1,074-line R-log: [knowledge.md](campaigns/02-25toks-5pct/knowledge.md)
 is the digest, and the originals are the reference when the two disagree.
+*Correction 2026-12-10: campaign 2 closed on 2026-11-21, so since then a new session reads [campaigns/03-dense15-5pct/STATUS.md](campaigns/03-dense15-5pct/STATUS.md) first; campaign 2's STATUS is history.* Do not start from the 1,074-line R-log: [knowledge.md](campaigns/02-25toks-5pct/knowledge.md)
 
 ## What this is
 
@@ -24,10 +25,12 @@ Vollie runs a sparse (mixture-of-experts) LLM on a 2021 phone CPU (Samsung Galax
   is pre-registered; campaign 2 is closed first when the owner returns R68's report.
   *Correction 2026-11-21: campaign 2 is now closed, so R69 is next.*
   *Correction 2026-11-21: Amendment 1 (owner, 2026-11-21) changes the goal to 12 tok/s on each of three dense 7B-class models of different families (all three must pass; see [CAMPAIGN.md](campaigns/03-dense15-5pct/CAMPAIGN.md)). The subjects named above (Mistral, Qwen) are a candidate pool; the three subjects are being reselected (memo-06). The "15 tok/s on a dense 7B-class model" text above was true until then.*
+  *Correction 2026-12-10: state of campaign 3. Subjects: Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat. Last device round R81 (2026-12-08); device rounds are held by the owner. The GPU lane was reopened as the base on 2026-12-08 (whole SoC + width-2 lookahead). Latest research: memo-20 (2026-12-09). Best exact stack X1s cool 11.68 / 10.80 / 10.87 tok/s; only X4 (with F) reaches 12 on all three, from a cool start; at the 2,150 MHz state nothing reaches 12 on all three (all *estimated*). Owner decisions 1 to 7 of memo-20 section 7 are open. The authoritative state is [campaigns/03-dense15-5pct/STATUS.md](campaigns/03-dense15-5pct/STATUS.md).*
 
 ## Reading order (about 30 minutes)
 
 1. [campaigns/02-25toks-5pct/STATUS.md](campaigns/02-25toks-5pct/STATUS.md): state, decisions, next actions.
+   *Correction 2026-12-10: since campaign 2's closure (2026-11-21), read [campaigns/03-dense15-5pct/STATUS.md](campaigns/03-dense15-5pct/STATUS.md) first.*
 2. [campaigns/COMMON_RULES.md](campaigns/COMMON_RULES.md): the rules that bind every campaign.
 3. [campaigns/02-25toks-5pct/CAMPAIGN.md](campaigns/02-25toks-5pct/CAMPAIGN.md), [feasibility.md](campaigns/02-25toks-5pct/feasibility.md),
    [candidates.md](campaigns/02-25toks-5pct/candidates.md), [knowledge.md](campaigns/02-25toks-5pct/knowledge.md).
