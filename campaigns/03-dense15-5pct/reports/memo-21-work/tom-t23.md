@@ -92,8 +92,23 @@ The layer overfits from epoch 3 and the held-out score is flat at 0.342 by epoch
 - So what this kill closes is B12 "at the data one night makes" on this text. It does not close the architecture.
 - Unlike on Llama-2's public layer, rule T helps here (+0.065 on the set), as it does for the head.
 
-**DeepSeek and Llama-2:** PENDING. The queue continues (DeepSeek's training dump, then training, then Llama-2, about 4 hours
-each). Llama-2's run is the control: the same text and recipe against the public layer's 0.686.
+**DeepSeek and Llama-2 (added 2026-12-11, lead, from `tom-t23-deepseek-out.txt` and `tom-t23-llama2-out.txt`; *host*).**
+No system prompt, top-1 | tokens per pass; set / official / phone.
+
+| | DeepSeek | Llama-2 (control) |
+|---|---|---|
+| training reply positions | 432,928 | 477,802 |
+| epoch 6 train / held-out | 0.616 / 0.393 | 0.773 / 0.338 |
+| layer, fp16, set | 0.3873 \| 1.360 | 0.3864 \| 1.351 |
+| layer, Q4_0, set / official / phone | 0.3851 / 0.2581 / 0.3226 | 0.3862 / 0.2581 / 0.1935 |
+| rule T on top of the layer (fp16), set | 0.4607 \| 1.433 | 0.4584 \| 1.415 |
+| T3 head (1,500 prompts), set | 0.4574 \| 1.426 | 0.4493 \| 1.402 |
+
+**Kill** (under 0.55 on any subject): **met on DeepSeek** (0.387). The control: the same text and recipe give 0.386 on
+Llama-2, where the public layer reached 0.680 on the same set (T20). Same subject, same architecture, same read-out: the gap
+of 0.29 is the training (about 0.48 M positions of open text against about 30 M of ShareGPT, plus a different recipe), not the
+layer. The control does not separate data amount from recipe or text kind. On all three subjects the trained layer is at or
+below the one-state head.
 
 ## Pass cost by count
 
