@@ -1,0 +1,50 @@
+t24 train s00 start 12-11 19:05:58 free 19 GB
+t24 dump s01 start 12-11 19:05:58 free 19 GB
+t24 dump s01 done, rows 833267 12-11 20:39:07 free 12 GB
+t24 train s00 done: epoch 2: reg 1.2240 cls 4.492 train top-1 0.2845 held-out top-1 0.2505 (6154 s) 12-11 20:48:49 free 12 GB
+t24 train s01 start 12-11 20:48:50 free 18 GB
+t24 dump s02 start 12-11 20:48:50 free 18 GB
+t24 dump s02 done, rows 803350 12-11 22:19:30 free 9 GB
+t24 train s01 done: epoch 4: reg 0.9468 cls 3.143 train top-1 0.4175 held-out top-1 0.2977 (6033 s) 12-11 22:29:41 free 11 GB
+t24 train s02 start 12-11 22:29:42 free 18 GB
+t24 dump s03 start 12-11 22:29:42 free 18 GB
+t24 dump s03 done, rows 814205 12-12 00:00:12 free 8 GB
+t24 train s02 done: epoch 6: reg 0.8635 cls 2.888 train top-1 0.4568 held-out top-1 0.3406 (6074 s) 12-12 00:11:13 free 12 GB
+t24 train s03 start 12-12 00:11:14 free 19 GB
+t24 dump s04 start 12-12 00:11:14 free 19 GB
+t24 dump s04 done, rows 833992 12-12 01:43:24 free 10 GB
+t24 train s03 done: epoch 8: reg 0.8303 cls 2.666 train top-1 0.4933 held-out top-1 0.3562 (6084 s) 12-12 01:52:57 free 12 GB
+t24 train s04 start 12-12 01:52:59 free 18 GB
+t24 dump s05 start 12-12 01:53:00 free 18 GB
+t24 dump s05 done, rows 818411 12-12 03:25:17 free 9 GB
+t24 train s04 done: epoch 10: reg 0.7939 cls 2.534 train top-1 0.5189 held-out top-1 0.3874 (6102 s) 12-12 03:34:58 free 11 GB
+t24 train s05 start 12-12 03:34:59 free 18 GB
+t24 dump s06 start 12-12 03:34:59 free 18 GB
+t24 dump s06 done, rows 804742 12-12 05:06:10 free 11 GB
+t24 train s05 done: epoch 12: reg 0.7677 cls 2.449 train top-1 0.5399 held-out top-1 0.4167 (6030 s) 12-12 05:15:45 free 12 GB
+t24 train s06 start 12-12 05:15:46 free 18 GB
+t24 dump s07 start 12-12 05:15:46 free 18 GB
+t24 dump s07 done, rows 826096 12-12 06:49:39 free 10 GB
+t24 train s06 done: epoch 14: reg 0.7573 cls 2.387 train top-1 0.5533 held-out top-1 0.4384 (6192 s) 12-12 06:59:14 free 12 GB
+t24 train s07 start 12-12 06:59:15 free 18 GB
+t24 dump s08 start 12-12 06:59:15 free 18 GB
+t24 dump s08 done, rows 819080 12-12 08:32:53 free 9 GB
+t24 train s07 done: epoch 16: reg 0.7379 cls 2.372 train top-1 0.5587 held-out top-1 0.4561 (6174 s) 12-12 08:42:25 free 11 GB
+t24 train s08 start 12-12 08:42:26 free 18 GB
+t24 dump s09 start 12-12 08:42:26 free 18 GB
+t24 dump s09 done, rows 796502 12-12 10:14:07 free 10 GB
+t24 train s08 done: epoch 18: reg 0.7316 cls 2.449 train top-1 0.5534 held-out top-1 0.4667 (6125 s) 12-12 10:24:46 free 12 GB
+t24 train s09 start 12-12 10:24:47 free 18 GB
+t24 dump s10 start 12-12 10:24:47 free 18 GB
+t24 dump s10 done, rows 831814 12-12 11:58:25 free 10 GB
+t24 train s09 done: epoch 20: reg 0.7223 cls 2.592 train top-1 0.5343 held-out top-1 0.4762 (6138 s) 12-12 12:07:21 free 12 GB
+t24 train s10 start 12-12 12:07:22 free 18 GB
+t24 dump s11 start 12-12 12:07:22 free 18 GB
+t24 dump s11 done, rows 824182 12-12 13:39:38 free 10 GB
+t24 train s10 done: epoch 22: reg 0.7226 cls 2.737 train top-1 0.5210 held-out top-1 0.4826 (6070 s) 12-12 13:48:46 free 11 GB
+t24 train s11 start 12-12 13:48:47 free 17 GB
+t24 dump s12 start 12-12 13:48:47 free 17 GB
+t24 dump s12 done, rows 815045 12-12 15:20:56 free 9 GB
+t24 train s11 done: epoch 24: reg 0.7179 cls 2.887 train top-1 0.4981 held-out top-1 0.4813 (6057 s) 12-12 15:30:06 free 10 GB
+t24 training done, 5047767 reply positions 12-12 15:30:08 free 22 GB
+t24 scored 12-12 15:31:31 free 22 GB

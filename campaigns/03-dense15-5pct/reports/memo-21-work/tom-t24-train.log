@@ -1,0 +1,72 @@
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2914 training sequences (415345 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 1: reg 1.8919 cls 8.576 train top-1 0.1152 held-out top-1 0.1976 (3401 s)
+epoch 2: reg 1.2240 cls 4.492 train top-1 0.2845 held-out top-1 0.2505 (6154 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2922 training sequences (420475 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 3: reg 1.0496 cls 4.778 train top-1 0.2773 held-out top-1 0.2750 (3328 s)
+epoch 4: reg 0.9468 cls 3.143 train top-1 0.4175 held-out top-1 0.2977 (6033 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2917 training sequences (407266 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 5: reg 0.9105 cls 4.197 train top-1 0.3240 held-out top-1 0.3289 (3371 s)
+epoch 6: reg 0.8635 cls 2.888 train top-1 0.4568 held-out top-1 0.3406 (6074 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2916 training sequences (412679 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 7: reg 0.8612 cls 3.907 train top-1 0.3626 held-out top-1 0.3564 (3381 s)
+epoch 8: reg 0.8303 cls 2.666 train top-1 0.4933 held-out top-1 0.3562 (6084 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2922 training sequences (425815 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 9: reg 0.8200 cls 3.648 train top-1 0.3909 held-out top-1 0.3772 (3350 s)
+epoch 10: reg 0.7939 cls 2.534 train top-1 0.5189 held-out top-1 0.3874 (6102 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2908 training sequences (422090 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 11: reg 0.7876 cls 3.476 train top-1 0.4143 held-out top-1 0.4068 (3304 s)
+epoch 12: reg 0.7677 cls 2.449 train top-1 0.5399 held-out top-1 0.4167 (6030 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2928 training sequences (424019 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 13: reg 0.7743 cls 3.328 train top-1 0.4362 held-out top-1 0.4290 (3412 s)
+epoch 14: reg 0.7573 cls 2.387 train top-1 0.5533 held-out top-1 0.4384 (6192 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2925 training sequences (421142 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 15: reg 0.7512 cls 3.189 train top-1 0.4553 held-out top-1 0.4478 (3378 s)
+epoch 16: reg 0.7379 cls 2.372 train top-1 0.5587 held-out top-1 0.4561 (6174 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2916 training sequences (428777 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 17: reg 0.7416 cls 3.082 train top-1 0.4736 held-out top-1 0.4603 (3374 s)
+epoch 18: reg 0.7316 cls 2.449 train top-1 0.5534 held-out top-1 0.4667 (6125 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2916 training sequences (410014 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 19: reg 0.7289 cls 3.032 train top-1 0.4793 held-out top-1 0.4738 (3437 s)
+epoch 20: reg 0.7223 cls 2.592 train top-1 0.5343 held-out top-1 0.4762 (6138 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2910 training sequences (438312 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 21: reg 0.7261 cls 2.958 train top-1 0.4945 held-out top-1 0.4800 (3298 s)
+epoch 22: reg 0.7226 cls 2.737 train top-1 0.5210 held-out top-1 0.4826 (6070 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 2912 training sequences (421833 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:169: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 23: reg 0.7188 cls 2.938 train top-1 0.4916 held-out top-1 0.4811 (3295 s)
+epoch 24: reg 0.7179 cls 2.887 train top-1 0.4981 held-out top-1 0.4813 (6057 s)

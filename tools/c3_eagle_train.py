@@ -15,6 +15,10 @@ Saved: <out>.pt, a plain dict of tensors with EAGLE's key names (torch.load(...,
 
   python -I tools/c3_eagle_train.py <gguf-py dir> <model.gguf> <train dump prefix> <out prefix>
          [--epochs 10] [--lr 1e-4] [--holdout 0.03] [--max-seqs 0] [--device mps]
+         [--held-dump P] [--state S] [--total-steps N]           (memo-21 T24, streamed shards; all unset = as T23)
+  --held-dump P   held-out = every sequence of dump P; the training dump is not split
+  --state S       resume from S (net, optimiser, schedule, step, history) when it exists; saved to S after each epoch
+  --total-steps N length of the cosine schedule (default: epochs x training sequences)
   python -I tools/c3_eagle_train.py selftest
 """
 import argparse, json, math, os, sys, time
@@ -110,32 +114,41 @@ def run(args):
     E, W, ff = load_base(args.gguf_py, args.model)
     d = E.shape[1]
     ar, A, seqs = load_train(args.dump, d)
-    rng = np.random.default_rng(0); rng.shuffle(seqs)
+    st = torch.load(args.state, weights_only=False) if args.state and os.path.exists(args.state) else None
+    rng = np.random.default_rng(st['step'] if st else 0); rng.shuffle(seqs)
     if args.max_seqs: seqs = seqs[:args.max_seqs]
-    nh = max(1, int(len(seqs) * args.holdout)); held, train = seqs[:nh], seqs[nh:]
+    if args.held_dump:
+        har, hA, held = load_train(args.held_dump, d); train = seqs
+    else:
+        nh = max(1, int(len(seqs) * args.holdout)); held, train = seqs[:nh], seqs[nh:]; har, hA = ar, A
     npos = sum(e - s - p for s, e, p in train)
     print(f'{os.path.basename(args.model)}: n_embd {d}, ffn {ff}, vocab {W.shape[0]}; {len(train)} training sequences '
           f'({npos} reply positions), {len(held)} held out', flush=True)
     E, W = E.to(dev), W.to(dev)
     net = Draft(d, ff).to(dev)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, betas=(0.9, 0.95), weight_decay=0.0)
-    total = args.epochs * len(train); warm = max(1, total // 50)
+    total = args.total_steps or args.epochs * len(train); warm = max(1, total // 50)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda i: min(1.0, (i + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(i, total) / total)))
     meta = {'model': os.path.basename(args.model), 'dump': args.dump, 'n_embd': d, 'ffn': ff, 'heads': 32, 'rope_theta': 10000.0,
             'epochs': args.epochs, 'lr': args.lr, 'train_seqs': len(train), 'train_reply_positions': int(npos), 'held_seqs': len(held),
             'loss': 'SmoothL1 + 0.1 CE(soft)', 'noise': 'uniform 0.2*512/L', 'history': []}
+    step = 0
+    if st:
+        net.load_state_dict(st['net']); opt.load_state_dict(st['opt']); sched.load_state_dict(st['sched']); step = st['step']
+        meta['history'] = st['history']; torch.manual_seed(step)
+    if args.held_dump: meta.update(held_dump=args.held_dump, total_steps=total)
 
     def held_score():
         net.eval(); ok = n = 0
         with torch.no_grad():
             for s, e, p in held:
-                f, nxt, j = batch(ar, A, s, e, p, dev)
+                f, nxt, j = batch(har, hA, s, e, p, dev)
                 out = net(E[nxt], f)
                 g = (out[j] @ W.T).argmax(1); t = (f[j + 1] @ W.T).argmax(1)
                 ok += int((g == t).sum()); n += len(j)
         net.train(); return ok / max(n, 1)
 
-    t0 = time.time(); step = 0
+    t0 = time.time()
     for ep in range(args.epochs):
         order = rng.permutation(len(train)); lr_sum = lc_sum = 0.0; acc = cnt = 0
         for i in order:
@@ -156,12 +169,15 @@ def run(args):
             lr_sum += float(lreg); lc_sum += float(lcls)
             acc += int((lo.argmax(1) == pt.argmax(1)).sum()); cnt += len(j)
         h = held_score()
-        meta['history'].append({'epoch': ep + 1, 'reg': lr_sum / len(train), 'cls': lc_sum / len(train), 'train_top1': acc / cnt, 'held_top1': h,
+        meta['history'].append({'epoch': len(meta['history']) + 1, **({'dump': args.dump, 'step': step} if args.state else {}), 'reg': lr_sum / len(train), 'cls': lc_sum / len(train), 'train_top1': acc / cnt, 'held_top1': h,
                                 'seconds': round(time.time() - t0)})
-        print(f'epoch {ep + 1}: reg {lr_sum / len(train):.4f} cls {lc_sum / len(train):.3f} train top-1 {acc / cnt:.4f} '
+        print(f'epoch {len(meta["history"])}: reg {lr_sum / len(train):.4f} cls {lc_sum / len(train):.3f} train top-1 {acc / cnt:.4f} '
               f'held-out top-1 {h:.4f} ({time.time() - t0:.0f} s)', flush=True)
         torch.save(net.eagle_state(), args.out + '.pt')
         json.dump(meta, open(args.out + '.json', 'w'), indent=1)
+        if args.state:
+            torch.save({'net': net.state_dict(), 'opt': opt.state_dict(), 'sched': sched.state_dict(), 'step': step,
+                        'history': meta['history']}, args.state)   # in place: one copy on disk (T24's free-disk margin)
 
 
 def selftest():
@@ -198,5 +214,6 @@ if __name__ == '__main__':
     ap.add_argument('gguf_py'); ap.add_argument('model'); ap.add_argument('dump'); ap.add_argument('out')
     ap.add_argument('--epochs', type=int, default=10); ap.add_argument('--lr', type=float, default=1e-4)
     ap.add_argument('--holdout', type=float, default=0.03); ap.add_argument('--max-seqs', type=int, default=0)
+    ap.add_argument('--held-dump', default=''); ap.add_argument('--state', default=''); ap.add_argument('--total-steps', type=int, default=0)
     ap.add_argument('--device', default='mps' if torch.backends.mps.is_available() else 'cpu')
     run(ap.parse_args())
