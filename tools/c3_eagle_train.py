@@ -16,9 +16,12 @@ Saved: <out>.pt, a plain dict of tensors with EAGLE's key names (torch.load(...,
   python -I tools/c3_eagle_train.py <gguf-py dir> <model.gguf> <train dump prefix> <out prefix>
          [--epochs 10] [--lr 1e-4] [--holdout 0.03] [--max-seqs 0] [--device mps]
          [--held-dump P] [--state S] [--total-steps N]           (memo-21 T24, streamed shards; all unset = as T23)
+         [--init W]                                              (memo-21 T25; unset = as T24)
   --held-dump P   held-out = every sequence of dump P; the training dump is not split
   --state S       resume from S (net, optimiser, schedule, step, history) when it exists; saved to S after each epoch
   --total-steps N length of the cosine schedule (default: epochs x training sequences)
+  --init W        start from the layer weights W (an <out>.pt) instead of the random init; optimiser and schedule are new.
+                  Ignored when --state S exists (S carries the weights)
   python -I tools/c3_eagle_train.py selftest
 """
 import argparse, json, math, os, sys, time
@@ -62,13 +65,21 @@ class Draft(nn.Module):
         x = h * torch.rsqrt((h * h).mean(-1, keepdim=True) + 1e-6) * self.post
         return h + self.down(F.silu(self.gate(x)) * self.up(x))
 
-    def eagle_state(self):                  # EAGLE-1 checkpoint key names
-        m = {'fc.weight': self.fc.weight, 'fc.bias': self.fc.bias, 'layers.0.self_attn.q_proj.weight': self.q.weight,
-             'layers.0.self_attn.k_proj.weight': self.k.weight, 'layers.0.self_attn.v_proj.weight': self.v.weight,
-             'layers.0.self_attn.o_proj.weight': self.o.weight, 'layers.0.mlp.gate_proj.weight': self.gate.weight,
-             'layers.0.mlp.up_proj.weight': self.up.weight, 'layers.0.mlp.down_proj.weight': self.down.weight,
-             'layers.0.post_attention_layernorm.weight': self.post}
-        return {k: v.detach().cpu().clone() for k, v in m.items()}
+    def eagle_map(self):                    # EAGLE-1 checkpoint key names
+        return {'fc.weight': self.fc.weight, 'fc.bias': self.fc.bias, 'layers.0.self_attn.q_proj.weight': self.q.weight,
+                'layers.0.self_attn.k_proj.weight': self.k.weight, 'layers.0.self_attn.v_proj.weight': self.v.weight,
+                'layers.0.self_attn.o_proj.weight': self.o.weight, 'layers.0.mlp.gate_proj.weight': self.gate.weight,
+                'layers.0.mlp.up_proj.weight': self.up.weight, 'layers.0.mlp.down_proj.weight': self.down.weight,
+                'layers.0.post_attention_layernorm.weight': self.post}
+
+    def eagle_state(self):
+        return {k: v.detach().cpu().clone() for k, v in self.eagle_map().items()}
+
+    def load_eagle(self, sd):               # inverse of eagle_state (memo-21 T25 --init)
+        m = self.eagle_map()
+        assert set(sd) == set(m) and len(m) == len(list(self.parameters())), sorted(set(sd) ^ set(m))
+        with torch.no_grad():
+            for k, p in m.items(): p.copy_(sd[k])
 
 
 def load_base(gguf_py, model):
@@ -136,6 +147,8 @@ def run(args):
     if st:
         net.load_state_dict(st['net']); opt.load_state_dict(st['opt']); sched.load_state_dict(st['sched']); step = st['step']
         meta['history'] = st['history']; torch.manual_seed(step)
+    elif args.init:
+        net.load_eagle(torch.load(args.init, weights_only=True)); meta['init'] = args.init
     if args.held_dump: meta.update(held_dump=args.held_dump, total_steps=total)
 
     def held_score():
@@ -215,5 +228,6 @@ if __name__ == '__main__':
     ap.add_argument('--epochs', type=int, default=10); ap.add_argument('--lr', type=float, default=1e-4)
     ap.add_argument('--holdout', type=float, default=0.03); ap.add_argument('--max-seqs', type=int, default=0)
     ap.add_argument('--held-dump', default=''); ap.add_argument('--state', default=''); ap.add_argument('--total-steps', type=int, default=0)
+    ap.add_argument('--init', default='')
     ap.add_argument('--device', default='mps' if torch.backends.mps.is_available() else 'cpu')
     run(ap.parse_args())

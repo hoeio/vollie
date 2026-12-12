@@ -1,0 +1,3 @@
+selftest ok
+{"oasst1": {"all": 24640, "role": 68, "eval": 0, "held": 103, "kept": 24469, "turn>1": 13353}, "dolly": {"all": 15011, "role": 4, "eval": 32, "held": 55, "kept": 14920, "turn>1": 0}, "oasst2-new": {"all": 13972, "role": 56, "eval": 0, "held": 0, "kept": 13916, "turn>1": 8661}}
+1731 new English oasst2 trees; 53305 pairs written; T23 held-out ids excluded: 88
