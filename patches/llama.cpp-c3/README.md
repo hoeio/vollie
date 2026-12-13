@@ -253,4 +253,94 @@ Changes only `src/llama-vollie-probe.cpp` (90 lines; the build notes say "on 001
 `faeb34d10d9e9b969f996d4396f7831f87f47a757b3c36703c6ec6b4438fdfdf` (checked 2026-12-04). Still off unless `VOLLIE_PROBE` is set. Block `t1`:
 K1 `down` (4096 x 11008, keep 0.5, R77's 12 real masks) against ggml's plain mat-vec, chain plain, K1 per model, plain; each K1 arm prints
 `rate=`. Kit r43 is built from c3 0001, 0002, 0003, 0005, 0007, 0008, 0009, 0010, 0012, 0013, 0014, 0015, 0016. Scored in R79 (waiting
-for the run). Details: `memo-15-work/tom-r43-build.md`.
+for the run). Details: `memo-15-work/tom-r43-build.md`. *Note 2026-12-13: R79 was scored on 2026-12-04 (`reports/R79-result.md`).*
+
+*Added 2026-12-13 (Annie): the sections for 0017 to 0026 and app 0014 and 0015 were missing; backfilled from the patch files (line counts, sha256 computed 2026-12-13), the build notes and the STATUS "Update" blocks of 2026-12-05 to 2026-12-12. Numbers are labelled as in those sources.*
+
+## 0017-q4-nosub.patch: no-sub plain Q4_0 x Q8_0 dot (bit-identical, off unless `VOLLIE_Q4_NOSUB=1`)
+
+Changes `ggml/src/ggml-cpu/arch/arm/quants.c`, `ggml/src/ggml-cpu/ggml-cpu.c`, `ggml/src/ggml-cpu/quants.h` (158 lines), on 0016. sha256
+`7bab72dad65e639149ff00850c5c5995cab1a1b1525752db2d5b217df51f46e9` (checked 2026-12-13). The plain one-row Q4_0 dot in bias form: the nibbles
+stay unsigned and each int32 lane starts at -8 times the lane's activation sum (made once per activation column), so every int32 lane equals
+stock's and the float steps are stock's; acts only in the dotprod, no-SVE module (the phone's armv8.2_2). Off when `VOLLIE_Q4_NOSUB` is unset.
+Host checks (E-T33, E-T34, *host*): per-chunk PPL on = off at `-b 512`, `-ub 32`, `-ub 1`, three subjects; vector ops per 32 weights 12 to 8; host
+decode on / off 0.843 / 0.837 / 0.847 at one thread, 0.889 / 0.885 / 0.901 at four. Used in kit r44 (R80) and as the base arm of kit r45 (R81).
+Outcome: R80 adopted it by rule (decode time ratio 0.956 / 0.852 / 0.944, identity holds; *device*); switched on by default from the next build by the
+owner, 2026-12-05 (carried by the app's environment, `VOLLIE_Q4_NOSUB=1`; the runtime itself still reads the variable and is off when it is unset).
+Details: `campaigns/03-dense15-5pct/reports/memo-16-work/tom-host-tests.md`, `tom-r44-build.md`; scored in `reports/R80-result.md`.
+
+## 0018-r44-prof-q4ns.patch: `q4ns=` marker in the per-token profile (no numerics change)
+
+Changes only `ggml/src/ggml-cpu/ggml-cpu.c` (12 lines), on 0017. sha256 `6ab2ea6d3ef08d4c859209abec47e9cecdd62729d9ea8f9fdc9cb99715ac97fd`
+(checked 2026-12-13). Appends ` q4ns=0|1` (0017 on in that graph) to the per-token `| ffn` split of the `cpu-prof` line, so the parser can tell stock
+runs from no-sub runs. No knob of its own; the print exists only under `GGML_CPU_PROF`. Kit r44 is built from c3 0001, 0002, 0003, 0005, 0007,
+0008, 0009, 0010, 0012 to 0018. Used in R80 and R81. Details: `memo-16-work/tom-r44-build.md`.
+
+## 0019-q6k-h1.patch: H1, a leaner exact Q6_K head dot (bit-identical, off unless `VOLLIE_Q6_H1=1`)
+
+Changes `ggml/src/ggml-cpu/arch/arm/quants.c` and `ggml/src/ggml-cpu/ggml-cpu.c` (116 lines), on 0018. sha256
+`16b50476de643fb4c34f16f709b6af73eaec1026eb6f59bc019ba3767abadf62` (checked 2026-12-13). Shift-insert builds the 6-bit values and the sub-block sums are
+reduced as a vector; every step before the float line is integer, so the bits are stock's. Read at every graph start; 0 or unset = stock; built only
+with dotprod and no SVE. Host (T2, *host*): Q6_K dot 68 vector ops per 128 weights in the r44 build against 51.5; head time 0.78 to 0.81 of stock; PPL
+equal at `-b 512`, `-ub 32`, `-ub 1` with `-fa on -ctk q8_0 -ctv q8_0`. R81 (*device*, kit r45, arm m17): head ratio 0.726 / 0.731 / 0.734 at
+1,555 MHz, but the set (H1 + K1 + KV1) was closed by rule (M1 1.130 / 1.155 on Llama-2 and DeepSeek), so H1 is **not adopted**. R82 (H1 + KV1
+without K1) is paused, not dropped (owner, 2026-12-08). Details: `memo-17-work/tom-host-tests.md`; scored in `reports/R81-result.md`.
+
+## 0020-kv-lock.patch: K1, `mlock` of the used KV cells (bit-identical, off unless `VOLLIE_KV_LOCK=1`)
+
+Changes `src/llama-kv-cache.cpp` and `src/llama-kv-cache.h` (150 lines), on 0019. sha256
+`d76e124d474d11f96dc908f7281ccb7670c8a27d27dcc47a51e5155016a98690` (checked 2026-12-13). Keeps the KV cells in use out of swap (target: the prefill's
+KV swapped back at token 1, memo-17), locking only the pages added since the last call; one stream; the lock grows until `clear()`. Writes one
+`c3-kvlock` line per run (bytes, rc, errno, unlock rc). Host (T3, *host*): lock released cleanly; the 64 MiB limit stops at 241 positions on Llama-2,
+handled. R81 (*device*, kit r45): 18 of 18 lock lines `fails=0`; locked KV Yi 6.55 MB, Llama-2 60.8 MB, DeepSeek 49.2 MB. Five of twelve m17 runs on
+Llama-2 and DeepSeek stalled 1.2 to 2.9 s on token 1 with storage reads; K1 is the suspect, not proven (`memo-17-work/tom-r81-stall.md`, *host*
+analysis of *device* JSON: likely memory displacement). Not adopted; the fix is to leave the variable unset. Scored in `reports/R81-result.md`.
+
+## 0021-fa-q8-kv1.patch: KV1, q8_0 flash-attention decode walk (bit-identical, off unless `VOLLIE_KV1=1`)
+
+Changes `ggml/src/ggml-cpu/arch/arm/quants.c`, `ggml/src/ggml-cpu/ggml-cpu.c`, `ggml/src/ggml-cpu/ops.cpp`, `ggml/src/ggml-cpu/quants.h` (251 lines),
+on 0020. sha256 `750a546df83cdf068f927fe2e69ba4c0b2708c86725449f61608432be990303f` (checked 2026-12-13). One q8_0 K row against several quantized
+queries (GQA-group walk) with the same intrinsics, block order and accumulators as the stock q8_0 dot, so every score equals stock's; built only with
+NEON + dotprod and no SVE. Host (T4, *host*): flash-attention time 0.417 / 0.373 (Yi), 0.803 / 0.772 (Llama-2), 0.798 / 0.774 (DeepSeek) at 176 / 464
+positions. R81 (*device*): `fa` ratio at 1,555 MHz 0.422 / 0.922 / 0.930 (hit); not adopted with the set (see 0019). Scored in `reports/R81-result.md`.
+
+## 0022-r45-prof-markers.patch: `h1= kv1= fa=` markers in the per-token profile (no numerics change)
+
+Changes `ggml/src/ggml-cpu/ggml-cpu.c` and `ggml/src/ggml-cpu/ops.cpp` (56 lines), on 0021. sha256
+`ebd7c5a4b9e55216177991dbb056ce9f58810ea2ba488c5f12bdd1f59fbf302f` (checked 2026-12-13). After 0018's ` q4ns=` the per-token `| ffn` split gets
+` h1=0|1 kv1=<n> fa=<compute>+<wait>`: 0019's switch in that graph, the number of flash-attention ops that took 0021's walk, and flash-attention
+microseconds. The count is reset at each graph; print only under `GGML_CPU_PROF`. Kit r45 is built from c3 0001, 0002, 0003, 0005, 0007, 0008, 0009,
+0010, 0012 to 0022. Used in R81. Details: `memo-17-work/tom-r45-build.md`.
+
+## 0023-b7-emu.patch: B7 "own inputs first" in the GPU-row emulation (declared numerics change, *host* only, off unless `VOLLIE_X3_EMU_B7=<f>`)
+
+Changes only `ggml/src/ggml-cpu/ggml-cpu.c` (110 lines), after 0006. sha256 `2902fb2e518afc8da21a891cfa9bae70816cdeeef08d2f1354c32ef848d48cbc`
+(checked 2026-12-13). With `VOLLIE_X3_EMU_B7=f` (0 < f < 1, needs `VOLLIE_X3_EMU`; unset = off) 0006's emulated Q4_0 row becomes two kernels over input blocks
+[0, f x blocks) and the rest, summed; when the input is `RMS_NORM(x) * gamma` the kernels read x * gamma and the norm scale is applied last;
+`attn_output` stays one kernel. T17 (memo-20, *host*): B7 / same-build stock 0.9982 to 0.9999, not killed; greedy tokens not run. Not in any kit.
+Details: `memo-20-work/tom-host-tests-20.md`. The notes say 0023 to 0026 were built and checked on 0001 to 0014 only (c3 0015 did not apply after
+0006 in that tree).
+
+## 0024-att-skip.patch: E3, attention sublayers skipped (declared numerics change, off unless `VOLLIE_ATT_SKIP=<l>[,<l>...]`)
+
+Changes only `src/models/llama.cpp` (70 lines). sha256 `6f5b3d011c1e392bca572cf915d835f6ead10d06539caae5a94551ef4434b4d6` (checked 2026-12-13). The
+listed layers run without attn_norm and attention (the residual passes through, no KV write for that layer); unset or empty = graph unchanged. T15
+(memo-20, *host*, two layers skipped): ratio to stock Yi 1.0153, Llama-2 0.9992, DeepSeek 1.0347 (kill line 1.02): **kill met on DeepSeek**, so E3 is
+closed for DeepSeek; greedy replies differ (identical replies 1, 2, 0 of 32). Not in any kit. Details: `memo-20-work/tom-host-tests-20.md`.
+
+## 0025-e6-index.patch: E6, Q4_0 scales through an 11-bit index (bit-identical, off unless `VOLLIE_E6=1`)
+
+Changes `ggml/src/ggml-cpu/arch/arm/quants.c` and `ggml/src/ggml-cpu/ggml-cpu.c` (185 lines). sha256
+`9306fece35744f291ca2fa791ff4984873b7529f418e8bd417d7bf1f5b867a76` (checked 2026-12-13). Per Q4_0 tensor, a sorted fp16 table of distinct block scales
+(at most 2,048) and an 11-bit index stream built on first use; the one-row Q4_0 dot reads d = table[index], otherwise the stock NEON arithmetic and
+order. T12 (memo-20, *host*): per-chunk identity holds at `-b 512`, `-ub 32`, `-ub 1` on Llama-2 and Yi; the per-block form runs at 1.17 to 1.18 x 0017
+(CPU side closed for that form); the group-of-8 form measured 0.98 to 1.00 is not yet written into the patch (the hook calls the per-block form).
+Not in any kit. Details: `memo-20-work/tom-host-tests-20.md`.
+
+## 0026-g2-reenc.patch: G2, one scale per 64 weights (declared numerics change, off unless `VOLLIE_REENC=g2` / `VOLLIE_ACT64=1`)
+
+Changes `ggml/src/ggml-cpu/arch/arm/quants.c` and `src/llama-model-loader.cpp` (123 lines). sha256
+`58cf21f0f7830d825726e5f3b30370917705bb666c102e629c5d688e932dc514` (checked 2026-12-13). `VOLLIE_REENC=g2` re-encodes every Q4_0 tensor at load with one
+scale per 64 weights (escapes keep a block pair as is above the error limits; needs `--no-mmap`, else it throws); `VOLLIE_ACT64=1` gives Q8_0
+activations one scale per 64 values. T13 (memo-20, *host*): not killed, ratio to same-build stock 1.0124 / 1.0123 / 1.0120 at `-b 512` (Yi / Llama-2 /
+DeepSeek), 1.0215 / 1.0078 / 1.0103 at `-ub 1` (10 chunks, a deviation from 40), line 1.035. Not in any kit. Details: `memo-20-work/tom-host-tests-20.md`.

@@ -179,4 +179,22 @@ Kit r43 (version 1.43.0+43, versionCode 43), applied after 0012 (255 lines); sam
 `a81f2c433ce9d72396e0683d0a1576c59ef669635ce8a6d26d2c1ded29999a39` (checked 2026-12-04). Changes `lib/research.dart`,
 `lib/settings_screen.dart`, `pubspec.yaml`, `test/kit_lines_test.dart`. Two actions for R79: R1 on the plain
 path in real decode (ABBA quads, R73b's rest, touch and hold) and the T1 kernel cell (c3 `0016`). The CPU module differs from r42's (c3
-0014 to 0016). Pre-registered in `prereg/R79-r1-plain-t1-device.md`; waiting for the run. Details: `memo-15-work/tom-r43-build.md`.
+0014 to 0016). Pre-registered in `prereg/R79-r1-plain-t1-device.md`; waiting for the run. *Note 2026-12-13: R79 ran and was scored on 2026-12-04 (`reports/R79-result.md`).* Details: `memo-15-work/tom-r43-build.md`.
+
+*Added 2026-12-13 (Annie): the sections for 0014 and 0015 were missing; backfilled from the patch files (line counts, sha256 computed 2026-12-13), the build notes and the R80 / R81 results.*
+
+## 0014-kit-r44-r80.patch
+
+Kit r44 (version 1.44.0+44), applied after 0013 (195 lines); same package and certificate. sha256
+`4dda73b99ee602a240be52fc3b15f05fa01415b4505e41538acba9e25ee303ed` (checked 2026-12-13). Changes `lib/research.dart`, `lib/settings_screen.dart`,
+`pubspec.yaml`, `test/kit_lines_test.dart`. R80's decode action: R79's design (ABBA quads, R73b's rest, touch and hold) with R1 replaced by the no-sub dot
+(`VOLLIE_Q4_NOSUB=1`, c3 0017); the run builder is shared as `_runsAB`. The CPU module is r43's plus c3 0017 and 0018; `libllama.so` is r43's. Scored in
+`campaigns/03-dense15-5pct/reports/R80-result.md` (no-sub adopted). Details: `memo-16-work/tom-r44-build.md`.
+
+## 0015-kit-r45-r81.patch
+
+Kit r45 (version 1.45.0+45), applied after 0014 (216 lines); same package and certificate. sha256
+`5fb1b9e4c234343b4b3227d3c139d2fee44943be536848ef3197c26c13abdd1e` (checked 2026-12-13). Changes `lib/research.dart`, `lib/settings_screen.dart`,
+`pubspec.yaml`, `test/kit_lines_test.dart`. R81's decode action: R80's design, arms base (no-sub on, the adopted default) and m17 = base + c3 0019
+(`VOLLIE_Q6_H1`), 0020 (`VOLLIE_KV_LOCK`) and 0021 (`VOLLIE_KV1`); 0022 adds the `h1= kv1= fa=` markers. Scored in `reports/R81-result.md`
+(the set closed by rule). Details: `memo-17-work/tom-r45-build.md`.

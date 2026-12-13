@@ -18,7 +18,7 @@ and never rewritten.
 |---|---|---|
 | 1 | 20 tok/s on one 7B mixture-of-experts file (Granite-4.0-H-Tiny), perplexity budget +2 % | **Met.** Median **20.51 tok/s** against 9.4 for stock llama.cpp, measured on a different day (*device*, R49 and R25). Not reproduced on a later day (11.46 on 2026-11-14, R57), see [Honest limits](#honest-limits). [Full write-up](docs/campaign-1.md) |
 | 2 | 25 tok/s on a 7B-class model, budget +5 % | **Met on OLMoE-1B-7B, not on Granite.** OLMoE median **27.21 tok/s** (*device*, R70) against 23.68 for stock under the same conditions (R71); Granite 23.21. Closed 2026-11-21. [CAMPAIGN.md](campaigns/02-25toks-5pct/CAMPAIGN.md) |
-| 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research.** With the one change adopted so far, 6.13 / 5.19 / 5.35 tok/s (*device*, R80). The goal is not reachable by any lever priced so far (*estimated*). [Where it stands](#campaign-3-in-brief) |
+| 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research.** With the one change adopted so far, 6.13 / 5.19 / 5.35 tok/s (*device*, R80). No priced stack reaches 12 on all three without parts that are not built yet (*estimated*). [Where it stands](#campaign-3-in-brief) |
 
 Numbers carry a label: *device* = measured on the phone through the app; *host* = measured on a laptop (Apple M4),
 relative or machine-independent only; *estimated* = arithmetic, not a measurement.
@@ -124,8 +124,8 @@ The app's APKs and the host logs that the R-log cites as `lab/...` are not in th
 ## How AI is used in this project
 
 The owner sets the goals, decides, and runs everything that needs hardware: the phone benchmarks and the
-full-set perplexity runs on a laptop. AI sessions (Claude Code, with four role-based subagents named clyde,
-bonnie, tom and annie in [CLAUDE.md](CLAUDE.md)) write patch and kernel code, scripts, analysis, the R-log and the
+full-set perplexity runs on a laptop. AI sessions (Claude Code, with five role-based subagents named clyde,
+bonnie, ebony, tom and annie in [CLAUDE.md](CLAUDE.md)) write patch and kernel code, scripts, analysis, the R-log and the
 commits. 13 of the 207 commits on `main` (as of 2026-11-17) are authored as `Claude <noreply@anthropic.com>`; the rest carry the owner's name. Commits made in AI sessions that use the owner's git identity are not separately marked, so this count is a lower bound. AI cannot
 measure speed, so no *device* number comes from an AI session, and predictions are written before runs and
 scored as written. Questions go to woobin3069@gmail.com.
