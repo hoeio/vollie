@@ -936,3 +936,9 @@ Work files: `reports/memo-22-work/bonnie.md`, `reports/memo-22-work/ebony.md` (s
 - **Owner decisions open (lead's merge of both lists):** (1) the public Llama-2 layer (third-party, ShareGPT-trained) as shipped sidecar or as a fine-tune start; (2) the model's own greedy replies to openly licensed prompts as training text; (3) any training after today's stop: short tests (ET12 1 h, T27c 1.5 to 3 h, T26 4 h) and possibly two to five nights per subject; (4) a sidecar for one subject of three under the generality rule. Nothing is handed to Tom before these answers.
 
 | 2026-12-13 | 75 (lead) | memo-22 work files committed (Bonnie, Ebony separately): no route to 12 on all three; Ebony A1 11.97 / 11.82 / 11.07 at 2,150; Bonnie half-width layer lowers the line to 0.40 / 0.65 / 0.65; four owner decisions open. |
+
+## Update 2026-12-13 (owner decision): draft family set aside; memo-23 opened
+
+Owner, 2026-12-13, after memo-22: "이 방법 말고 다른 방법을 택해야 할 것 같습니다. 아예 새로운 방법을 고안해보세요." The draft / speculation family (B12, public heads, V1, retrieval and tree proposers, layer-skip self-draft, A2, half-width layers) is set aside as the main line; memo-22's four owner decisions lapse with it. memo-23 opened with two lenses: Bonnie the system and hardware side (how bytes reach the compute), Ebony the inference and model-math side (what is computed per token). Work files: `reports/memo-23-work/`.
+
+| 2026-12-13 | 76 (lead) | Owner set the draft family aside; memo-23 opened (Bonnie system/hardware, Ebony inference/model math). |
