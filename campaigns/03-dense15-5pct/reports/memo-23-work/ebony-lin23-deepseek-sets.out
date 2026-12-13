@@ -1,0 +1,11 @@
+model deepseek7b-q4_0.gguf cal chunks 22 (hold-out 2) test chunks 6 scored tokens 1530 layers 30 heads 32/32
+dense running PPL per chunk: 4.0383 5.4327 6.3932 5.8554 5.6309 5.6463
+L15-26 layers  2 [15, 26]  ratio to dense 1.0013 (+-0.0161)  body weights not read 1.66 %
+      held-out R2 by layer (2..): 0.31 0.43
+L7-15-21-26 layers  4 [7, 15, 21, 26]  ratio to dense 1.0384 (+-0.0262)  body weights not read 3.32 %
+      held-out R2 by layer (2..): 0.35 0.30 0.47 0.43
+L7-15-17-21-22-26 layers  6 [7, 15, 17, 21, 22, 26]  ratio to dense 1.0995 (+-0.0361)  body weights not read 4.97 %
+      held-out R2 by layer (2..): 0.35 0.30 0.37 0.47 0.48 0.44
+SL15-26 layers  2 [15, 26]  ratio to dense 1.0032 (+-0.0148)  body weights not read 2.21 %
+SL7-15-21-26 layers  4 [7, 15, 21, 26]  ratio to dense 1.0788 (+-0.0223)  body weights not read 4.42 %
+SL7-15-17-21-22-26 layers  6 [7, 15, 17, 21, 22, 26]  ratio to dense 1.1657 (+-0.0357)  body weights not read 6.63 %

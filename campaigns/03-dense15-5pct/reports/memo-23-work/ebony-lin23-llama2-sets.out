@@ -1,0 +1,14 @@
+model llama2-7b-q4_0.gguf cal chunks 22 (hold-out 2) test chunks 6 scored tokens 1530 layers 32 heads 32/32
+dense running PPL per chunk: 3.2244 4.5220 5.1529 5.3076 5.3149 4.9467
+L11-13-28-30 layers  4 [11, 13, 28, 30]  ratio to dense 0.9950 (+-0.0247)  body weights not read 3.11 %
+      held-out R2 by layer (2..): 0.30 0.31 0.27 0.31
+L10-11-13-14-22-27-28-30 layers  8 [10, 11, 13, 14, 22, 27, 28, 30]  ratio to dense 1.2884 (+-0.0519)  body weights not read 6.22 %
+      held-out R2 by layer (2..): 0.32 0.31 0.32 0.30 0.35 0.30 0.29 0.36
+L4-8-12-16-20-24-28-30 layers  8 [4, 8, 12, 16, 20, 24, 28, 30]  ratio to dense 1.2036 (+-0.0524)  body weights not read 6.22 %
+      held-out R2 by layer (2..): 0.33 0.31 0.28 0.30 0.32 0.32 0.31 0.36
+L6-10-11-13-14-17-20-22-25-27-28-30 layers 12 [6, 10, 11, 13, 14, 17, 20, 22, 25, 27, 28, 30]  ratio to dense 1.6807 (+-0.0411)  body weights not read 9.33 %
+      held-out R2 by layer (2..): 0.32 0.32 0.31 0.32 0.30 0.39 0.34 0.35 0.41 0.33 0.33 0.41
+SL11-13-28-30 layers  4 [11, 13, 28, 30]  ratio to dense 1.0402 (+-0.0323)  body weights not read 4.15 %
+SL10-11-13-14-22-27-28-30 layers  8 [10, 11, 13, 14, 22, 27, 28, 30]  ratio to dense 2.3388 (+-0.0934)  body weights not read 8.29 %
+SL4-8-12-16-20-24-28-30 layers  8 [4, 8, 12, 16, 20, 24, 28, 30]  ratio to dense 1.3427 (+-0.0428)  body weights not read 8.29 %
+SL6-10-11-13-14-17-20-22-25-27-28-30 layers 12 [6, 10, 11, 13, 14, 17, 20, 22, 25, 27, 28, 30]  ratio to dense 5.9062 (+-0.1955)  body weights not read 12.44 %
