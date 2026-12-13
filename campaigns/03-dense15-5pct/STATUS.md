@@ -953,3 +953,14 @@ Work files: `reports/memo-23-work/bonnie.md`, `reports/memo-23-work/ebony.md` (s
 - **Owner decisions open:** (1) base width 1 for B16 instead of the 2026-12-08 width-2 base; (2) the TEAL rule spending most of the +5 % budget; (3) DD against campaign 2's decision 3 (a measurement-clause change); (4) LS's fitted matrices as a sidecar; (5) release T32, T30, ET17 to Tom.
 
 | 2026-12-13 | 77 (lead) | memo-23 reported: Bonnie B16 column-sparse lane (C2b 15.82 / 12.29 / 12.19, *estimated*), read rate and idle units closed; Ebony DD (−3 ms, needs a ruling against campaign 2 decision 3) and LS screens; P(12 on all three) about 0.01; five owner decisions open. |
+
+## Update 2026-12-14 (owner decisions on memo-23)
+
+Owner, 2026-12-14: "Tom에게 넘기세요. 3번을 제외하고 전부 허용합니다." Record (numbering of the 2026-12-13 memo-23 block):
+1. **Base width 1 for B16: allowed** (replaces the 2026-12-08 width-2 base for this line).
+2. **TEAL column rule may spend most of the +5 % budget: allowed.**
+3. **DD: not allowed.** Campaign 2's decision 3 stands (the unused final decode is included in the metric). ET17 and ET18 are dropped with it, and DD is removed from every stack (C2b stays 15.82 / 12.29 / 12.19, *estimated*).
+4. **LS's fitted matrices as a sidecar: allowed.**
+5. **Host checks to Tom: released.** T32 (Adreno strip-kernel cost by operation count under PoCL) and T30 (column rule on the frozen served files); pass and kill lines as written in `reports/memo-23-work/bonnie.md` section on tests, before any run. ET17 is not run (moot after 3).
+
+| 2026-12-14 | 78 (lead) | Owner on memo-23: width-1 base, budget for the column rule, LS sidecar allowed; DD refused (campaign 2 decision 3 stands; ET17/ET18 dropped); T32 and T30 handed to Tom (host). |
