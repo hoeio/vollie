@@ -1,0 +1,26 @@
+t25 queue start:    53305 pairs, 27 shards of 1500, 2 epochs each, schedule 78000 steps, lr 1e-4, init lab/c3/head/m21/llama2-t24/draft.pt 12-12 17:31:58 free 21 GB
+t25 dump s00 start 12-12 17:31:58 free 21 GB
+t25 dump s00 done, rows 449832 12-12 18:01:20 free 18 GB
+t25 train s00 start, 2 epochs 12-12 18:01:20 free 18 GB
+t25 dump s01 start 12-12 18:01:20 free 18 GB
+t25 dump s01 done, rows 447870 12-12 18:50:31 free 10 GB
+t25 train s00 done: epoch 2: reg 0.7561 cls 2.395 train top-1 0.5479 held-out top-1 0.4131 (3169 s) 12-12 18:54:24 free 10 GB
+t25 dump s02 start 12-12 18:54:24 free 13 GB
+t25 train s01 start, 2 epochs 12-12 18:54:26 free 13 GB
+t25 dump s02 done, rows 449316 12-12 19:43:39 free 9 GB
+t25 train s01 done: epoch 4: reg 0.7587 cls 2.085 train top-1 0.5973 held-out top-1 0.4215 (3189 s) 12-12 19:47:53 free 10 GB
+t25 dump s03 start 12-12 19:47:53 free 13 GB
+t25 train s02 start, 2 epochs 12-12 19:47:55 free 13 GB
+t25 train s02 done: epoch 6: reg 0.7482 cls 2.106 train top-1 0.6023 held-out top-1 0.4142 (2428 s) 12-12 20:28:52 free 5 GB
+t25 dump s03 done, rows 443323 12-12 20:49:49 free 9 GB
+t25 train s03 start, 2 epochs 12-12 20:49:54 free 9 GB
+t25 train s03 done: epoch 8: reg 0.7516 cls 2.067 train top-1 0.6067 held-out top-1 0.4239 (1769 s) 12-12 21:19:47 free 5 GB
+t25 dump s04 start 12-12 21:41:50 free 13 GB
+t25 dump s04 done, rows 443576 12-12 22:07:36 free 9 GB
+t25 train s04 start, 2 epochs 12-12 22:07:40 free 9 GB
+t25 train s04 done: epoch 10: reg 0.7401 cls 2.043 train top-1 0.6100 held-out top-1 0.4183 (1754 s) 12-12 22:37:20 free 7 GB
+t25 dump s05 start 12-13 12:18:44 free 15 GB
+t25 dump s05 done, rows 431338 12-13 12:44:18 free 11 GB
+t25 train s05 start, 2 epochs 12-13 12:44:22 free 11 GB
+t25 train s05 done: epoch 12: reg 0.7403 cls 1.999 train top-1 0.6202 held-out top-1 0.4293 (1730 s) 12-13 13:13:42 free 4 GB
+t25 dump s06 start 12-13 22:11:23 free 13 GB

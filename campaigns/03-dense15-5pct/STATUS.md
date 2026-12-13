@@ -913,3 +913,14 @@ Lead's verdicts on Tom's host tests (all *host*; sources `reports/memo-20-work/t
   *Owner, 2026-12-11: approved T24: Llama-2 only, about 10 times the T23 data (about 4.8 M reply positions of the same openly licensed text, oasst1 + dolly-15k, records with embedded role markers or special tokens dropped), streamed so the states never all sit on disk; same layer, same evaluation as T23/T20. Rule written before the run (lead): **pass** if the Q4_0 layer, no system prompt, reaches 0.55 or more top-1 on the set, then Yi and DeepSeek follow; **kill** if under 0.55, then B12 is closed on open text at this scale. In between nothing: 0.55 is the line. Budget about one day of laptop time.*
   *Added 2026-12-12 (lead): T24 kill met, 0.5343 (see tom-t24.md). B12 on open text is closed at this scale.*
   *Owner, 2026-12-12: try further ("시도할 여지가 있다면 해서 나쁠 건 없을 것 같습니다"). Lead's plan, T25: Llama-2 only, continue from T24's layer (weights only, new optimiser and a new cosine schedule), one more pass over T24's 39,389 pairs re-dumped, plus the English trees of oasst2 not in oasst1 if its licence is Apache-2.0 (checked before use; same filters as T24). This separates "the schedule ended" from "the text ran out". Rule written before the run (lead): **pass** if the Q4_0 layer, no system prompt, reaches 0.55 or more top-1 on the set, then Yi and DeepSeek follow with the same recipe; **kill** if under 0.55, then B12 is closed on open text. Budget about one day of laptop time.*
+
+## Update 2026-12-13 (owner decision): T25 stopped and discarded; memo-22 opened
+
+Owner, 2026-12-13: "T25는 비효율이 너무 큰 것 같습니다. 관련 내용 및 작업을 폐기하여 디스크 공간을 확보하고 Bonny와 Ebony에게 각각 연구를 시키세요."
+
+- **T25 stopped at 22:15 KST, unscored** (no pass or kill: the rule's measure, top-1 on the set, was never run). Progress at the stop: shards 0 to 5 of 27 trained, shard 6 dumping; training held-out top-1 0.4131 / 0.4142 / 0.4239 / 0.4183 / 0.4293 after shards 0, 2, 3, 4, 5 (*host*; T24's held-out was 0.481). About 23 of the 52 hours since the start were idle: the queue waited for 13 GB free disk between shards. Logs kept: `reports/memo-21-work/tom-t25-queue.log`, `tom-t25-train.log`, `tom-t25.md`.
+- **Deleted (untracked lab files):** `lab/c3/head/m21/llama2-t25` (4.5 GB: states, layer, shards), `lab/c3/t25` (T25 pairs), `lab/c3/t25-dl` (oasst2 download). Free disk 13 to 18 GB. T23 and T24 lab files are kept (about 22 GB: `lab/c3/head/m21/{yi,llama2,deepseek,llama2-t24}`).
+- **B12 by more open-text training at this scale is not pursued further.**
+- **memo-22 opened:** separate briefs to Bonnie and Ebony (work files in `reports/memo-22-work/`).
+
+| 2026-12-13 | 74 (lead) | Owner: T25 stopped and discarded as inefficient (unscored; held-out 0.4293 after 6 of 27 shards, *host*); 4.6 GB of T25 lab files deleted; memo-22 opened with separate briefs to Bonnie and Ebony. |

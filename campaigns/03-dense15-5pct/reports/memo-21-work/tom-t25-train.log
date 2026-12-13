@@ -1,0 +1,36 @@
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 1421 training sequences (228127 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:182: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 1: reg 0.7310 cls 2.747 train top-1 0.5047 held-out top-1 0.4311 (1718 s)
+epoch 2: reg 0.7561 cls 2.395 train top-1 0.5479 held-out top-1 0.4131 (3169 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 1437 training sequences (232534 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:182: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 3: reg 0.7757 cls 3.135 train top-1 0.4423 held-out top-1 0.4158 (1728 s)
+epoch 4: reg 0.7587 cls 2.085 train top-1 0.5973 held-out top-1 0.4215 (3189 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 1434 training sequences (226844 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:182: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 5: reg 0.7673 cls 3.176 train top-1 0.4429 held-out top-1 0.4110 (1486 s)
+epoch 6: reg 0.7482 cls 2.106 train top-1 0.6023 held-out top-1 0.4142 (2428 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 1446 training sequences (218820 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:182: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 7: reg 0.7724 cls 3.179 train top-1 0.4434 held-out top-1 0.4250 (886 s)
+epoch 8: reg 0.7516 cls 2.067 train top-1 0.6067 held-out top-1 0.4239 (1769 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 1431 training sequences (226200 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:182: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 9: reg 0.7620 cls 3.132 train top-1 0.4517 held-out top-1 0.4255 (881 s)
+epoch 10: reg 0.7401 cls 2.043 train top-1 0.6100 held-out top-1 0.4183 (1754 s)
+llama2-7b-q4_0.gguf: n_embd 4096, ffn 11008, vocab 32000; 1415 training sequences (220399 reply positions), 88 held out
+/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_eagle_train.py:182: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /Users/runner/work/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:821.)
+  lr_sum += float(lreg); lc_sum += float(lcls)
+epoch 11: reg 0.7614 cls 3.090 train top-1 0.4580 held-out top-1 0.4346 (867 s)
+epoch 12: reg 0.7403 cls 1.999 train top-1 0.6202 held-out top-1 0.4293 (1730 s)
