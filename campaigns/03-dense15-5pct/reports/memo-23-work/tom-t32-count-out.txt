@@ -1,0 +1,62 @@
+# T32 count, host: clang (Apple clang 16.0.0) -x cl -cl-std=CL2.0 -target spir64 -O2; row: upstream gemv_noshuffle_q4_0_f32.cl at 620d2225c, -cl-mad-enable -DSIMDGROUP_WIDTH=64 -DGGML_CL_A6X_CONSTFOLD_FIX (vsgb=0 path); strip: tom_t32_strip.cl (fp16 path)
+# order of result groups: M=11008 K=4096 [act block 1: keep 1.0, keep 0.6; act block 4/64: keep 1.0, keep 0.6], then M=4096 K=11008 the same
+  row block entry alu=4 mem=0 bc=0 adr=0 ctl=6
+  row block 27    alu=9 mem=0 bc=0 adr=0 ctl=2
+  row block 38    alu=0 mem=0 bc=0 adr=0 ctl=1
+  row block 40    alu=2 mem=1 bc=0 adr=1 ctl=1
+  row block 49    alu=3 mem=2 bc=0 adr=0 ctl=1
+  row block 56    alu=442 mem=8 bc=32 adr=0 ctl=2
+  row block 413   alu=1 mem=0 bc=0 adr=0 ctl=1
+  row block 415   alu=2 mem=0 bc=0 adr=0 ctl=1
+  row block 418   alu=2 mem=0 bc=0 adr=0 ctl=1
+  row block 421   alu=0 mem=1 bc=0 adr=1 ctl=1
+  row block 425   alu=0 mem=0 bc=0 adr=0 ctl=3
+  row block 427   alu=10 mem=3 bc=0 adr=4 ctl=2
+  row block 446   alu=0 mem=1 bc=0 adr=1 ctl=1
+  row block 450   alu=1 mem=0 bc=0 adr=0 ctl=2
+  row block 453   alu=0 mem=1 bc=0 adr=1 ctl=1
+  row block 457   alu=0 mem=0 bc=0 adr=0 ctl=0
+  strip block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  strip block 20    alu=1 mem=0 bc=0 adr=0 ctl=1
+  strip block 22    alu=0 mem=0 bc=0 adr=0 ctl=2
+  strip block 25    alu=1 mem=2 bc=0 adr=2 ctl=2
+  strip block 36    alu=2 mem=1 bc=0 adr=1 ctl=2
+  strip block 44    alu=0 mem=0 bc=0 adr=0 ctl=1
+  strip block 53    alu=57 mem=3 bc=0 adr=3 ctl=2
+  strip block 138   alu=1 mem=0 bc=0 adr=0 ctl=2
+  strip block 142   alu=3 mem=1 bc=0 adr=1 ctl=1
+  strip block 148   alu=1 mem=0 bc=0 adr=0 ctl=3
+  strip block 151   alu=28 mem=4 bc=0 adr=3 ctl=1
+  strip block 168   alu=0 mem=0 bc=0 adr=0 ctl=0
+M=11008 K=4096 keep 1.0 [row act block at 1]
+   row   per weight:         all 7.760 (alu 6.996 mem 0.174 bc 0.500 adr 0.019 ctl 0.071)
+   strip per touched weight: all 8.198 (alu 7.145 mem 0.387 bc 0.000 adr 0.387 ctl 0.279)
+   ratio strip/row: all 1.056  alu 1.021  alu+mem 1.050
+M=11008 K=4096 keep 0.6 [row act block at 1]
+   row   per weight:         all 7.760 (alu 6.996 mem 0.174 bc 0.500 adr 0.019 ctl 0.071)
+   strip per touched weight: all 8.246 (alu 7.158 mem 0.395 bc 0.000 adr 0.395 ctl 0.298)
+   ratio strip/row: all 1.063  alu 1.023  alu+mem 1.053
+M=11008 K=4096 keep 1.0 [row act block at 4/64]
+   row   per weight:         all 7.672 (alu 6.952 mem 0.145 bc 0.500 adr 0.019 ctl 0.057)
+   strip per touched weight: all 8.198 (alu 7.145 mem 0.387 bc 0.000 adr 0.387 ctl 0.279)
+   ratio strip/row: all 1.068  alu 1.028  alu+mem 1.061
+M=11008 K=4096 keep 0.6 [row act block at 4/64]
+   row   per weight:         all 7.672 (alu 6.952 mem 0.145 bc 0.500 adr 0.019 ctl 0.057)
+   strip per touched weight: all 8.246 (alu 7.158 mem 0.395 bc 0.000 adr 0.395 ctl 0.298)
+   ratio strip/row: all 1.075  alu 1.030  alu+mem 1.064
+M=4096 K=11008 keep 1.0 [row act block at 1]
+   row   per weight:         all 7.744 (alu 6.989 mem 0.173 bc 0.500 adr 0.017 ctl 0.066)
+   strip per touched weight: all 8.194 (alu 7.142 mem 0.387 bc 0.000 adr 0.387 ctl 0.278)
+   ratio strip/row: all 1.058  alu 1.022  alu+mem 1.051
+M=4096 K=11008 keep 0.6 [row act block at 1]
+   row   per weight:         all 7.744 (alu 6.989 mem 0.173 bc 0.500 adr 0.017 ctl 0.066)
+   strip per touched weight: all 8.240 (alu 7.154 mem 0.395 bc 0.000 adr 0.395 ctl 0.297)
+   ratio strip/row: all 1.064  alu 1.024  alu+mem 1.054
+M=4096 K=11008 keep 1.0 [row act block at 4/64]
+   row   per weight:         all 7.656 (alu 6.945 mem 0.143 bc 0.500 adr 0.017 ctl 0.051)
+   strip per touched weight: all 8.194 (alu 7.142 mem 0.387 bc 0.000 adr 0.387 ctl 0.278)
+   ratio strip/row: all 1.070  alu 1.028  alu+mem 1.062
+M=4096 K=11008 keep 0.6 [row act block at 4/64]
+   row   per weight:         all 7.656 (alu 6.945 mem 0.143 bc 0.500 adr 0.017 ctl 0.051)
+   strip per touched weight: all 8.240 (alu 7.154 mem 0.395 bc 0.000 adr 0.395 ctl 0.297)
+   ratio strip/row: all 1.076  alu 1.030  alu+mem 1.065

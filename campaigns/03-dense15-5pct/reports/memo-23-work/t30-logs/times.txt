@@ -1,0 +1,4 @@
+2026-12-14 00:11:36 start id-llama2-b512-4
+2026-12-14 00:18:32 end id-llama2-b512-4 rc 0
+2026-12-14 00:18:32 start id-llama2-ub1-2
+2026-12-14 01:11:41 stopped id-llama2-ub1-2 by tom (host fully loaded by another job; cell will rerun)

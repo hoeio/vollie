@@ -964,3 +964,11 @@ Owner, 2026-12-14: "Tom에게 넘기세요. 3번을 제외하고 전부 허용�
 5. **Host checks to Tom: released.** T32 (Adreno strip-kernel cost by operation count under PoCL) and T30 (column rule on the frozen served files); pass and kill lines as written in `reports/memo-23-work/bonnie.md` section on tests, before any run. ET17 is not run (moot after 3).
 
 | 2026-12-14 | 78 (lead) | Owner on memo-23: width-1 base, budget for the column rule, LS sidecar allowed; DD refused (campaign 2 decision 3 stands; ET17/ET18 dropped); T32 and T30 handed to Tom (host). |
+
+## Update 2026-12-14 (T32 scored; T30 queued)
+
+Source: `reports/memo-23-work/tom-t30-t32.md` (Tom, *host*).
+- **T32: pass (lead), with a declared deviation.** Identity holds (0 differing elements in 12 runs: two shapes, keep 1.0 and 0.6, three seeds, served Llama-2 Q4_0 rows; the check catches an fma swap, 9,348 of 11,008 differ). Count 1.056 to 1.064 operations per touched weight against the noshuffle row kernel (1.068 to 1.076 counting the row kernel's divergent load) against the ≤ 1.25 line. Deviation: counted on LLVM IR from clang's OpenCL front end (both kernels same compiler, -O2), not under PoCL (Docker did not answer). A count, not a timing; occupancy (4x fewer work items), buffer vs image loads and Adreno's compiler are left to device cell D6.
+- **T30: no verdict yet.** Tool identity at `-b 512` passed on Llama-2 (KleidiAI stock values reproduced). Cells queued detached (`tom_t30.sh`, waits for load average under 6; the laptop is loaded by another of the owner's jobs since about 23:24). ETA about 4 to 5 h of idle laptop (*estimated*); progress `reports/memo-23-work/t30-logs/times.txt`. Lines (pass at stock × 1.045, kill above × 1.05) are in the report.
+
+| 2026-12-14 | 79 (lead) | T32 pass (identity exact; 1.056 to 1.064 ops per touched weight against ≤ 1.25, *host* count on clang IR, not PoCL); T30 queued behind the laptop's load, no verdict. |

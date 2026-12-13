@@ -1,0 +1,15 @@
+# T32 identity, host (Apple M4 Pro GPU via Apple OpenCL 1.2), served Llama-2 Q4_0 blk.0 ffn_up (M 11008 x K 4096) and ffn_down (M 4096 x K 11008)
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=1.00 kept=4096 (1.0000) nonempty_strips=128/128 elements_differ=0 ref_vs_f64_maxrel=3.31e-06 bytes_touched/dense=1.0000
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=11008 M=4096 keep_req=1.00 kept=11008 (1.0000) nonempty_strips=344/344 elements_differ=0 ref_vs_f64_maxrel=4.80e-06 bytes_touched/dense=1.0000
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=0.60 kept=2458 (0.6001) nonempty_strips=128/128 elements_differ=0 ref_vs_f64_maxrel=2.05e-06 bytes_touched/dense=0.6445
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=11008 M=4096 keep_req=0.60 kept=6605 (0.6000) nonempty_strips=344/344 elements_differ=0 ref_vs_f64_maxrel=3.02e-06 bytes_touched/dense=0.6445
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=1.00 kept=4096 (1.0000) nonempty_strips=128/128 elements_differ=0 ref_vs_f64_maxrel=3.76e-06 bytes_touched/dense=1.0000
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=11008 M=4096 keep_req=1.00 kept=11008 (1.0000) nonempty_strips=344/344 elements_differ=0 ref_vs_f64_maxrel=4.22e-06 bytes_touched/dense=1.0000
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=0.60 kept=2458 (0.6001) nonempty_strips=128/128 elements_differ=0 ref_vs_f64_maxrel=2.02e-06 bytes_touched/dense=0.6445
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=11008 M=4096 keep_req=0.60 kept=6605 (0.6000) nonempty_strips=344/344 elements_differ=0 ref_vs_f64_maxrel=3.58e-06 bytes_touched/dense=0.6445
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=1.00 kept=4096 (1.0000) nonempty_strips=128/128 elements_differ=0 ref_vs_f64_maxrel=4.30e-06 bytes_touched/dense=1.0000
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=11008 M=4096 keep_req=1.00 kept=11008 (1.0000) nonempty_strips=344/344 elements_differ=0 ref_vs_f64_maxrel=6.46e-06 bytes_touched/dense=1.0000
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=0.60 kept=2458 (0.6001) nonempty_strips=128/128 elements_differ=0 ref_vs_f64_maxrel=2.63e-06 bytes_touched/dense=0.6445
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=11008 M=4096 keep_req=0.60 kept=6605 (0.6000) nonempty_strips=344/344 elements_differ=0 ref_vs_f64_maxrel=3.23e-06 bytes_touched/dense=0.6445
+# negative control: fma replaced by mul + add in the kernel only (reference unchanged), ffn_up keep 0.6 seed 1
+t32 device="Apple M4 Pro" (OpenCL 1.2 ) K=4096 M=11008 keep_req=0.60 kept=2458 (0.6001) nonempty_strips=128/128 elements_differ=9348 first_row=0 ref_vs_f64_maxrel=2.05e-06 bytes_touched/dense=0.6445
