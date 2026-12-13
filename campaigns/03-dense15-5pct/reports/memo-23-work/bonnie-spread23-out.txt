@@ -1,0 +1,10 @@
+thp field: ''   kernel 5.4.274-qgki-30959342-abF711NKSSFKZH5
+model       tokens slow clusters runs_with_slow | excess of slow tokens, ms per metric token (/32 per run) | share in MUL_MAT | majflt per slow / per other token | slow tokens with a major fault
+yi15-6b       186   13     5        4/6 |   1.91 | 0.91 |    1.6 /  8.9 | 6 of 13
+llama2-7b     186   13     9        3/6 |   2.09 | 0.77 |    7.3 / 14.3 | 9 of 13
+deepseek7b    186   15     8        3/6 |   2.11 | 0.71 |    3.9 /  5.4 | 9 of 15
+
+model       majflt per token (mean, tokens 2-32) | ms per major fault (least squares, within run, not-slow tokens) | ms per token that implies
+yi15-6b       8.4 |  0.018 |  0.15
+llama2-7b    13.8 |  0.026 |  0.36
+deepseek7b    5.3 | -0.047 | -0.25
