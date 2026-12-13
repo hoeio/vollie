@@ -1,0 +1,18 @@
+
+T24 held-out (human text, teacher-forced; T23's 88 sequences): 88 sequences, 13787 scored positions, 18800 rows; state rms 1.802, mean row max-abs 18.46
+  EAGLE input noise at the mean length 214: uniform +-0.240, rms 0.138
+  fp16          : layer top-1 0.4813; stored state keeps its argmax 1.0000; error rms 0.0000
+    split (fp16): on-policy 0.5260 over 9394 (0.681 of positions); off-policy 0.3858 over 4393
+  int8 per row  : layer top-1 0.4794; stored state keeps its argmax 0.9936; error rms 0.0474
+  int8 per dim  : layer top-1 0.4805; stored state keeps its argmax 0.9907; error rms 0.0359
+  4-bit per row : layer top-1 0.2957; stored state keeps its argmax 0.8644; error rms 0.7614
+  4-bit per dim : layer top-1 0.4608; stored state keeps its argmax 0.9209; error rms 0.5679
+
+the set, no system prompt (the model's own greedy replies): 32 sequences, 3597 scored positions, 6701 rows; state rms 1.792, mean row max-abs 15.20
+  EAGLE input noise at the mean length 209: uniform +-0.245, rms 0.141
+  fp16          : layer top-1 0.5385; stored state keeps its argmax 1.0000; error rms 0.0000
+    split (fp16): on-policy 0.5385 over 3597 (1.000 of positions); off-policy 0.0000 over 0
+  int8 per row  : layer top-1 0.5335; stored state keeps its argmax 0.9981; error rms 0.0402
+  int8 per dim  : layer top-1 0.5368; stored state keeps its argmax 0.9939; error rms 0.0367
+  4-bit per row : layer top-1 0.4470; stored state keeps its argmax 0.9703; error rms 0.6380
+  4-bit per dim : layer top-1 0.5146; stored state keeps its argmax 0.9633; error rms 0.5751

@@ -925,3 +925,14 @@ Owner, 2026-12-13: "T25는 비효율이 너무 큰 것 같습니다. 관련 내�
 - **memo-22 opened:** separate briefs to Bonnie and Ebony (work files in `reports/memo-22-work/`).
 
 | 2026-12-13 | 74 (lead) | Owner: T25 stopped and discarded as inefficient (unscored; held-out 0.4293 after 6 of 27 shards, *host*); 4.6 GB of T25 lab files deleted; memo-22 opened with separate briefs to Bonnie and Ebony. |
+
+## Update 2026-12-13 (memo-22: Bonnie and Ebony, separate briefs)
+
+Work files: `reports/memo-22-work/bonnie.md`, `reports/memo-22-work/ebony.md` (scripts and outputs beside them). All tok/s *estimated* (memo-21's model unchanged); nothing ran on the phone; triples Yi / Llama-2 / DeepSeek.
+
+- **Ebony (no training on our data):** nothing reaches 12 on all three. Best A1 (public EAGLE layer on Llama-2 + V1 on Yi and DeepSeek) 11.97 / 11.82 / 11.07 at 2,150, 12.10 / 12.00 / 11.17 cool; with G2 12.30 / 12.11 / 11.33. DeepSeek is the hole (needs 0.71, head 0.457, E3 closed). Public heads exist for Llama-2 only (search, not a full listing). Closed: 1B same-tokenizer drafters, training-free tree proposers at one guess (0.25 to 0.33, *host*), logit bonus. New untested A2: transplant the Llama-2 layer through two linear maps (ET12, one hour). Tests ET12 to ET16.
+- **Bonnie (cheaper training):** 0.71 on open text is out (+0.148 per tenfold of data, *host*, two points; about 13 laptop-days per subject). Best one night (own greedy replies, int8 states, EAGLE's lr and batch): 0.50 / 0.54 / 0.54 ± 0.05. Top recommendation: half-width layer (about 43 MB, +2.5 to +3 ms per pass) lowers the 12 tok/s line at 2,150 to 0.40 / 0.65 / 0.65 on X1s. int8 states safe (*host*). Only route to 0.71: fine-tune the public layer, Llama-2 only. Tests T26, T27a to c, T28, T29.
+- **Judgement:** P(12 on all three) about 0.01 (Ebony), P(0.71 on Llama-2 and DeepSeek) 0.02 or less (Bonnie).
+- **Owner decisions open (lead's merge of both lists):** (1) the public Llama-2 layer (third-party, ShareGPT-trained) as shipped sidecar or as a fine-tune start; (2) the model's own greedy replies to openly licensed prompts as training text; (3) any training after today's stop: short tests (ET12 1 h, T27c 1.5 to 3 h, T26 4 h) and possibly two to five nights per subject; (4) a sidecar for one subject of three under the generality rule. Nothing is handed to Tom before these answers.
+
+| 2026-12-13 | 75 (lead) | memo-22 work files committed (Bonnie, Ebony separately): no route to 12 on all three; Ebony A1 11.97 / 11.82 / 11.07 at 2,150; Bonnie half-width layer lowers the line to 0.40 / 0.65 / 0.65; four owner decisions open. |
