@@ -1,0 +1,31 @@
+  X1s, head alone (set)                                                          11.68 / 10.80 / 10.87 | 11.54 / 10.61 / 10.77 | 10.20 / 9.21 / 9.61
+  X1s + V1 rule T (set)                                                          12.10 / 11.12 / 11.17 | 11.97 / 10.93 / 11.07 | 10.59 / 9.49 / 9.89
+-- A1: the public EAGLE layer on Llama-2 only (0.680 set, Q4_0 layer, no system prompt, *host* T20); V1 on Yi and DeepSeek
+  X1s + A1 (set)                                                                 12.10 / 12.00 / 11.17 | 11.97 / 11.82 / 11.07 | 10.59 / 10.35 / 9.89
+  X1s + A1, layer at 8 ms                                                        12.10 / 11.87 / 11.17 | 11.97 / 11.69 / 11.07 | 10.59 / 10.25 / 9.89
+  X1s + A1, scored prompt host text (Llama-2 0.774; V1 official on the others)   13.40 / 12.56 / 10.64 | 13.30 / 12.39 / 10.53 | 11.77 / 10.86 / 9.40
+  X1s + A1, the phone's text (Llama-2 0.645; V1 phone on the others)             13.40 / 11.79 / 11.06 | 13.30 / 11.61 / 10.96 | 11.77 / 10.16 / 9.79
+  X2es (G2) + A1 (set)                                                           12.37 / 12.25 / 11.41 | 12.30 / 12.11 / 11.33 | 11.60 / 11.30 / 10.77
+  X3es (G2 + E3; DeepSeek's cell is not available, T15) + A1 (set)               12.57 / 12.47 / 11.65 | 12.51 / 12.36 / 11.57 | 11.81 / 11.54 / 11.01
+-- A2: scenarios for a transplanted or adapted layer on Yi and DeepSeek (no measurement; acceptance is a scenario), Llama-2 as A1
+  X1s, layer at 0.50 on Yi and DeepSeek, 0.680 on Llama-2                        12.49 / 12.00 / 10.81 | 12.36 / 11.82 / 10.70 | 11.02 / 10.35 / 9.61
+  X1s, layer at 0.55 on Yi and DeepSeek, 0.680 on Llama-2                        12.86 / 12.00 / 11.12 | 12.74 / 11.82 / 11.01 | 11.36 / 10.35 / 9.89
+  X1s, layer at 0.60 on Yi and DeepSeek, 0.680 on Llama-2                        13.22 / 12.00 / 11.43 | 13.11 / 11.82 / 11.33 | 11.69 / 10.35 / 10.18
+  X1s, layer at 0.65 on Yi and DeepSeek, 0.680 on Llama-2                        13.59 / 12.00 / 11.73 | 13.49 / 11.82 / 11.63 | 12.03 / 10.35 / 10.46
+  X1s, layer at 0.71 on Yi and DeepSeek, 0.680 on Llama-2                        14.02 / 12.00 / 12.09 | 13.93 / 11.82 / 12.00 | 12.43 / 10.35 / 10.79
+  X2es, layer at 0.60 on Yi and DeepSeek, 0.680 on Llama-2                       13.49 / 12.25 / 11.66 | 13.45 / 12.11 / 11.57 | 12.73 / 11.30 / 11.03
+  X2es, layer at 0.65 on Yi and DeepSeek, 0.680 on Llama-2                       13.86 / 12.25 / 11.97 | 13.83 / 12.11 / 11.89 | 13.09 / 11.30 / 11.33
+-- A3: small public language models as the drafter, one draft token per pass, read by the CPU alone (bytes / 29.9 GB/s)
+     read cost per pass 27.8 / 21.4 / 25.1 ms (no arithmetic counted)
+  X1s + 1B-class drafter at 0.567 (TinyLlama on Llama-2-chat, depth 1, *published*) 10.98 / 10.19 / 9.85 | 10.86 / 10.01 / 9.75 | 9.85 / 8.87 / 8.87
+  X1s + 1B-class drafter at 0.80 (scenario, above anything published)            12.43 / 11.47 / 11.10 | 12.32 / 11.31 / 11.01 | 11.19 / 10.03 / 10.03
+  X1s + llama-68m on Llama-2 at 0.417 (*published*, another 7B target), 3 ms; V1 elsewhere 12.10 / 10.67 / 11.17 | 11.97 / 10.46 / 11.07 | 10.59 / 9.11 / 9.89
+-- A4: training-free drafting at one guess per pass (our own *host* counts, memo-09 T1; DeepSeek not measured, printed at its head value)
+  X1s, prompt lookup alone (0.268 / 0.254)                                       10.82 / 9.38 / 10.87 | 10.67 / 9.17 / 10.77 | 9.43 / 7.94 / 9.61
+  X1s, lookup + self-successor + tables ranked by the last logits (0.300 / 0.333) 11.23 / 10.06 / 10.87 | 11.08 / 9.85 / 10.77 | 9.80 / 8.54 / 9.61
+-- A5: layer-skip self-draft (SWIFT class): skip 0.45, so one draft token re-reads 0.55 of the body; acceptance 0.90 / 0.97
+  X1s + self-draft at 0.90, skip 0.45 (+37.9 / 44.3 / 41.6 ms per pass)          12.14 / 10.43 / 10.50 | 12.05 / 10.29 / 10.42 | 11.01 / 9.27 / 9.58
+  X1s + self-draft at 0.97, skip 0.50 (+34.4 / 40.3 / 37.8 ms per pass)          12.84 / 11.01 / 11.08 | 12.75 / 10.87 / 11.00 | 11.63 / 9.78 / 10.10
+-- L1: logit bonus on the guess (numerics change; acceptance gain *host* lower bound, ebony-bonus22-out.txt), on V1
+  X1s + V1 + bonus 0.5 nat (+0.018 / 0.011 / 0.017)                              12.24 / 11.19 / 11.29 | 12.11 / 11.00 / 11.19 | 10.72 / 9.55 / 9.99
+  X1s + V1 + bonus 1.0 nat (+0.033 / 0.021 / 0.027)                              12.36 / 11.25 / 11.35 | 12.24 / 11.06 / 11.25 | 10.83 / 9.61 / 10.05

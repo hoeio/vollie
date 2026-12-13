@@ -1,0 +1,8 @@
+L1 logit bonus on the head's guess: first-token acceptance (*host*, lower bound for delta > 0), T3 heads (1,500 prompts)
+subject dump     pairs  d=0.0   d=0.25  d=0.5   d=1.0   d=2.0   rank2  rank<=4 rank<=8 rank<=64
+yi       set       3487  0.3487  0.3568  0.3662  0.3814  0.3978  0.083  0.498   0.561   0.711
+yi       official    31  0.4194  0.4194  0.4194  0.4516  0.4516  0.032  0.581   0.677   0.839
+llama2   set       3597  0.4493  0.4548  0.4598  0.4698  0.4840  0.084  0.591   0.639   0.779
+llama2   official    31  0.2581  0.2581  0.2581  0.2581  0.2903  0.032  0.419   0.516   0.742
+deepseek set       2698  0.4574  0.4685  0.4748  0.4848  0.5056  0.095  0.640   0.702   0.860
+deepseek official    31  0.3226  0.3226  0.3226  0.3226  0.3548  0.161  0.613   0.710   0.839
