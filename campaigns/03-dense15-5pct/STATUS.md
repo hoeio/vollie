@@ -920,6 +920,7 @@ Owner, 2026-12-13: "T25는 비효율이 너무 큰 것 같습니다. 관련 내�
 
 - **T25 stopped at 22:15 KST, unscored** (no pass or kill: the rule's measure, top-1 on the set, was never run). Progress at the stop: shards 0 to 5 of 27 trained, shard 6 dumping; training held-out top-1 0.4131 / 0.4142 / 0.4239 / 0.4183 / 0.4293 after shards 0, 2, 3, 4, 5 (*host*; T24's held-out was 0.481). About 23 of the 52 hours since the start were idle: the queue waited for 13 GB free disk between shards. Logs kept: `reports/memo-21-work/tom-t25-queue.log`, `tom-t25-train.log`, `tom-t25.md`.
 - **Deleted (untracked lab files):** `lab/c3/head/m21/llama2-t25` (4.5 GB: states, layer, shards), `lab/c3/t25` (T25 pairs), `lab/c3/t25-dl` (oasst2 download). Free disk 13 to 18 GB. T23 and T24 lab files are kept (about 22 GB: `lab/c3/head/m21/{yi,llama2,deepseek,llama2-t24}`).
+- *Added 2026-12-13 (owner approved): T23/T24 training states deleted too (`{yi,llama2,deepseek}/train.a16`, `llama2-t24/state.pt`, about 18 GB); the trained layers (`draft.pt`, 4 x 0.9 GB) and the set's evaluation states are kept for evaluation and as a starting point. Free disk 36 GB.*
 - **B12 by more open-text training at this scale is not pursued further.**
 - **memo-22 opened:** separate briefs to Bonnie and Ebony (work files in `reports/memo-22-work/`).
 
