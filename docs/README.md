@@ -5,6 +5,7 @@ moved or derived from the original files, and each page says which.
 
 | page | what | origin |
 |---|---|---|
+| [campaign-1.md](campaign-1.md) | campaign 1's full write-up: the result, rules, levers, reproduce, honest limits | moved from the README on 2026-12-13, unchanged apart from link paths |
 | [run-on-your-phone.md](run-on-your-phone.md) | run the benchmark or the research kit in the app, read the result, and share it | derived from the kit card and tuning page |
 | [overview.md](overview.md) | how the project got to 20 tok/s, in plain language | derived from findings, README, R-log |
 | [findings.md](findings.md) | what limits decode on an 8 GB phone, in the order things were found | original |
