@@ -1,0 +1,37 @@
+== 1. rho_b on the served files (*host* count; every 8th block of 12 tensors per model: layers 1, 15 and the last-but-one) ==
+  Yi        rho1 0.379 (0.359-0.547)  rho2 0.1129 (0.1071-0.1587)  rho3 0.0231 (0.0217-0.0352)  stock rounding noise 0.0081  [12 tensors]
+  Llama-2   rho1 0.370 (0.359-0.429)  rho2 0.1107 (0.1068-0.1296)  rho3 0.0225 (0.0216-0.0264)  stock rounding noise 0.0077  [12 tensors]
+  DeepSeek  rho1 0.365 (0.359-0.399)  rho2 0.1091 (0.1071-0.1216)  rho3 0.0222 (0.0217-0.0252)  stock rounding noise 0.0076  [12 tensors]
+
+== 2. GR at the column rule's error energy, per input, mean over layers (*estimated* from *host* tables) ==
+   columns: the rule's skip s -> GR skip s0, 2-bit share (s2 - s0), 4-bit share; weight bits per weight rule -> GR; columns touched rule -> GR
+  Yi, rule at 0.42, rho2 0.1129; 2-bit band may reach the 0.80 quantile (the table's end)
+     qkv   s 0.42 -> s0 0.313, 2-bit 0.393, 4-bit 0.294 ; bits 2.32 -> 1.96 (x 0.845) ; touched 0.58 -> 0.687   [32 layers]
+     o     s 0.42 -> s0 0.337, 2-bit 0.300, 4-bit 0.363 ; bits 2.32 -> 2.05 (x 0.884) ; touched 0.58 -> 0.663   [32 layers]
+     gu    s 0.42 -> s0 0.309, 2-bit 0.407, 4-bit 0.284 ; bits 2.32 -> 1.95 (x 0.840) ; touched 0.58 -> 0.691   [32 layers]
+     down  s 0.42 -> s0 0.341, 2-bit 0.287, 4-bit 0.372 ; bits 2.32 -> 2.06 (x 0.889) ; touched 0.58 -> 0.659   [32 layers]
+  Yi, rule at 0.42, rho2 0.1129; 2-bit band capped at the 0.60 quantile
+     qkv   s 0.42 -> s0 0.379, 2-bit 0.217, 4-bit 0.404 ; bits 2.32 -> 2.05 (x 0.884) ; touched 0.58 -> 0.621   [32 layers]
+     o     s 0.42 -> s0 0.370, 2-bit 0.222, 4-bit 0.408 ; bits 2.32 -> 2.08 (x 0.895) ; touched 0.58 -> 0.630   [32 layers]
+     gu    s 0.42 -> s0 0.380, 2-bit 0.217, 4-bit 0.403 ; bits 2.32 -> 2.05 (x 0.882) ; touched 0.58 -> 0.620   [32 layers]
+     down  s 0.42 -> s0 0.368, 2-bit 0.225, 4-bit 0.407 ; bits 2.32 -> 2.08 (x 0.896) ; touched 0.58 -> 0.632   [32 layers]
+  Llama-2, rule at 0.40, rho2 0.1107; 2-bit band may reach the 0.80 quantile (the table's end)
+     qkv   s 0.40 -> s0 0.291, 2-bit 0.400, 4-bit 0.309 ; bits 2.40 -> 2.04 (x 0.849) ; touched 0.60 -> 0.709   [32 layers]
+     o     s 0.40 -> s0 0.311, 2-bit 0.328, 4-bit 0.362 ; bits 2.40 -> 2.10 (x 0.876) ; touched 0.60 -> 0.689   [32 layers]
+     gu    s 0.40 -> s0 0.290, 2-bit 0.403, 4-bit 0.307 ; bits 2.40 -> 2.03 (x 0.847) ; touched 0.60 -> 0.710   [32 layers]
+     down  s 0.40 -> s0 0.322, 2-bit 0.282, 4-bit 0.397 ; bits 2.40 -> 2.15 (x 0.896) ; touched 0.60 -> 0.678   [32 layers]
+  Llama-2, rule at 0.40, rho2 0.1107; 2-bit band capped at the 0.60 quantile
+     qkv   s 0.40 -> s0 0.359, 2-bit 0.220, 4-bit 0.421 ; bits 2.40 -> 2.12 (x 0.885) ; touched 0.60 -> 0.641   [32 layers]
+     o     s 0.40 -> s0 0.345, 2-bit 0.246, 4-bit 0.408 ; bits 2.40 -> 2.13 (x 0.886) ; touched 0.60 -> 0.655   [32 layers]
+     gu    s 0.40 -> s0 0.360, 2-bit 0.218, 4-bit 0.422 ; bits 2.40 -> 2.12 (x 0.885) ; touched 0.60 -> 0.640   [32 layers]
+     down  s 0.40 -> s0 0.330, 2-bit 0.264, 4-bit 0.406 ; bits 2.40 -> 2.15 (x 0.896) ; touched 0.60 -> 0.670   [32 layers]
+  DeepSeek, rule at 0.40, rho2 0.1091; 2-bit band may reach the 0.80 quantile (the table's end)
+     qkv   s 0.40 -> s0 0.291, 2-bit 0.401, 4-bit 0.308 ; bits 2.40 -> 2.03 (x 0.847) ; touched 0.60 -> 0.709   [30 layers]
+     o     s 0.40 -> s0 0.316, 2-bit 0.308, 4-bit 0.376 ; bits 2.40 -> 2.12 (x 0.883) ; touched 0.60 -> 0.684   [30 layers]
+     gu    s 0.40 -> s0 0.290, 2-bit 0.405, 4-bit 0.305 ; bits 2.40 -> 2.03 (x 0.845) ; touched 0.60 -> 0.710   [30 layers]
+     down  s 0.40 -> s0 0.321, 2-bit 0.288, 4-bit 0.391 ; bits 2.40 -> 2.14 (x 0.892) ; touched 0.60 -> 0.679   [30 layers]
+  DeepSeek, rule at 0.40, rho2 0.1091; 2-bit band capped at the 0.60 quantile
+     qkv   s 0.40 -> s0 0.359, 2-bit 0.221, 4-bit 0.420 ; bits 2.40 -> 2.12 (x 0.884) ; touched 0.60 -> 0.641   [30 layers]
+     o     s 0.40 -> s0 0.340, 2-bit 0.253, 4-bit 0.407 ; bits 2.40 -> 2.13 (x 0.889) ; touched 0.60 -> 0.660   [30 layers]
+     gu    s 0.40 -> s0 0.360, 2-bit 0.220, 4-bit 0.420 ; bits 2.40 -> 2.12 (x 0.884) ; touched 0.60 -> 0.640   [30 layers]
+     down  s 0.40 -> s0 0.333, 2-bit 0.262, 4-bit 0.405 ; bits 2.40 -> 2.14 (x 0.894) ; touched 0.60 -> 0.667   [30 layers]

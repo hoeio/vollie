@@ -1,0 +1,25 @@
+== CT at the last layer's q|k|v input (*host*, prompt-set states; fit on even prompts, scored on odd) ==
+  Yi: 3127 positions scored (16 prompts fitted), n_embd 4096; mean's share of the input energy 0.411, carried by 2 columns (participation), top 16 columns hold 0.94 of it; cosine of consecutive tokens 0.64
+     skipped energy 0.020 of the input's: columns skipped plain 0.430 | mean 0.435 | ema 0.1 0.456 | ema 0.3 0.454
+     skipped energy 0.035 of the input's: columns skipped plain 0.512 | mean 0.518 | ema 0.1 0.543 | ema 0.3 0.540
+     skipped energy 0.050 of the input's: columns skipped plain 0.571 | mean 0.577 | ema 0.1 0.605 | ema 0.3 0.601
+     reply positions only (3519), skipped energy 0.020: plain 0.430 | prompt mean (pm) 0.431 ; energy left under pm 0.634
+     reply positions only (3519), skipped energy 0.035: plain 0.513 | prompt mean (pm) 0.514 ; energy left under pm 0.634
+     reply positions only (3519), skipped energy 0.050: plain 0.572 | prompt mean (pm) 0.574 ; energy left under pm 0.634
+     energy left after centring 0.600 (mean), 0.504 (ema 0.1), 0.510 (ema 0.3)
+  Llama-2: 3055 positions scored (16 prompts fitted), n_embd 4096; mean's share of the input energy 0.086, carried by 213 columns (participation), top 16 columns hold 0.19 of it; cosine of consecutive tokens 0.41
+     skipped energy 0.020 of the input's: columns skipped plain 0.346 | mean 0.352 | ema 0.1 0.367 | ema 0.3 0.364
+     skipped energy 0.035 of the input's: columns skipped plain 0.414 | mean 0.422 | ema 0.1 0.439 | ema 0.3 0.435
+     skipped energy 0.050 of the input's: columns skipped plain 0.463 | mean 0.472 | ema 0.1 0.491 | ema 0.3 0.487
+     reply positions only (3629), skipped energy 0.020: plain 0.346 | prompt mean (pm) 0.348 ; energy left under pm 0.969
+     reply positions only (3629), skipped energy 0.035: plain 0.413 | prompt mean (pm) 0.417 ; energy left under pm 0.969
+     reply positions only (3629), skipped energy 0.050: plain 0.462 | prompt mean (pm) 0.467 ; energy left under pm 0.969
+     energy left after centring 0.923 (mean), 0.803 (ema 0.1), 0.824 (ema 0.3)
+  DeepSeek: 2568 positions scored (16 prompts fitted), n_embd 4096; mean's share of the input energy 0.110, carried by 13 columns (participation), top 16 columns hold 0.44 of it; cosine of consecutive tokens 0.46
+     skipped energy 0.020 of the input's: columns skipped plain 0.349 | mean 0.354 | ema 0.1 0.376 | ema 0.3 0.374
+     skipped energy 0.035 of the input's: columns skipped plain 0.417 | mean 0.424 | ema 0.1 0.449 | ema 0.3 0.448
+     skipped energy 0.050 of the input's: columns skipped plain 0.466 | mean 0.474 | ema 0.1 0.503 | ema 0.3 0.501
+     reply positions only (2730), skipped energy 0.020: plain 0.345 | prompt mean (pm) 0.351 ; energy left under pm 0.934
+     reply positions only (2730), skipped energy 0.035: plain 0.413 | prompt mean (pm) 0.420 ; energy left under pm 0.934
+     reply positions only (2730), skipped energy 0.050: plain 0.462 | prompt mean (pm) 0.470 ; energy left under pm 0.934
+     energy left after centring 0.908 (mean), 0.755 (ema 0.1), 0.768 (ema 0.3)
