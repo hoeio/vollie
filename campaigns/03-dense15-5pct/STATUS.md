@@ -981,3 +981,14 @@ Owner, 2026-12-14: "다른 세션에서의 chatfly 실험이 끝나면 우리 �
 - memo-24 opened: Bonnie (bytes and data layout around B16), Ebony (ideas from other fields; restating the problem). Desk work only while the laptop is busy. Work files `reports/memo-24-work/`.
 
 | 2026-12-14 | 80 (lead) | T30 paused for the owner's chatfly run (auto-resume when chatfly is idle 10 min); memo-24 opened (Bonnie bytes/layout, Ebony other fields), desk work only. |
+
+## Update 2026-12-14 (memo-24 reported: Bonnie bytes/layout, Ebony other fields)
+
+Work files: `reports/memo-24-work/bonnie.md`, `ebony.md` (scripts beside them). All tok/s *estimated*; no model, perplexity or device run. Triples Yi / Llama-2 / DeepSeek at 2,150 MHz.
+- **Both:** no new mechanism gives Llama-2 and DeepSeek real margin; P(12 on all three) 0.01 to 0.02 (judgement).
+- **Bonnie:** byte-only cuts saturate on C2b (GPU and CPU near arithmetic-bound; bytes × 0.9 worth +0.84 tok/s on Llama-2). C2b's margin (2.0 / 1.3 ms) is smaller than two unpriced terms carried from R81 (token-1 excess 3.35 / 3.5 ms, spread). Live: PD (prefill run as decode passes, −1.8 / −3.35 / −3.5 ms if the excess exists on the lane), KS (k and v on GPU, CPU attends earlier positions; C2 + KS 15.76 / 12.25 / 12.16), MS (open), HR (needs an owner reading), S1 (insurance). Stack Z5 = C2 + KS + PD 16.22 / 12.78 / 12.70; F required at 12. Missing piece found in C2/C2b (GPU-side threshold test). memo-23 T31 withdrawn (closed by memo-08 T3). Tests T36 to T41.
+- **Ebony:** GR (graded-precision column reads from the frozen nibbles; published GRINQH, desktop GPUs): on C2b 16.62 / 12.79 / 12.67 at split-plane kernel cost 1.00, loses at 1.15 (break-even 1.09 to 1.12); equal-energy-equal-perplexity untested. Smaller: GR-kv about −2 ms, LD −0.5 to −1.7 ms, PD (rule off above batch 1). Closed: static centring, prompt-mean reference, ASTC, scale block skip, rotations. Tests ET21 to ET26.
+- **T30 partial (*host*, `-ub 1`, 40 chunks, not scored; verdict after `-b 512`):** Yi 42 % 1.0379; Llama-2 40 % 1.0459 (pass line 1.045); Llama-2 35 % 1.0237. At 35 %, C2b is 15.82 / 11.81 / 12.19.
+- **Open for the owner:** PD's reading of the both-settings rule; HR (budget spend, bilingual cost); release of desk tests to Tom (ET22 split-plane kernel count, T41 PD desk check, T38 KS).
+
+| 2026-12-14 | 81 (lead) | memo-24 reported: no new margin for Llama-2/DeepSeek; best paper stacks Z5 16.22 / 12.78 / 12.70 and C2b+GR 16.62 / 12.79 / 12.67 (*estimated*, conditional); T30 partial Llama-2 40 % at 1.0459 `-ub 1`; owner questions PD, HR, desk tests. |

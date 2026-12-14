@@ -1,0 +1,43 @@
+All numbers *host* (existing dumps, chat set text, one threshold per input, thresholds from the even prompts, scored on the odd ones).
+
+yi: 6763 positions, 32 prompts, layer 31 (the last)
+  q|k|v input, last layer  reply positions          rows fit/held 1855/1632  mean share  0.41 (top 1 % of columns hold 0.95 of it)  cos(t, t-1) 0.68
+      kept share at equal dropped energy (held-out):  teal 0.602 (drops 1.57 % of the energy) | shift 0.598 (1.56 %) | hold from mu 0.617 (1.59 %) | hold from 0 0.617 (1.59 %)
+      at an equal kept share (0.606): shift drops 1.47 % against teal's 1.57 %  (x 0.93)
+  q|k|v input, last layer  all positions from 8 on  rows fit/held 3492/3015  mean share  0.40 (top 1 % of columns hold 0.95 of it)  cos(t, t-1) 0.66
+      kept share at equal dropped energy (held-out):  teal 0.600 (drops 1.62 % of the energy) | shift 0.596 (1.61 %) | hold from mu 0.620 (1.64 %) | hold from 0 0.620 (1.64 %)
+      at an equal kept share (0.602): shift drops 1.54 % against teal's 1.62 %  (x 0.95)
+  head input               reply positions          rows fit/held 1855/1632  mean share  0.20 (top 1 % of columns hold 0.89 of it)  cos(t, t-1) 0.55
+      kept share at equal dropped energy (held-out):  teal 0.614 (drops 1.55 % of the energy) | shift 0.611 (1.53 %) | hold from mu 0.629 (1.56 %) | hold from 0 0.629 (1.56 %)
+      at an equal kept share (0.619): shift drops 1.44 % against teal's 1.55 %  (x 0.93)
+  head input               all positions from 8 on  rows fit/held 3492/3015  mean share  0.26 (top 1 % of columns hold 0.93 of it)  cos(t, t-1) 0.60
+      kept share at equal dropped energy (held-out):  teal 0.605 (drops 1.33 % of the energy) | shift 0.600 (1.32 %) | hold from mu 0.624 (1.34 %) | hold from 0 0.624 (1.34 %)
+      at an equal kept share (0.609): shift drops 1.23 % against teal's 1.33 %  (x 0.93)
+
+llama2: 6701 positions, 32 prompts, layer 31 (the last)
+  q|k|v input, last layer  reply positions          rows fit/held 1936/1661  mean share  0.11 (top 1 % of columns hold 0.26 of it)  cos(t, t-1) 0.42
+      kept share at equal dropped energy (held-out):  teal 0.602 (drops 3.11 % of the energy) | shift 0.591 (3.10 %) | hold from mu 0.619 (3.17 %) | hold from 0 0.619 (3.17 %)
+      at an equal kept share (0.604): shift drops 2.80 % against teal's 3.11 %  (x 0.90)
+  q|k|v input, last layer  all positions from 8 on  rows fit/held 3502/2943  mean share  0.08 (top 1 % of columns hold 0.24 of it)  cos(t, t-1) 0.39
+      kept share at equal dropped energy (held-out):  teal 0.601 (drops 3.14 % of the energy) | shift 0.593 (3.13 %) | hold from mu 0.623 (3.19 %) | hold from 0 0.623 (3.19 %)
+      at an equal kept share (0.603): shift drops 2.92 % against teal's 3.14 %  (x 0.93)
+  head input               reply positions          rows fit/held 1936/1661  mean share  0.03 (top 1 % of columns hold 0.20 of it)  cos(t, t-1) 0.36
+      kept share at equal dropped energy (held-out):  teal 0.600 (drops 3.14 % of the energy) | shift 0.598 (3.13 %) | hold from mu 0.625 (3.20 %) | hold from 0 0.625 (3.21 %)
+      at an equal kept share (0.603): shift drops 3.01 % against teal's 3.14 %  (x 0.96)
+  head input               all positions from 8 on  rows fit/held 3502/2943  mean share  0.04 (top 1 % of columns hold 0.29 of it)  cos(t, t-1) 0.35
+      kept share at equal dropped energy (held-out):  teal 0.600 (drops 3.04 % of the energy) | shift 0.597 (3.03 %) | hold from mu 0.626 (3.08 %) | hold from 0 0.626 (3.08 %)
+      at an equal kept share (0.602): shift drops 2.90 % against teal's 3.04 %  (x 0.95)
+
+deepseek: 5543 positions, 32 prompts, layer 29 (the last)
+  q|k|v input, last layer  reply positions          rows fit/held 1424/1274  mean share  0.11 (top 1 % of columns hold 0.47 of it)  cos(t, t-1) 0.47
+      kept share at equal dropped energy (held-out):  teal 0.606 (drops 3.04 % of the energy) | shift 0.597 (3.01 %) | hold from mu 0.608 (3.10 %) | hold from 0 0.609 (3.10 %)
+      at an equal kept share (0.610): shift drops 2.73 % against teal's 3.04 %  (x 0.90)
+  q|k|v input, last layer  all positions from 8 on  rows fit/held 2831/2456  mean share  0.09 (top 1 % of columns hold 0.47 of it)  cos(t, t-1) 0.45
+      kept share at equal dropped energy (held-out):  teal 0.602 (drops 3.02 % of the energy) | shift 0.597 (3.00 %) | hold from mu 0.614 (3.06 %) | hold from 0 0.614 (3.05 %)
+      at an equal kept share (0.606): shift drops 2.79 % against teal's 3.02 %  (x 0.93)
+  head input               reply positions          rows fit/held 1424/1274  mean share  0.17 (top 1 % of columns hold 0.58 of it)  cos(t, t-1) 0.52
+      kept share at equal dropped energy (held-out):  teal 0.605 (drops 2.72 % of the energy) | shift 0.593 (2.67 %) | hold from mu 0.602 (2.75 %) | hold from 0 0.603 (2.74 %)
+      at an equal kept share (0.614): shift drops 2.26 % against teal's 2.72 %  (x 0.83)
+  head input               all positions from 8 on  rows fit/held 2831/2456  mean share  0.31 (top 1 % of columns hold 0.68 of it)  cos(t, t-1) 0.61
+      kept share at equal dropped energy (held-out):  teal 0.603 (drops 2.18 % of the energy) | shift 0.575 (2.15 %) | hold from mu 0.587 (2.19 %) | hold from 0 0.588 (2.19 %)
+      at an equal kept share (0.611): shift drops 1.63 % against teal's 2.18 %  (x 0.75)
