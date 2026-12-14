@@ -972,3 +972,12 @@ Source: `reports/memo-23-work/tom-t30-t32.md` (Tom, *host*).
 - **T30: no verdict yet.** Tool identity at `-b 512` passed on Llama-2 (KleidiAI stock values reproduced). Cells queued detached (`tom_t30.sh`, waits for load average under 6; the laptop is loaded by another of the owner's jobs since about 23:24). ETA about 4 to 5 h of idle laptop (*estimated*); progress `reports/memo-23-work/t30-logs/times.txt`. Lines (pass at stock × 1.045, kill above × 1.05) are in the report.
 
 | 2026-12-14 | 79 (lead) | T32 pass (identity exact; 1.056 to 1.064 ops per touched weight against ≤ 1.25, *host* count on clang IR, not PoCL); T30 queued behind the laptop's load, no verdict. |
+
+## Update 2026-12-14 (T30 paused for chatfly; memo-24 opened)
+
+Owner, 2026-12-14: "다른 세션에서의 chatfly 실험이 끝나면 우리 실험을 시작합시다. 그동안 ebony와 bonnie에게 새로운 방법을 고안하게 하십시오."
+- T30 paused at 20:4x KST with SIGSTOP (queue and the running DeepSeek `-ub 1` cell; Llama-2 cells are done, logs in `reports/memo-23-work/t30-logs/`). A detached watcher resumes it with SIGCONT once no chatfly process has been seen for 10 minutes; both events are written to `t30-logs/times.txt`. The paused cell keeps its progress.
+- Before that (2026-12-14 17:5x), the owner had two Android emulators (hy_test, hy_tab) stopped by the lead at the owner's request so T30 could start.
+- memo-24 opened: Bonnie (bytes and data layout around B16), Ebony (ideas from other fields; restating the problem). Desk work only while the laptop is busy. Work files `reports/memo-24-work/`.
+
+| 2026-12-14 | 80 (lead) | T30 paused for the owner's chatfly run (auto-resume when chatfly is idle 10 min); memo-24 opened (Bonnie bytes/layout, Ebony other fields), desk work only. |

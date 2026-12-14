@@ -2,3 +2,13 @@
 2026-12-14 00:18:32 end id-llama2-b512-4 rc 0
 2026-12-14 00:18:32 start id-llama2-ub1-2
 2026-12-14 01:11:41 stopped id-llama2-ub1-2 by tom (host fully loaded by another job; cell will rerun)
+2026-12-14 17:52:05 start id-llama2-ub1-2
+2026-12-14 17:52:36 end id-llama2-ub1-2 rc 0
+2026-12-14 17:52:36 start yi-42-ub1-40
+2026-12-14 18:05:29 end yi-42-ub1-40 rc 0
+2026-12-14 18:07:29 start llama2-40kv-ub1-40
+2026-12-14 18:22:37 end llama2-40kv-ub1-40 rc 0
+2026-12-14 18:24:37 start llama2-35kv-ub1-40
+2026-12-14 18:39:25 end llama2-35kv-ub1-40 rc 0
+2026-12-14 18:41:25 start deepseek-40kv-ub1-40
+2026-12-14 20:43:13 paused (SIGSTOP) by lead: owner asked to wait for the chatfly run to finish
