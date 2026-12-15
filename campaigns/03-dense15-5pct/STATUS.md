@@ -992,3 +992,23 @@ Work files: `reports/memo-24-work/bonnie.md`, `ebony.md` (scripts beside them). 
 - **Open for the owner:** PD's reading of the both-settings rule; HR (budget spend, bilingual cost); release of desk tests to Tom (ET22 split-plane kernel count, T41 PD desk check, T38 KS).
 
 | 2026-12-14 | 81 (lead) | memo-24 reported: no new margin for Llama-2/DeepSeek; best paper stacks Z5 16.22 / 12.78 / 12.70 and C2b+GR 16.62 / 12.79 / 12.67 (*estimated*, conditional); T30 partial Llama-2 40 % at 1.0459 `-ub 1`; owner questions PD, HR, desk tests. |
+
+## Update 2026-12-15 (T30 scored; owner decisions on memo-24)
+
+**T30 (lead's verdict, *host*; ratio to same-build stock, `-ub 1` 40 chunks / `-b 512` full set; pass ≤ 1.045 at both, kill above 1.05 as written).** All cells finished 01:15 (chatfly ended about 21:37; the watcher resumed T30 at 21:47).
+
+| subject | cell | `-ub 1` | `-b 512` | verdict |
+|---|---|---|---|---|
+| Yi | 42 % | 1.0379 | 1.0212 | **pass** |
+| Llama-2 | 40 %, k v dense | 1.0459 | 1.0329 | not pass (`-ub 1` over 1.045), not killed |
+| Llama-2 | 35 %, k v dense | 1.0237 | 1.0179 | **pass** |
+| DeepSeek | 40 %, k v dense | 1.0326 | 1.0470 | **not pass** (`-b 512` over 1.045), not killed (under 1.05) |
+
+Consequences (*estimated*, memo-23/24 models): Llama-2 runs at 35 % (C2b 11.81, Z5 12.26). DeepSeek has no passing cell; its usable share lies below 40 % and was not measured, so its C2b 12.19 and Z5 12.70 are upper values that do not hold. B16 is kept, but no priced stack now reaches 12 on Llama-2 and DeepSeek with a measured cell.
+
+**Owner, 2026-12-15, on memo-24:** "1. 허용합니다. 2. 맞습니다. 3. 검토를 진행하세요."
+1. Desk tests released to Tom: ET22 (split-plane kernel count), T41 (PD desk), T38 (a) (KS schedule, no build).
+2. PD reading confirmed: a rule that is off above batch 1 (prefill) needs to hold the budget at single-token decode only, because prefill numerics are then stock (the both-settings rule binds only rules active at both).
+3. HR review proceeds (Ebony reviews; T40 on existing set dumps).
+
+| 2026-12-15 | 82 (lead) | T30 scored: Yi 42 % pass; Llama-2 35 % pass, 40 % not; DeepSeek 40 % not pass (1.0470 at `-b 512`). Owner: desk tests ET22, T41, T38a to Tom; PD reading confirmed; HR review opened. |

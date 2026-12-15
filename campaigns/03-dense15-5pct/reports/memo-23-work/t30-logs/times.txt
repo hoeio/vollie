@@ -12,3 +12,14 @@
 2026-12-14 18:39:25 end llama2-35kv-ub1-40 rc 0
 2026-12-14 18:41:25 start deepseek-40kv-ub1-40
 2026-12-14 20:43:13 paused (SIGSTOP) by lead: owner asked to wait for the chatfly run to finish
+2026-12-14 21:47:16 resumed (SIGCONT) by lead: chatfly idle 10 min
+2026-12-14 21:48:42 end deepseek-40kv-ub1-40 rc 0
+2026-12-14 21:50:42 start yi-42-b512-full
+2026-12-14 22:38:21 end yi-42-b512-full rc 0
+2026-12-14 22:40:21 start llama2-40kv-b512-full
+2026-12-14 23:33:05 end llama2-40kv-b512-full rc 0
+2026-12-14 23:35:05 start deepseek-40kv-b512-full
+2026-12-15 00:21:25 end deepseek-40kv-b512-full rc 0
+2026-12-15 00:23:25 start llama2-35kv-b512-full
+2026-12-15 01:15:14 end llama2-35kv-b512-full rc 0
+2026-12-15 01:15:14 ALL DONE
