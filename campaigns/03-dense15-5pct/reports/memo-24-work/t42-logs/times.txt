@@ -1,0 +1,13 @@
+2026-12-15 10:58:02 start deepseek-38kv-b512-full
+2026-12-15 10:58:02 end deepseek-38kv-b512-full rc 1
+2026-12-15 10:58:02 start deepseek-35kv-b512-full
+2026-12-15 11:01:13 stopped by tom: 0.38 missing from thr6; thr8 calibrated (shared levels equal); queue restarted
+2026-12-15 11:03:13 start deepseek-38kv-b512-full
+2026-12-15 12:01:24 end deepseek-38kv-b512-full rc 0
+2026-12-15 12:03:24 start deepseek-35kv-b512-full
+2026-12-15 12:49:42 end deepseek-35kv-b512-full rc 0
+2026-12-15 12:51:42 start deepseek-38kv-ub1-40
+2026-12-15 13:06:00 end deepseek-38kv-ub1-40 rc 0
+2026-12-15 13:08:00 start deepseek-35kv-ub1-40
+2026-12-15 13:22:13 end deepseek-35kv-ub1-40 rc 0
+2026-12-15 13:22:13 ALL DONE

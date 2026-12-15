@@ -1038,3 +1038,11 @@ Source `reports/memo-24-work/ebony-hr.md` (Ebony; *host* on dumped positions, no
 Owner approved ("좋습니다"). **T42 (Tom, host):** T30's method and tools unchanged, DeepSeek served unmodified, k and v dense, cells 38 % and 35 %; `-b 512` full set first (it bound at 40 %), then `-ub 1` 40 chunks. Lines written now: a cell **passes** at ≤ same-build stock × 1.045 at both settings (9.1652 / 8.6465); DeepSeek's B16 share is the largest passing cell. **Kill:** 35 % above × 1.045 at either setting → B16 has no measured DeepSeek cell at or above 35 %, and no B16 stack reaches 12 on DeepSeek. Runs wait for a quiet laptop (load gate, one cell at a time).
 
 | 2026-12-15 | 85 (lead) | T42 written and handed to Tom: DeepSeek column-rule cells 38 % and 35 % (pass ≤ × 1.045 at both settings; kill if 35 % fails). |
+
+## Update 2026-12-15 (T42 scored: DeepSeek at 38 %)
+
+Source `reports/memo-24-work/tom-t42.md` (*host*). Ratios to same-build stock (`-b 512` full / `-ub 1` 40 chunks): 38 % 1.0385 / 1.0237, 35 % 1.0259 / 1.0170. **Both pass; DeepSeek's B16 share is 38 %; kill not met.** `-b 512` binds at every level. Deviation: `tools/c3_colskip.py` gained the 0.38 level in its calibration list `QS` (one line; existing tables unchanged); the re-run calibration `thr8` equals T30's `thr6` exactly at every shared level.
+
+Measured shares now: Yi 42 %, Llama-2 35 %, DeepSeek 38 %. Z5 (C2 + KS + PD) at these shares, 2,150 MHz: 16.22 / 12.26 / about 12.5 tok/s (*estimated*; DeepSeek by the lead's interpolation between the 40 % row and the 35 %-per-point cost seen on Llama-2, not re-run in Bonnie's script). Every row still needs F (unbuilt) and assumes the token-1 excess is gone and the kernel costs hold (at kg 1.5 / kc 2.1: about 14.9 / 11.3 / 11.6). The remaining unknowns are phone-only.
+
+| 2026-12-15 | 86 (lead) | T42: DeepSeek 38 % passes (1.0385 / 1.0237), share 38 %; Z5 at measured shares 16.22 / 12.26 / about 12.5 (*estimated*), conditional on F and phone-only unknowns. |
