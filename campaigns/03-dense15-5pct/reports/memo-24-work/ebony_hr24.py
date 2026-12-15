@@ -18,6 +18,7 @@ Arm B (beside the written line): bilingual calibration. Counts = relative freque
   fit states', each divided by its row count.
 Scored on: set-nosys (the written line: 32 English prompts, every position) and zh24 prompts with index % 4 == 1 (oasst1
   Chinese pairs, teacher-forced, every position; ebony_hr24_zh.py).
+  and x24 (oasst1 Russian 60 pairs, Japanese 50, Korean 5; in neither arm's calibration), per language.
 Beside the written cells: "+R256" = the 256 cold rows the sketch ranks highest are also read exactly (N7's rescoring inside
   the same pass, without N7's full exact check)."""
 import sys, os, numpy as np
@@ -75,9 +76,23 @@ def tok_text(rd):
     inv = {chr(c): b for b, c in zip(bs, cs)}
     return [bytes(inv.get(ch, 63) for ch in t.decode('utf-8', 'ignore')).decode('utf-8', 'ignore') for t in toks]
 
+def cov(root):
+    """'cov': share of tokens outside arm A's hot set, by hot share: wikitext-2 train text (memo-19's wikiA.ptok), set, zh"""
+    def ptok(f):
+        a = np.fromfile(f, np.int32); i = 0; out = []
+        while i < len(a): out.append(a[i + 2:i + 2 + a[i + 1]]); i += 2 + a[i + 1]
+        return np.concatenate(out)
+    for d, nv in (('yi', 64000), ('llama2', 32000), ('deepseek', 102400)):
+        nx = lambda f: np.fromfile(os.path.join(root, 'lab/c3/head/m21', d, f + '.arows'), np.int32).reshape(-1, 5)[:, 4]
+        c = np.bincount(nx('train'), minlength=nv).astype(np.float64); w = ptok(os.path.join(root, 'lab/c3/head/m19', d, 'wikiA.ptok'))
+        for sh in (0.3, 0.4, 0.5, 0.7, 0.9):
+            h = hot_mask(c, sh); print('%-8s hot %.1f: cold share of tokens: wikitext-2 train %.4f (n %d) | set next %.4f | zh next %.4f' % (d, sh, (~h[w]).mean(), len(w), (~h[nx('set-nosys')]).mean(), (~h[nx('zh24')]).mean()))
+
 def main():
-    demo(); root = sys.argv[1]; sys.path.insert(0, os.path.join(root, 'lab/llama.cpp-c3/gguf-py')); import gguf
-    want = sys.argv[2:] or ['yi', 'llama2', 'deepseek']
+    demo(); root = sys.argv[1]
+    if 'cov' in sys.argv: return cov(root)
+    sys.path.insert(0, os.path.join(root, 'lab/llama.cpp-c3/gguf-py')); import gguf
+    want = [x for x in sys.argv[2:] if x != 'x-only'] or ['yi', 'llama2', 'deepseek']   # 'x-only': score only the x24 dumps
     for lab, d, m in [("Yi", "yi", "yi15-6b"), ("Llama-2", "llama2", "llama2-7b"), ("DeepSeek", "deepseek", "deepseek7b")]:
         if d not in want: continue
         D = os.path.join(root, 'lab/c3/head/m21', d)
@@ -101,6 +116,11 @@ def main():
                 x = np.asarray(zh[fi[s:s + 4096]], np.float64); Cz += x.T @ x
             arms['B'] = (cA / cA.sum() + cz / cz.sum(), basis(CA + Cz / len(fi)))
             print('   zh: %d rows, fit %d (distinct next %d), scored %d; scored next tokens that are CJK rows: %.3f' % (len(za), len(fi), (cz > 0).sum(), len(si), cjk[za[si, 4]].mean()))
+        if os.path.exists(os.path.join(D, 'x24.arows')):                           # in no calibration: ebony_hr24_zh.py ru:60,ja,ko
+            xa, xh = load('x24')
+            for l, lo, hi in (('ru', 0, 60), ('ja', 60, 110), ('ko', 110, 115)):
+                xi = np.flatnonzero((xa[:, 0] >= lo) & (xa[:, 0] < hi)); ev['other language, in no calibration: %s (oasst1)' % l] = (xa[xi], xh, xi)
+        if 'x-only' in sys.argv: ev = {k: v for k, v in ev.items() if k.startswith('other')}
         cells = [(a, sh, k, M) for a in arms for sh in (0.3, 0.5) for k in (256, 512) for M in (0, 256)]
         hots = {(a, sh): hot_mask(arms[a][0], sh) for a in arms for sh in (0.3, 0.5)}
         sk = {(a, k): make_sketch(W, arms[a][1], k) for a in arms for k in (256, 512)}

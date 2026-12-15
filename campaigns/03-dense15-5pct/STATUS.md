@@ -1022,3 +1022,13 @@ Source `reports/memo-24-work/tom-desk24.md` (*host* counts, *estimated* schedule
 - Tracked change: `tools/c3_k1v_bench.c` gained variant `k1p` and switches `K1V_SHARE2`, `K1V_WARM_ONLY` (existing variants unchanged, identity holds).
 
 | 2026-12-15 | 83 (lead) | Tom's desk tests: ET22 not pass (CPU 1.20 against 1.10; GPU 1.116), GR closed on the CPU; T41 pass (PD as a runtime-only knob); T38a pass (KS −3.15 / −2.71 ms on Llama-2 / DeepSeek with F). |
+
+## Update 2026-12-15 (HR review: closed)
+
+Source `reports/memo-24-work/ebony-hr.md` (Ebony; *host* on dumped positions, not perplexity).
+- **T40 as written: kill met on all three in all four cells.** Best cell (hot 0.5, rank 512) loses 0.138 / 0.080 / 0.258 nat (kill > 0.01), argmax agreement 0.987 / 0.987 / 0.976. Cause: the N7 sketch ranks rows but puts the true token's logit about 9.6 nat low (Llama-2), so every cold next token costs 8 to 11 nat.
+- Chinese arm (oasst1 Chinese, Apache-2.0, beside the lines): 3.50 / 4.03 / 1.72 nat at hot 0.5; other languages 1 to 4.5 nat. A fixed hot set is not inside the budget's intent on these subjects.
+- Variant HR+R (exact rescoring of the sketch's best 256 cold rows) is the closed screen class; out-of-calibration text still pays 0.13 to 0.83 nat. Not opened.
+- **Lead: HR closed.** The 3.0 GB of new dumps for this check (`lab/c3/head/m21/*/{zh24,x24}.*`) deleted; texts kept.
+
+| 2026-12-15 | 84 (lead) | HR closed: T40 kill met on all three (0.080 to 0.258 nat on English, 1.7 to 4.0 nat on Chinese); HR+R not opened. |
