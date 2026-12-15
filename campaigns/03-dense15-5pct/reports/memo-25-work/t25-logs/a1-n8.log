@@ -1,0 +1,2 @@
+RESULT ub 512 sp 0.4 groups down,gu,o,qkv dense_first 8 densew attn_k,attn_v: PPL 19.3641 over 5 chunks; realised zeroed fraction: down 0.4084, gu 0.3868, o 0.3589, qkv 0.3857
+PERCHUNK {"ub": 512, "tag": "sp 0.4 groups down,gu,o,qkv dense_first 8 densew attn_k,attn_v", "nll": [6.727323536016035, 1.519650363174278, 1.7139720692959826, 2.231004428047623, 2.6251493256732266]}

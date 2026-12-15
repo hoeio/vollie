@@ -1,0 +1,17 @@
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1921,9 +1921,13 @@
+     memory_update(false);
+ 
+     llama_memory_context_ptr mctx;
++
++    // Vollie c3 0028 (PD): VOLLIE_C3_PD set (not empty, not "0") splits every decode call into
++    // single-position ubatches, so a prompt runs as decode passes; cparams.n_ubatch and llama_n_ubatch() are unchanged.
++    static const bool vollie_pd = [] { const char * e = getenv("VOLLIE_C3_PD"); return e && *e && strcmp(e, "0") != 0; }();
+ 
+     while (true) {
+-        mctx = memory->init_batch(*balloc, cparams.n_ubatch, embd_all);
++        mctx = memory->init_batch(*balloc, vollie_pd ? 1 : cparams.n_ubatch, embd_all);
+         if (!mctx) {
+             return -2;
+         }

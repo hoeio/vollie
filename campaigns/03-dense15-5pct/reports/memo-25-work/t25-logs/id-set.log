@@ -1,0 +1,2 @@
+RESULT ub 512 sp 0 groups down,gu,o,qkv dense_first 0: PPL 8.0004 over 4 chunks; realised zeroed fraction: -
+PERCHUNK {"ub": 512, "tag": "sp 0 groups down,gu,o,qkv dense_first 0", "nll": [1.7551486247086134, 1.939810525008492, 2.146737383117168, 2.47625650139325]}

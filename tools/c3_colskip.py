@@ -159,6 +159,7 @@ vocab = L.llama_model_get_vocab(model); nv = L.llama_vocab_n_tokens(vocab); text
 toks = (C.c_int32 * (len(text)+16))(); ntok = L.llama_tokenize(vocab, text, len(text), toks, len(text)+16, True, False); assert ntok > 0
 tk = np.ctypeslib.as_array(toks, shape=(ntok,)).copy(); add_bos = L.llama_vocab_get_add_bos(vocab); bos = L.llama_vocab_bos(vocab)
 n_chunks = min(n_chunks, ntok // 512)
+CHUNKS = [int(x) for x in os.environ['C3_CHUNKS'].split(',')] if os.environ.get('C3_CHUNKS') else range(n_chunks)   # memo-25 T-A1: 0-based chunk list (ignores <n_chunks>); unset = unchanged
 b = L.llama_batch_init(512, 0, 1); mem = L.llama_get_memory(ctx); first = 256
 def run_chunk(c):
     ids = tk[c*512:(c+1)*512].copy()
@@ -202,7 +203,7 @@ _kc = collections.Counter((n[1], n[2]) for n in nodes); assert all(_kc[k] == 1 f
 print('consumer plan: %s' % dict(sorted(plan.items())), flush=True)
 print('discovered inputs: %d (%s); thresholds in use: %d' % (len(inp), dict(collections.Counter(v.split(':')[1] for v in inp.values())), len(THR) if mode == 'eval' else 0), flush=True)
 t0 = time.time(); nll = []; line = []
-for c in range(n_chunks):
+for c in CHUNKS:
     lg, ids = run_chunk(c)
     assert not pend, 'inputs not restored: %s' % list(pend)
     if mode == 'calib':

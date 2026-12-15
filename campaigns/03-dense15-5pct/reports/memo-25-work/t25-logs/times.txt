@@ -1,0 +1,30 @@
+2026-12-16 00:10:02 start id-unset load { 4.51 6.35 7.30 }
+2026-12-16 00:10:20 end id-unset rc 0
+2026-12-16 00:10:20 start id-set load { 5.63 6.48 7.32 }
+2026-12-16 00:10:39 end id-set rc 0
+2026-12-16 00:11:39 start a1-stock load { 4.31 5.98 7.06 }
+2026-12-16 00:12:05 end a1-stock rc 0
+2026-12-16 00:12:05 start a1-n0 load { 5.86 6.20 7.11 }
+2026-12-16 00:12:33 end a1-n0 rc 0
+2026-12-16 00:13:33 start a1-n1 load { 3.49 5.56 6.79 }
+2026-12-16 00:14:00 end a1-n1 rc 0
+2026-12-16 00:14:00 start a1-n8 load { 4.46 5.60 6.76 }
+2026-12-16 00:14:29 end a1-n8 rc 0
+2026-12-16 00:14:29 start c-llama2-7b-gu load { 5.63 5.79 6.79 }
+2026-12-16 00:17:10 end c-llama2-7b-gu rc 0
+2026-12-16 00:18:10 start c-llama2-7b-up load { 5.03 6.49 6.94 }
+2026-12-16 00:18:16 end c-llama2-7b-up rc 1
+2026-12-16 00:18:16 start c-deepseek7b-gu load { 5.35 6.53 6.95 }
+2026-12-16 00:20:49 end c-deepseek7b-gu rc 0
+2026-12-16 00:21:49 start c-deepseek7b-up load { 4.93 6.65 6.98 }
+2026-12-16 00:21:55 end c-deepseek7b-up rc 1
+2026-12-16 00:21:55 start b-stock load { 5.20 6.65 6.97 }
+2026-12-16 01:12:16 end b-stock rc 0
+2026-12-16 02:40:19 start b-rule load { 4.71 11.33 13.86 }
+2026-12-16 03:11:08 end b-rule rc 0
+2026-12-16 03:11:08 ALL DONE
+2026-12-16 03:11:15 start c-llama2-7b-gate load { 5.62 6.24 7.15 }
+2026-12-16 03:14:06 end c-llama2-7b-gate rc 0
+2026-12-16 03:15:06 start c-deepseek7b-gate load { 4.46 6.29 7.02 }
+2026-12-16 03:17:45 end c-deepseek7b-gate rc 0
+2026-12-16 03:17:45 B DONE

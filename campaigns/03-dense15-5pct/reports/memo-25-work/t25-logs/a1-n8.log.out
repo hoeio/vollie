@@ -1,0 +1,6 @@
+consumer plan: {'inplace:down': 30, 'inplace:gu': 30, 'inplace:o': 30, 'restore:qkv': 30}
+discovered inputs: 120 ({'qkv': 30, 'o': 30, 'gu': 30, 'down': 30}); thresholds in use: 120
+[156]834.9097 4s
+[156]834.9097,[267]61.7743,[1]27.6691,[32]21.0729 18s
+RESULT ub 512 sp 0.4 groups down,gu,o,qkv dense_first 8 densew attn_k,attn_v: PPL 19.3641 over 5 chunks; realised zeroed fraction: down 0.4084, gu 0.3868, o 0.3589, qkv 0.3857
+PERCHUNK {"ub": 512, "tag": "sp 0.4 groups down,gu,o,qkv dense_first 8 densew attn_k,attn_v", "nll": [6.727323536016035, 1.519650363174278, 1.7139720692959826, 2.231004428047623, 2.6251493256732266]}

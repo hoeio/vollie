@@ -1089,3 +1089,13 @@ Sources `reports/memo-25-work/bonnie.md`, `ebony.md` (all *estimated* unless *ho
   Order after P0: T-A1, T-C, T-B (one at a time, load gate).
 
 | 2026-12-15 | 92 (lead) | memo-25: Z5 exact 16.22 / 12.26 / 12.50 (bus sum binds at about 44 GB/s; B4 missing from lists); no better published rule; DeepSeek's 40 % failure is two whitespace-led chunks; T-A1, T-C, T-B written before the runs; P0 with Tom. |
+
+## Update 2026-12-16 (P0, T-A1, T-C, T-B scored)
+
+Sources `reports/memo-25-work/tom-p0.md`, `tom-tests25.md` (Tom, *host*). Lead's verdicts against the lines written 2026-12-15:
+- **P0 (PD knob, `patches/llama.cpp-c3/0028-pd-knob.patch`): pass.** Knob unset: per-chunk identical to the build without it at `-b 512`, `-ub 32`, `-ub 1`. Knob set: `-b 512` and `-ub 32` equal `-ub 1`. Host prefill 2.2 to 2.4 x slower per token with the knob (the `-ub 1` rate), so PD lengthens time to first token. Build note: `vollie-release.h` needs `<cstdio>` with KleidiAI on Apple clang (not fixed in the series).
+- **T-A1: kill met.** At `dense_first` 8 chunk 156 gets worse (+3.76 → +4.84 nat per token) while 267 recovers (+0.019). The position guard is closed; DeepSeek stays at 38 %; T-A2 not run. `tools/c3_colskip.py` gained `C3_CHUNKS` (unset unchanged, checked).
+- **T-C: not scored.** Arm (ii) as written cannot run (the tool reads `ffn_gate` before `ffn_up`). The mirror arm (unscored deviation) gives gate alone 0.42 / 0.45 of the both-sparse damage, inferring up alone at 0.58 / 0.55, inside the symmetric band. The lead does not pursue per-matrix levels (expected value small, test not scorable).
+- **T-B: pass.** Llama-2 40 % at `-ub 1` over 120 chunks: 1.0366 (SE 0.0030); paired `-ub 1` − `-b 512` +0.0047 at 1.96 SE (inside 2 SE). **Llama-2's B16 share is now 40 %** (T30's 40-chunk record stays as written). Z5 at 42 / 40 / 38 %: about 16.22 / 12.78 / 12.50 tok/s at 2,150 (*estimated*; Llama-2 by memo-25's 0.11 tok/s per point, not re-run in Bonnie's script).
+
+| 2026-12-16 | 93 (lead) | P0 pass (PD knob identical off, -b 512 = -ub 1 on); T-A1 kill (DeepSeek stays 38 %); T-C not scorable (symmetric by inference, not pursued); T-B pass, Llama-2 share 40 % (Z5 Llama-2 about 12.78, *estimated*). |
