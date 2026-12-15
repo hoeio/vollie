@@ -33,6 +33,8 @@
 #   LIBS_FROM=<lib/arm64-v8a of the r28 APK> EXTRA_RUNTIMES="c1=lab/dist-c2/vollie-c2-1.28.0+28-research-r28-c1.apk
 #     stock=lab/dist-c2/vollie-c2-1.28.0+28-research-r28-stock.apk" tools/c2_build_kit.sh lab/llama.cpp-c1r28 lab/app-c2 \
 #     patches/llama.cpp patches/llama.cpp-c1-olmoe
+#   HF_RESULTS_TOKEN (kit r47, app-c3 0017; default unset): compiled in as --dart-define=VOLLIE_RESULTS_TOKEN for the
+#   report upload to HoeioUser/vollie-results; never written to a file. Unset: the app says it has no token.
 # out: lab/dist-c2/vollie-c2-<version>-research-<kit>.apk and BUILD-<kit>.txt; the app's assets/kit_build.json
 #      (llama.cpp commit, sha256 of every series patch, app patch and built library) goes into the kit's report.
 set -eu
@@ -109,7 +111,7 @@ if [ -n "${APP_ID_SUFFIX:-}" ]; then
 fi
 # Stale hook caches shipped an old libllama.so in campaign 1 (R39): wipe them and flutter clean.
 rm -rf "$APP/.dart_tool/hooks_runner/shared/llamadart" "$APP/.dart_tool/hooks_runner/llamadart" "$APP/.dart_tool/flutter_build"
-(cd "$APP" && flutter clean >/dev/null && LLAMADART_ALLOW_LEGACY_LOCAL_BUNDLES=1 flutter build apk --release)
+(cd "$APP" && flutter clean >/dev/null && LLAMADART_ALLOW_LEGACY_LOCAL_BUNDLES=1 flutter build apk --release ${HF_RESULTS_TOKEN:+--dart-define=VOLLIE_RESULTS_TOKEN=$HF_RESULTS_TOKEN})
 A=$APP/build/app/outputs/flutter-apk/app-release.apk; X=$(mktemp -d)
 for f in "$M/libllama.so" "$M/libggml-cpu-android_armv8.2_2.so" $EXTRA; do
   b=$(basename "$f"); unzip -o -q "$A" "lib/arm64-v8a/$b" -d "$X"

@@ -1070,3 +1070,9 @@ Kit r46 built by Tom (`reports/memo-24-work/tom-kit-r46.md`): identity with the 
 The owner created `prereg-R83` at `8e2c407` (checked with `git ls-remote`). The lead uploaded kit r46 to `HoeioUser/vollie-kits` as `r46/` (APK, `BUILD-r46.txt`, `SHA256SUMS`) with the owner's token (not stored). R83 is ready for the owner's phone run (pre-registration §8).
 
 | 2026-12-15 | 90 (lead) | `prereg-R83` tagged by the owner; kit r46 uploaded to HF `r46/`; R83 waits for the owner's phone run. |
+
+## Update 2026-12-15 (kit r47: R83 amendment 1)
+
+Owner allowed automatic result upload from research kits (ADB not available). Kit r47 = r46 + upload of the saved report to the private HF repo `HoeioUser/vollie-results` (`r83/`), after the last block; all 14 native libraries and `classes.dex` byte-identical to r46 (`reports/memo-24-work/tom-kit-r47.md`). Fine-grained token (write to `vollie-results` only; `vollie-kits` blocked, checked by the lead), injected at build, in no tracked file. `prereg/R83-amendment-1.md` records the change; no cell, band or line changed. Upload of `r47/` follows this push; the owner tags `prereg-R83-a1` on this commit.
+
+| 2026-12-15 | 91 (lead) | R83 amendment 1: kit r47 (auto-upload to `vollie-results`, native libs identical to r46). |

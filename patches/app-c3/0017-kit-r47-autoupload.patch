@@ -1,0 +1,296 @@
+diff --git a/lib/assistant.dart b/lib/assistant.dart
+--- a/lib/assistant.dart
++++ b/lib/assistant.dart
+@@ -10,6 +10,7 @@ import 'package:llamadart/llamadart.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ 
+ import 'device.dart';
++import 'hf_upload.dart';
+ import 'model_store.dart';
+ 
+ part 'research.dart';
+diff --git a/lib/hf_upload.dart b/lib/hf_upload.dart
+new file mode 100644
+--- /dev/null
++++ b/lib/hf_upload.dart
+@@ -0,0 +1,58 @@
++import 'dart:convert';
++import 'dart:io';
++
++/// Kit r47: uploads a finished report to the private Hugging Face model repo [HfUpload.repo] through the commit API
++/// (owner, 2026-12-15: research kits may upload results; the owner has no ADB). Pure Dart (no Flutter), so a host script
++/// can run the same request. The token is compiled in with --dart-define=VOLLIE_RESULTS_TOKEN=... and is never in a
++/// tracked file; a build without it reports that and keeps the local file.
++class HfUpload {
++  static const repo = 'HoeioUser/vollie-results';
++  static const token = String.fromEnvironment('VOLLIE_RESULTS_TOKEN');
++  static const contentType = 'application/x-ndjson';
++  static Uri get commitUri => Uri.parse('https://huggingface.co/api/models/$repo/commit/main');
++
++  /// The NDJSON body: a header line, then one file op per entry of [files] (path -> bytes, base64) and one delete op per
++  /// entry of [delete].
++  static String body(String summary, Map<String, List<int>> files, {List<String> delete = const []}) => [
++        {'key': 'header', 'value': {'summary': summary, 'description': ''}},
++        for (final e in files.entries) {'key': 'file', 'value': {'content': base64Encode(e.value), 'path': e.key, 'encoding': 'base64'}},
++        for (final p in delete) {'key': 'deletedFile', 'value': {'path': p}},
++      ].map(jsonEncode).join('\n');
++
++  /// One POST; returns the HTTP status (throws on network errors).
++  static Future<int> post(String body, {String tok = token}) async {
++    final c = HttpClient()..connectionTimeout = const Duration(seconds: 20);
++    try {
++      final rq = await c.postUrl(commitUri);
++      rq.headers.set(HttpHeaders.authorizationHeader, 'Bearer $tok');
++      // exactly this: with '; charset=utf-8' the commit API answers 400 ("expected string ... at value.summary", host 2026-12-15)
++      rq.headers.set(HttpHeaders.contentTypeHeader, contentType);
++      rq.add(utf8.encode(body));
++      final rs = await rq.close().timeout(const Duration(seconds: 120));
++      await rs.drain<void>();
++      return rs.statusCode;
++    } finally {
++      c.close(force: true);
++    }
++  }
++
++  /// Uploads [bytes] to `<dir>/<name>`, up to [tries] attempts with 5, 15, 45 s waits. Returns null on success, else
++  /// the last error.
++  static Future<String?> upload(String dir, String name, List<int> bytes, {int tries = 4, String tok = token}) async {
++    if (tok.isEmpty) return 'this build has no upload token';
++    final b = body('$dir/$name', {'$dir/$name': bytes});
++    String err = '';
++    for (var i = 0; i < tries; i++) {
++      if (i > 0) await Future<void>.delayed(Duration(seconds: 5 * [1, 3, 9, 27][i - 1]));
++      try {
++        final s = await post(b, tok: tok);
++        if (s == 200 || s == 201) return null;
++        err = 'HTTP $s';
++        if (s == 400 || s == 401 || s == 403 || s == 404) break; // request, token or repo wrong: retrying does not help
++      } catch (e) {
++        err = '$e';
++      }
++    }
++    return err;
++  }
++}
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,8 +46,14 @@ typedef RunSpec = ({String id, String model, String proto, String group, String
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r46';
+-  static const app = '1.46.0+46';
++  static const kit = 'r47';
++  static const app = '1.47.0+47';
++  /// r47: kit r46's measurement unchanged (same native libraries) plus the HF upload; the c3 probe report keeps r46's
++  /// name and 'kit' field so R83's parser and pre-registration stay valid ('app' says 1.47.0+47).
++  static const c3ProbeKit = 'r46';
++  /// r47: the HF path prefix of the c3 probe report (HoeioUser/vollie-results, `r83/<file>`).
++  static const c3UploadDir = 'r83';
++  static bool c3Uploading = false;
+ 
+   /// r28: the owner's label for the session, chosen on the start screen before the kit can start (memo-31 §7: session A
+   /// with Samsung's deep-sleeping list, session B without). Recorded in the report and in every cap probe.
+@@ -1013,7 +1019,7 @@ extension Research on Assistant {
+     try {
+       started = ((jsonDecode(r) as Map)['started'] as String).replaceAll(':', '').substring(0, 15);
+     } catch (_) {}
+-    final name = '${residency ? 'vollie-residency' : c3 ? 'vollie-c3probe' : probe ? 'vollie-capprobe' : 'vollie-research'}-${Research.kit}-$started.json';
++    final name = '${residency ? 'vollie-residency' : c3 ? 'vollie-c3probe' : probe ? 'vollie-capprobe' : 'vollie-research'}-${c3 ? Research.c3ProbeKit : Research.kit}-$started.json';
+     final tmp = File('$dir/$name');
+     tmp.writeAsStringSync(r);
+     try {
+@@ -1197,7 +1203,7 @@ extension Research on Assistant {
+     final b0 = await DeviceProfile.battery();
+     final blocks = <Map<String, Object?>>[];
+     Future<Map<String, Object?>> report({String? running, bool done = false}) async => <String, Object?>{
+-          'kind': 'c3_probe', 'kit': Research.kit, 'app': Research.app, 'started': started.toIso8601String(),
++          'kind': 'c3_probe', 'kit': Research.c3ProbeKit, 'app': Research.app, 'started': started.toIso8601String(),
+           'finished': done ? DateTime.now().toIso8601String() : null, 'running_block': running, 'stopped_early': _stopTest,
+           'session_label': Research.sessionLabel, 'deep_sleeping_list': Research.deepSleep.value,
+           'power_start': p0, 'label': label, 'power_end': done ? await DeviceProfile.powerState() : null,
+@@ -1217,7 +1223,7 @@ extension Research on Assistant {
+       final js = jsonEncode(r);
+       await _prefs.setString(Research.c3ProbeKey, js);
+       try {
+-        File('$dir/c3probe-${Research.kit}-${started.toIso8601String().replaceAll(':', '').substring(0, 15)}.json').writeAsStringSync(js);
++        File('$dir/c3probe-${Research.c3ProbeKit}-${started.toIso8601String().replaceAll(':', '').substring(0, 15)}.json').writeAsStringSync(js);
+       } catch (_) {}
+     }
+     try {
+@@ -1286,7 +1292,16 @@ extension Research on Assistant {
+       await DeviceProfile.keepScreenOn(false);
+       researching = false;
+       optimizing = null;
+-      kitNote = 'c3 probe done ($label, ${Research.sessionLabel}). Save it to Downloads and send the file.';
++      kitNote = 'c3 probe done ($label, ${Research.sessionLabel}). Saving to Downloads and uploading ...';
++      _kitChanged();
++      // r47: only now, after the last block, the network: the same bytes as "Save c3 probe to Downloads" go to HF.
++      String saved;
++      try {
++        saved = 'saved in Downloads as ${await saveResearchToDownloads(c3: true)}';
++      } catch (e) {
++        saved = 'not saved to Downloads ($e); use "Save c3 probe to Downloads"';
++      }
++      kitNote = 'c3 probe done ($label, ${Research.sessionLabel}); $saved. ${await uploadC3Probe()}';
+       _kitChanged();
+       if (home != null) {
+         try {
+@@ -1296,6 +1311,30 @@ extension Research on Assistant {
+     }
+   }
+ 
++  /// r47: uploads the last c3 probe report (complete, or partial after a stop) to HF as `r83/<the Downloads name>`, the
++  /// same bytes. Returns a line for the kit note; the local report is kept either way.
++  Future<String> uploadC3Probe() async {
++    final r = c3ProbeReport;
++    if (r == null) return 'No c3 probe report to upload.';
++    if (Research.c3Uploading) return 'An upload is already running.';
++    var started = 'report';
++    try {
++      started = ((jsonDecode(r) as Map)['started'] as String).replaceAll(':', '').substring(0, 15);
++    } catch (_) {}
++    final name = 'vollie-c3probe-${Research.c3ProbeKit}-$started.json';
++    Research.c3Uploading = true;
++    _kitChanged();
++    try {
++      final err = await HfUpload.upload(Research.c3UploadDir, name, utf8.encode(r));
++      return err == null
++          ? 'Uploaded to Hugging Face as ${Research.c3UploadDir}/$name; nothing to send.'
++          : 'UPLOAD FAILED ($err). The report is kept on the phone; tap "Upload c3 probe to HF" to retry, or send the Downloads file.';
++    } finally {
++      Research.c3Uploading = false;
++      _kitChanged();
++    }
++  }
++
+   /// r41: the R78 residency report's key ([researchRun] with r78 true); R73's report keeps [Assistant._researchKey].
+   static const residencyKey = 'residency_report';
+   String? get residencyReport => _prefs.getString(Research.residencyKey);
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -442,6 +442,19 @@ class _PerformanceCard extends StatelessWidget {
+           icon: const Icon(Icons.save_alt_rounded),
+           label: const Text('Save c3 probe to Downloads'),
+         ),
++      // r47: retry the HF upload of the last c3 probe report (complete or partial)
++      if (!assistant.researching && assistant.c3ProbeReport != null)
++        TextButton.icon(
++          onPressed: Research.c3Uploading
++              ? null
++              : () async {
++                  final m = ScaffoldMessenger.of(context);
++                  final s = await assistant.uploadC3Probe();
++                  m.showSnackBar(SnackBar(content: Text(s)));
++                },
++          icon: const Icon(Icons.cloud_upload_rounded),
++          label: Text(Research.c3Uploading ? 'Uploading c3 probe to HF ...' : 'Upload c3 probe to HF'),
++        ),
+       // Research kit r27: the models of Research.kitModels (memo-30); the kit's own files are fetched here first.
+       if (!assistant.kitModelReady)
+         assistant.researching
+@@ -453,7 +466,7 @@ class _PerformanceCard extends StatelessWidget {
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r46 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r47 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -469,25 +482,25 @@ class _PerformanceCard extends StatelessWidget {
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run research kit r46: choose the session label first' : 'Run research kit r46 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                    label: Text(v == null ? 'Run research kit r47: choose the session label first' : 'Run research kit r47 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+                   ),
+                   // r41 (R78): the residency probe, a separate action
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r78: true),
+                     icon: const Icon(Icons.memory_rounded),
+-                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r46: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r47: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
+                   ),
+                   // r42 (R73 amendment 2): R73's run list with 60 s rests, touch and the chunked hold + touch pass
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r73b: true),
+                     icon: const Icon(Icons.timer_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r46: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r47: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
+                   ),
+                   // r45 (R81): base (no-sub) vs m17 (+ c3 0019, 0020, 0021) in real decode, R80's design
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r81: true),
+                     icon: const Icon(Icons.compare_arrows_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R81: choose the session label first' : 'Run c3 decode R81 (kit r46: base vs m17, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R81: choose the session label first' : 'Run c3 decode R81 (kit r47: base vs m17, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
+                   ),
+                   // r46 (R83): model-free lane probe, blocks r46a, r46b, r46c0-9
+                   OutlinedButton.icon(
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@ name: vollie
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.46.0+46
++version: 1.47.0+47
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/test/hf_upload_test.dart b/test/hf_upload_test.dart
+new file mode 100644
+--- /dev/null
++++ b/test/hf_upload_test.dart
+@@ -0,0 +1,24 @@
++import 'dart:convert';
++
++import 'package:flutter_test/flutter_test.dart';
++import 'package:vollie/hf_upload.dart';
++
++void main() {
++  test('kit r47: HF commit body (NDJSON header + base64 file op + delete op)', () {
++    final bytes = utf8.encode('{"kind":"c3_probe","blocks":[]}\n');
++    final b = HfUpload.body('r83/x.json', {'r83/x.json': bytes}, delete: ['r83/old.json']);
++    final l = b.split('\n').map((s) => jsonDecode(s) as Map).toList();
++    expect(l.length, 3);
++    expect(l[0], {'key': 'header', 'value': {'summary': 'r83/x.json', 'description': ''}});
++    expect(l[1]['key'], 'file');
++    expect(l[1]['value']['path'], 'r83/x.json');
++    expect(l[1]['value']['encoding'], 'base64');
++    expect(base64Decode(l[1]['value']['content'] as String), bytes); // the same bytes round-trip
++    expect(l[2], {'key': 'deletedFile', 'value': {'path': 'r83/old.json'}});
++    expect(HfUpload.contentType, 'application/x-ndjson'); // no charset: HF answers 400 with one
++    expect(HfUpload.commitUri.toString(), 'https://huggingface.co/api/models/HoeioUser/vollie-results/commit/main');
++  });
++  test('kit r47: no token -> no request, a clear error', () async {
++    expect(await HfUpload.upload('r83', 'x.json', [1], tok: ''), 'this build has no upload token');
++  });
++}
+diff --git a/tool/hf_selftest.dart b/tool/hf_selftest.dart
+new file mode 100644
+--- /dev/null
++++ b/tool/hf_selftest.dart
+@@ -0,0 +1,18 @@
++// Kit r47 host check: the app's own request (lib/hf_upload.dart) uploads a small dummy JSON to
++// HoeioUser/vollie-results as r83/selftest-<time>.json, then deletes it with a second commit.
++// usage: dart run tool/hf_selftest.dart   (token from the env var HF_RESULTS_TOKEN; never written to a file)
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:vollie/hf_upload.dart';
++
++Future<void> main() async {
++  final tok = Platform.environment['HF_RESULTS_TOKEN'] ?? '';
++  final name = 'selftest-${DateTime.now().toUtc().toIso8601String().replaceAll(':', '').substring(0, 15)}.json';
++  final up = await HfUpload.upload('r83', name, utf8.encode('{"kind":"selftest","kit":"r47"}\n'), tok: tok);
++  print('upload r83/$name: ${up ?? 'ok'}');
++  if (up != null) exit(1);
++  final del = await HfUpload.post(HfUpload.body('delete r83/$name', {}, delete: ['r83/$name']), tok: tok);
++  print('delete r83/$name: HTTP $del');
++  exit(del == 200 ? 0 : 1);
++}
