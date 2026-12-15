@@ -1064,3 +1064,9 @@ Owner, 2026-12-15: "좋습니다. 권고대로 하죠" (the lead's recommendatio
 Kit r46 built by Tom (`reports/memo-24-work/tom-kit-r46.md`): identity with the knob unset (per-chunk perplexity equals r45, *host*), E6 and B host gates pass (A + C fallback not needed). APK sha256 `edd5ca56…d0b8`. Lead filled the hashes into `prereg/R83-probe-lane.md` and recorded four pre-data changes in a dated note (correctness rule against a half-rounded reference at 1e-4; A2 runs K1; block C load phase ends after 188 passes; file names). No band, pass or kill line changed. **This commit is the one for the owner's tag `prereg-R83`.** Upload to `HoeioUser/vollie-kits` `r46/` follows the tag.
 
 | 2026-12-15 | 89 (lead) | Kit r46 built (identity and host gates pass); R83 pre-registration final with hashes and a dated pre-data note; ready for tag `prereg-R83`, then upload. |
+
+## Update 2026-12-15 (R83 tagged and uploaded)
+
+The owner created `prereg-R83` at `8e2c407` (checked with `git ls-remote`). The lead uploaded kit r46 to `HoeioUser/vollie-kits` as `r46/` (APK, `BUILD-r46.txt`, `SHA256SUMS`) with the owner's token (not stored). R83 is ready for the owner's phone run (pre-registration §8).
+
+| 2026-12-15 | 90 (lead) | `prereg-R83` tagged by the owner; kit r46 uploaded to HF `r46/`; R83 waits for the owner's phone run. |
