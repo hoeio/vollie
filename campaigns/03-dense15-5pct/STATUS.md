@@ -1058,3 +1058,9 @@ Owner approved drafting (2026-12-15, "좋습니다. 진행하죠"). Draft `prere
 Owner, 2026-12-15: "좋습니다. 권고대로 하죠" (the lead's recommendations on draft §9): (1) D6 replaces D2, ED1 left out; (2) E6 strip-scales kernel (ED2) added to block A as a third kernel; (3) if B fails its host gate, the round runs with A and C only (amendment before upload); (4) block C's about 3.9 GB peak accepted (other apps closed before the run; results saved after every block). Next: Clyde folds these into the pre-registration (E6 lines written before any build result is seen); Tom builds kit r46 (patch 0027, knob off by default, identity checks); the final pre-registration with hashes is committed and pushed before upload; the owner creates `prereg-R83`.
 
 | 2026-12-15 | 88 (lead) | Owner accepted the lead's recommendations on the R83 draft (D6 for D2, E6 kernel added, A+C fallback, 3.9 GB peak); Clyde finalises, Tom builds kit r46. |
+
+## Update 2026-12-15 (kit r46 built; R83 pre-registration final with hashes)
+
+Kit r46 built by Tom (`reports/memo-24-work/tom-kit-r46.md`): identity with the knob unset (per-chunk perplexity equals r45, *host*), E6 and B host gates pass (A + C fallback not needed). APK sha256 `edd5ca56…d0b8`. Lead filled the hashes into `prereg/R83-probe-lane.md` and recorded four pre-data changes in a dated note (correctness rule against a half-rounded reference at 1e-4; A2 runs K1; block C load phase ends after 188 passes; file names). No band, pass or kill line changed. **This commit is the one for the owner's tag `prereg-R83`.** Upload to `HoeioUser/vollie-kits` `r46/` follows the tag.
+
+| 2026-12-15 | 89 (lead) | Kit r46 built (identity and host gates pass); R83 pre-registration final with hashes and a dated pre-data note; ready for tag `prereg-R83`, then upload. |

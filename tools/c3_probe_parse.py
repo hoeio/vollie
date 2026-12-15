@@ -7,6 +7,7 @@
 # x4 la dl= / stopped_at= / flush_recovered=, the x4f no-flush check (x4 la nf), x4 dl per block, x4 pin (x4i), x4 hang and the
 # block's 'hang' flag (the app's per-block timeout); kit r37, 0009-r37-cells: the R76 blocks x4sc / x4sg / x4sh under "R76", see r37report;
 # kit r38, 0012-r38-cells: the R77 blocks udk1 / udr1 / y1bd (the 'ud' lines and their 'x4 <blk> can' canaries) under "R77", see r38report.
+# kit r46, 0027-r46-lane-probe: the R83 blocks r46a / r46b / r46c0-9 (the 'r46' lines) under "R83", see r46report.
 # usage: python3 -I tools/c3_probe_parse.py <vollie-c3probe-r29-*.json>      python3 -I tools/c3_probe_parse.py --selftest
 # Every number it prints is *device* (from the phone's lines); the ratios are arithmetic on them. A cell whose workers did
 # not all stay on their cpu (cpu_ok < n) is marked '*' and should not be used for a claim.
@@ -28,7 +29,7 @@ def num(v):
 
 def parse(rep):
     out = {'p2': [], 'p2hot': [], 'p2col': [], 'p2col_id': None, 'x1': [], 'x2': [], 'x1gpu': [], 'p1': [], 'p1_info': {},
-           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [],
+           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [],
            'gates': [], 'errors': [], 'meta': {k: rep.get(k) for k in ('kit', 'app', 'started', 'label', 'session_label',
                                                                           'deep_sleeping_list', 'stopped_early', 'model_unloaded')}}
     for b in rep.get('blocks', []):
@@ -38,6 +39,10 @@ def parse(rep):
             out['errors'].append('%s: %s' % (b.get('block'), b['error']))
         if b.get('hang'):   # kit r36: the app's per-block timeout; lines are what the block wrote to x4-live-<blk>.txt
             out['errors'].append('%s: hung (block did not return; lines from the live file)' % b.get('block'))
+        if str(b.get('block', '')).startswith('r46'):   # kit r46: per-block power state for R83's voids
+            pw = b.get('power_before') or {}
+            out['blk46'].append({'block': b.get('block'), 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
+                                 'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
         for line in b.get('lines', []):
             if 'c3-probe:' not in line:
                 continue
@@ -46,6 +51,9 @@ def parse(rep):
                 out['meta']['%s_s' % tag] = f.get('s')
             elif 'error' in f:
                 out['errors'].append(' '.join(line.split('c3-probe:', 1)[1].split()))
+            elif tag == 'r46':   # kit r46: 'r46 a cell ...' -> ('a_cell', f, block); 'r46 b rep=0 ...' -> ('b', ...)
+                w = line.split('c3-probe:', 1)[1].split()
+                out['r46'].append((w[1] + ('_' + w[2] if len(w) > 2 and '=' not in w[2] else ''), f, b.get('block')))
             elif tag == 'hdr':
                 out['hdr'].append((b.get('block'), line.split('c3-probe:', 1)[1].split()[1], f))
             elif tag == 'p2d' and 'k1_keep100' in f:
@@ -317,6 +325,7 @@ def report(p):
     L += x4report(p['x4'])
     L += r37report(p['x4'])
     L += r38report(p['ud'])
+    L += r46report(p)
     L += header(p['hdr'])
     return '\n'.join(L)
 
@@ -676,6 +685,155 @@ def r38report(ud):
     return L
 
 
+# ---- kit r46 (R83, prereg/R83-probe-lane.md): the lines are scored here as the pre-registration writes them; every input is *device*,
+# every ratio arithmetic on them. The verdict words repeat the written lines; the lead scores the round.
+E6_BYTES = 0.9461   # prereg §4: touched bytes with the 11-bit index / with fp16 scales at keep 0.6 (k6's divisor, as written)
+
+
+def med(v):
+    v = [x for x in v if x is not None]
+    return statistics.median(v) if v else None
+
+
+def fmt(v, f='%.3f'):
+    return '-' if v is None else f % v
+
+
+def r46report(p):
+    R = p.get('r46') or []
+    if not R and not p.get('blk46'):
+        return []
+    by = {}
+    for kind, f, blk in R:
+        by.setdefault(kind, []).append(dict(f, block=blk))
+    L = ['\nR83 (kit r46; numbers *device*; ratios arithmetic on them)']
+    for b in p.get('blk46', []):
+        L.append('  block %(block)s: plugged=%(plugged)s power_save=%(power_save)s gate_timeout=%(gate_timeout)s error=%(error)s hang=%(hang)s lines=%(lines)s' % b)
+    void_blk = {b['block'] for b in p.get('blk46', []) if b['plugged'] or b['power_save'] or b['error'] or b['hang']}
+    for k in ('therm', 'build', 'info', 'a_setup', 'a_shape', 'b_setup', 'b_alloc'):
+        for f in by.get(k, []):
+            L.append('  %s: ' % k + ', '.join('%s=%s' % kv_ for kv_ in f.items() if kv_[0] not in ('text',)))
+    # A and A-E6
+    cells = {}
+    for f in by.get('a_cell', []):
+        cells.setdefault((f['m'], f['k'], f['seed'], f['kern'], f['keep']), []).append(num(f['dev_us_p50']))
+    t = {k: med([x for x in v if x and x > 0]) for k, v in cells.items()}
+    nums = by.get('a_num', [])
+    bad = {(f['kern'], f['keep']) for f in nums if f.get('ok') != '1'}
+    if by.get('a_cell'):
+        L.append('\nA cells (device time per launch, median of the 200 timed, mean of the two passes)')
+        table(L, by['a_cell'], ['m', 'k', 'seed', 'pass', 'kern', 'keep', 'kept', 'touched_mb', 'dev_us_p50', 'wall_us', 'gbs', 'wall_gbs', 'err', 'gpu_mhz', 'thermal_pwrlevel'])
+    if nums:
+        L.append('\nA numerics (pass 1; ok = largest error <= 1e-3 of the reference RMS)')
+        table(L, nums, ['m', 'k', 'seed', 'kern', 'keep', 'kept', 'nonempty', 'diff_vs_row', 'diff_vs_strip', 'max_err_rms', 'max_err_hw_rms', 'ok'])
+    kg6, kg1, k6 = [], [], []
+    for (m_, k_, s_, kern, keep), v in t.items():
+        if kern != 'row' or v is None:
+            continue
+        s6, s1, e6 = t.get((m_, k_, s_, 'strip', '0.6')), t.get((m_, k_, s_, 'strip', '1.0')), t.get((m_, k_, s_, 'e6', '0.6'))
+        kg6.append(s6 / v / 0.6 if s6 else None); kg1.append(s1 / v if s1 else None)
+    for (m_, k_, s_, kern, keep), v in t.items():
+        if kern == 'strip' and keep == '0.6' and v and t.get((m_, k_, s_, 'e6', '0.6')):
+            k6.append(t[(m_, k_, s_, 'e6', '0.6')] / v / E6_BYTES)
+    rowg = med([num(f['gbs']) for f in by.get('a_cell', []) if f['kern'] == 'row'])
+    a2 = by.get('a2', [])
+    a2s = num(a2[0]['sum_gbs']) if a2 else None
+    KG, KG1, K6 = med(kg6), med(kg1), med(k6)
+    strip_void = ('strip', '0.6') in bad or ('strip', '1.0') in bad or ('row', '1.0') in bad
+    e6_void = strip_void or ('e6', '0.6') in bad or ('e6', '1.0') in bad
+    a_void = 'r46a' in void_blk
+    L.append('\nR83 A: row GB/s (median) %s; kg at keep 0.6 (median of %d) %s; kg at keep 1.0 %s; A2 sum %s GB/s (gpu %s, cpu %s)' % (
+        fmt(rowg, '%.2f'), len([x for x in kg6 if x]), fmt(KG), fmt(KG1), fmt(a2s, '%.2f'), a2[0].get('gpu_gbs', '-') if a2 else '-', a2[0].get('cpu_gbs', '-') if a2 else '-'))
+    d1 = [int(f['diff_vs_row']) for f in nums if f['kern'] == 'strip' and f['keep'] == '1.0' and f.get('diff_vs_row', '-1') != '-1']
+    de = [int(f['diff_vs_strip']) for f in nums if f['kern'] == 'e6' and f.get('diff_vs_strip', '-1') != '-1']
+    L.append('  elements strip 1.0 vs row: %s; E6 vs strip: %s; faulty kernels (void): %s' % (d1 or '-', de or '-', sorted(bad) or 'none'))
+    if a_void or strip_void or KG is None or a2s is None:
+        va = 'VOID or not measured' + (' (block void)' if a_void else '') + (' (strip / row faulty)' if strip_void else '')
+    elif KG > 2.0 or a2s < 38:
+        va = 'KILL (kg > 2.0 or A2 sum < 38)'
+    elif KG <= 1.30:
+        va = 'PASS (kg <= 1.30 and A2 sum >= 38)'
+    else:
+        va = 'OPEN (1.30 < kg <= 2.0; re-price; Llama-2 under 12 above kg 1.40)'
+    L.append('  A as written: ' + va)
+    L.append('R83 A-E6: k6 = (t_E6 / t_strip at keep 0.6) / %.4f, median of %d: %s' % (E6_BYTES, len(k6), fmt(K6)))
+    if a_void or e6_void or K6 is None:
+        ve = 'VOID or not measured'
+    elif K6 > 1.10:
+        ve = 'KILL (k6 > 1.10)'
+    elif K6 <= 1.05:
+        ve = 'PASS (k6 <= 1.05)'
+    else:
+        ve = 'OPEN (1.05 < k6 <= 1.10)'
+    L.append('  A-E6 as written: ' + ve)
+    # B
+    reps = by.get('b', [])
+    if reps:
+        L.append('\nB repeats')
+        table(L, reps, ['rep', 'order', 'launched_dev_us', 'launched_wall_us', 'pers_dev_us', 'nowait_dev_us', 'jf_us', 'rf', 'join_seen_p50_us', 'diff_pers', 'diff_nowait',
+                        'wd_pers', 'wd_nowait', 'exit_pers', 'exit_nowait', 'err'])
+    ch = [f for k, f, blk in p.get('x4', []) if k == 'child' and f.get('blk') == 'r46b_c']
+    wd = any(f.get('wd_pers') == '1' or f.get('wd_nowait') == '1' for f in reps)
+    ok = [f for f in reps if f.get('wd_pers') == '0' and f.get('wd_nowait') == '0' and (num(f.get('pers_dev_us')) or 0) > 0 and (num(f.get('nowait_dev_us')) or 0) > 0]
+    JF, RF = med([num(f['jf_us']) for f in ok]), med([num(f['rf']) for f in ok])
+    diff = sum(1 for f in reps if f.get('diff_pers') != '0' or f.get('diff_nowait') != '0')
+    L.append('R83 B: J_F (median of %d) %s us; r_F %s; watchdog %s; repeats with differing elements %d; child %s' % (
+        len(ok), fmt(JF, '%.2f'), fmt(RF, '%.4f'), int(wd), diff, ', '.join('rc=%s timeout=%s' % (f.get('rc'), f.get('timeout')) for f in ch) or '-'))
+    if wd or 'r46b' in void_blk or any(f.get('timeout') == '1' for f in ch) or JF is None:
+        vb = 'VOID (watchdog, hang, block void or not measured)'
+    elif JF > 18 or RF < 0.80:
+        vb = 'KILL (J_F > 18 us or r_F < 0.80)'
+    elif JF <= 10 and RF >= 0.90:
+        vb = 'PASS (J_F <= 10 us and r_F >= 0.90)'
+    else:
+        vb = 'OPEN (re-price at the measured J_F and r_F)'
+    L.append('  B as written: ' + vb)
+    # C
+    runs = {}
+    for f in by.get('c_pass', []):
+        runs.setdefault(f['run'], []).append(f)
+    samp = {}
+    for f in by.get('c_samp', []):
+        samp.setdefault(f['run'], []).append(f)
+    gto = {b['block'][4:]: b['gate_timeout'] for b in p.get('blk46', []) if b['block'].startswith('r46c')}
+    rows = []
+    for f in by.get('c_sum', []):
+        r = f['run']; dec = [num(x['ms']) for x in runs.get(r, []) if x['ph'] == 'dec']
+        d1 = [x for x in runs.get(r, []) if x['ph'] == 'dec'][:1]
+        exc = dec[0] - statistics.median(dec[1:]) if len(dec) > 1 else None
+        w = [s for s in samp.get(r, []) if 12900 <= num(s['t_ms']) <= 16000]
+        caps = [c for c in (int(s['caps'].split(',')[1].split(':')[1]) for s in w) if c > 0]   # -1: cap not readable, not a reading
+        cmin = min(caps) if caps else None
+        cls = '-' if cmin is None else 'ok' if cmin >= 2150 else 'kill' if cmin <= 1555 else 'mid'
+        rows.append(dict(run=r, arm=f['arm'], load_passes=f['load_passes'], frac=f['frac'], t1_ms=fmt(dec[0] if dec else None, '%.2f'), rest_p50_ms=fmt(statistics.median(dec[1:]) if len(dec) > 1 else None, '%.2f'),
+                         excess_ms=fmt(exc, '%.2f'), probe_excess=f['excess_ms'], t1_majflt=d1[0]['majflt'] if d1 else '-', win_samples=len(w), cap_p4_min=cmin, clock=cls,
+                         gate_timeout=gto.get(r), void='v' if 'r46c' + r in void_blk else '', _exc=exc, _mf=num(d1[0]['majflt']) if d1 else None))
+    if rows:
+        L.append('\nC runs (excess = decode pass 1 - median of decode passes 2-32; cap_p4_min = lowest policy-4 cap sampled 12.9-16.0 s after the load starts)')
+        table(L, rows, ['run', 'arm', 'load_passes', 'frac', 't1_ms', 'rest_p50_ms', 'excess_ms', 'probe_excess', 't1_majflt', 'win_samples', 'cap_p4_min', 'clock', 'gate_timeout', 'void'])
+    good = [r for r in rows if not r['void']]
+    for arm in ('P', 'W'):
+        a = [r for r in good if r['arm'] == arm]
+        E, MF = med([r['_exc'] for r in a]), med([r['_mf'] for r in a])
+        if not a or E is None:
+            vc = 'not measured'
+        elif E > 107 or (MF is not None and MF > 5000):
+            vc = 'KILL (median excess > 107 ms or median major faults > 5,000)'
+        elif E <= 50 and (MF is not None and MF <= 1000):
+            vc = 'PASS (median excess <= 50 ms and median major faults <= 1,000)'
+        else:
+            vc = 'OPEN'
+        L.append('R83 C token 1, arm %s: runs %d, median excess %s ms, median major faults at token 1 %s; %s%s' % (
+            arm, len(a), fmt(E, '%.2f'), fmt(MF, '%.0f'), 'as written: ' if arm == 'P' else 'reported, not scored: ', vc if arm == 'P' else
+            ('"PD not needed for the token-1 term (proxy)"' if E is not None and E <= 50 else 'excess above 50 ms' if E is not None else '-')))
+    cl = [r for r in good if not r['gate_timeout'] and r['cap_p4_min'] is not None]
+    nok, nkill, nmid = sum(r['clock'] == 'ok' for r in cl), sum(r['clock'] == 'kill' for r in cl), sum(r['clock'] == 'mid' for r in cl)
+    vk = 'KILL (a cap at 1,555 or below in >= 3 runs)' if nkill >= 3 else 'PASS (no step below 2,150 in >= 8 of 10 runs)' if nok >= 8 else 'neither line met'
+    L.append('R83 C clock: runs scored %d (gate timed out or void excluded); no step below 2,150: %d; at 1,555 or below: %d; in between (1,785 class): %d; as written: %s' % (
+        len(cl), nok, nkill, nmid, vk if cl else 'not measured'))
+    return L
+
+
 R38_SUBJ = ('yi15-6b', 'llama2-7b', 'deepseek7b')
 
 
@@ -790,6 +948,7 @@ def selftest():
     x4r36selftest()
     x4r37selftest()
     r38selftest()
+    r46selftest()
     print('selftest ok')
 
 
@@ -1060,6 +1219,49 @@ def r38selftest():
     assert 'identity not all equal: udr1' in r and '| udk1 | 1 | 1000 | 4,5,6,7 | k1 | yi15-6b | 4096 | 11008 | 600 | 2.1000 | 1/2/3 |' in r, r
     assert 'skip: blk=y1bd, kern=ggml_kai, rows=4096, k_in=4096, buft=CPU_KLEIDIAI, got=none' in r and '4:C,5:C,6:C,7:C' in r, r
     print('selftest r38 ok')
+
+
+
+def r46lines():
+    P = 'c3-probe: r46 '
+    a = []
+    for ps in (1, 2):
+        for kern, keep, us in (('row', '1.0', 10.0), ('strip', '1.0', 10.5), ('strip', '0.6', 7.2), ('e6', '1.0', 11.0), ('e6', '0.6', 7.0)):
+            a.append(P + 'a cell m=11008 k=4096 seed=1 pass=%d kern=%s keep=%s kept=1 touched_mb=1 dev_us_p50=%.2f wall_us=1 gbs=%s wall_gbs=1 err=0' % (
+                ps, kern, keep, us, '30.0' if kern == 'row' else '1'))
+    a += [P + 'a num m=11008 k=4096 seed=1 kern=strip keep=1.0 kept=4096 nonempty=128 diff_vs_row=0 diff_vs_strip=-1 max_err_rms=7e-04 max_err_hw_rms=3e-06 ok=1 err=0',
+          P + 'a num m=11008 k=4096 seed=1 kern=e6 keep=0.6 kept=2458 nonempty=128 diff_vs_row=-1 diff_vs_strip=0 max_err_rms=7e-04 max_err_hw_rms=3e-06 ok=1 err=0',
+          P + 'a2 shape=11008x4096 keep=0.6 secs=10.0 gpu_gbs=20.00 cpu_gbs=20.50 sum_gbs=40.50 err=0']
+    b = ['c3-probe: x4 child blk=r46b_c rc=0 s=9.00 timeout=0 lines=5']
+    for i, (jf, rf) in enumerate(((4, 0.95), (6, 0.92), (12, 0.85))):
+        b.append(P + 'b rep=%d order=LPN launched_dev_us=1 pers_dev_us=1 nowait_dev_us=1 jf_us=%d rf=%.2f diff_pers=0 diff_nowait=0 wd_pers=0 wd_nowait=0 exit_pers=32 exit_nowait=32 err=0' % (i, jf, rf))
+    c = {}
+    for run, arm, dec, mf, samp in (('0', 'W', (40, 30, 31, 32), 7, ((13000, 2419), (15000, 2150))), ('1', 'P', (100, 30, 30, 30), 1200, ((11000, 1000), (14000, 1785))),
+                                    ('2', 'P', (500, 30, 30, 30), 9000, ((14000, 1000),)), ('3', 'W', (30, 30, 30, 30), 0, ((14000, -1),))):
+        L = [P + 'c pass run=%s arm=%s ph=load p=%d ms=60 majflt=0 err=0' % (run, arm, q) for q in (0, 1)]
+        L += [P + 'c pass run=%s arm=%s ph=dec p=%d ms=%d majflt=%d err=0' % (run, arm, 2 + q, ms, mf if q == 0 else 0) for q, ms in enumerate(dec)]
+        L += [P + 'c samp run=%s arm=%s t_ms=%d caps=p0:1804,p4:%d,p7:2841' % (run, arm, t, cap) for t, cap in samp]
+        L.append(P + 'c sum run=%s arm=%s load_passes=2 frac=0.600 excess_ms=0 t1_majflt=%d' % (run, arm, mf))
+        c[run] = L
+    blk = lambda name, lines, plugged=False: {'block': name, 'gate': {'timeout': False, 'series': [[0, 0.3]]}, 'power_before': {'powerSave': False},
+                                              'plugged_before': plugged, 'ms': 1, 'lines': lines}
+    return {'kit': 'r46', 'blocks': [blk('r46a', a), blk('r46b', b), blk('r46c0', c['0']), blk('r46c1', c['1']), blk('r46c2', c['2'], plugged=True), blk('r46c3', c['3'])]}
+
+
+def r46selftest():
+    p = parse(r46lines())
+    assert not p['errors'], p['errors']
+    r = report(p)
+    for want in ('kg at keep 0.6 (median of 1) 1.200; kg at keep 1.0 1.050; A2 sum 40.50 GB/s (gpu 20.00, cpu 20.50)',
+                 'row GB/s (median) 30.00', 'elements strip 1.0 vs row: [0]; E6 vs strip: [0]; faulty kernels (void): none',
+                 'A as written: PASS', 'median of 1: 1.028', 'A-E6 as written: PASS (k6 <= 1.05)',
+                 'J_F (median of 3) 6.00 us; r_F 0.9200; watchdog 0; repeats with differing elements 0; child rc=0 timeout=0', 'B as written: PASS',
+                 'arm P: runs 1, median excess 70.00 ms, median major faults at token 1 1200; as written: OPEN',
+                 'arm W: runs 2, median excess 4.50 ms, median major faults at token 1 4; reported, not scored: "PD not needed',
+                 'runs scored 2 (gate timed out or void excluded); no step below 2,150: 1; at 1,555 or below: 0; in between (1,785 class): 1; as written: neither line met',
+                 'block r46c2: plugged=True'):
+        assert want in r, (want, r)
+    print('selftest r46 ok')
 
 
 if __name__ == '__main__':

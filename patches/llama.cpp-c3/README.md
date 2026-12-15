@@ -344,3 +344,12 @@ Changes `ggml/src/ggml-cpu/arch/arm/quants.c` and `src/llama-model-loader.cpp` (
 scale per 64 weights (escapes keep a block pair as is above the error limits; needs `--no-mmap`, else it throws); `VOLLIE_ACT64=1` gives Q8_0
 activations one scale per 64 values. T13 (memo-20, *host*): not killed, ratio to same-build stock 1.0124 / 1.0123 / 1.0120 at `-b 512` (Yi / Llama-2 /
 DeepSeek), 1.0215 / 1.0078 / 1.0103 at `-ub 1` (10 chunks, a deviation from 40), line 1.035. Not in any kit. Details: `memo-20-work/tom-host-tests-20.md`.
+
+## 0027-r46-lane-probe.patch: R83's lane probe blocks (probe only, off unless `VOLLIE_PROBE=1` and `VOLLIE_C3_R46_PROBE=1`)
+
+Applied after 0022 in kit r46's series (0001 0002 0003 0005 0007 0008 0009 0010 0012-0022, 0027; 0023-0026 are host patches, not in it). Changes
+only `src/llama-vollie-probe.cpp` (841 lines). sha256 `abe4bf9d26201a7a67455a6ebf9fe2de3862ade20bfd8daa03e84b828fa79dd2` (checked 2026-12-15).
+Blocks `r46a` (strip kernel against the row kernel, E6 strip-scales kernel, A2 beside four CPU K1 threads), `r46b` (persistent strip kernel with
+SVM flags, child process, 2 s watchdog) and `r46c0` to `r46c9` (start-state proxy). Kernel sources embedded verbatim: `memo-23-work/tom_t32_strip.cl`,
+`memo-24-work/tom_r46_e6.cl`, `memo-24-work/tom_r46_pers.cl`. Not called by any graph; with `VOLLIE_C3_R46_PROBE` unset the r46 blocks return -1 and
+per-chunk perplexity equals r45's (*host*). Details: `memo-24-work/tom-kit-r46.md`.

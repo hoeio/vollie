@@ -198,3 +198,11 @@ Kit r45 (version 1.45.0+45), applied after 0014 (216 lines); same package and ce
 `pubspec.yaml`, `test/kit_lines_test.dart`. R81's decode action: R80's design, arms base (no-sub on, the adopted default) and m17 = base + c3 0019
 (`VOLLIE_Q6_H1`), 0020 (`VOLLIE_KV_LOCK`) and 0021 (`VOLLIE_KV1`); 0022 adds the `h1= kv1= fa=` markers. Scored in `reports/R81-result.md`
 (the set closed by rule). Details: `memo-17-work/tom-r45-build.md`.
+
+## 0016-kit-r46-r83.patch
+
+Kit r46 (version 1.46.0+46), applied after 0015 (146 lines); same package and certificate. sha256
+`73aa012f555d79ed305df68e2286a1d6893af366f77409ae1bdb3c0996dd18b5` (checked 2026-12-15). Changes `lib/research.dart`, `lib/settings_screen.dart`,
+`pubspec.yaml`, `test/kit_lines_test.dart`. R83's model-free probe: the c3 probe runs blocks r46a, r46b, r46c0 to r46c9 with `VOLLIE_PROBE=1` and
+`VOLLIE_C3_R46_PROBE=1` set only around each native call, deletes block C's `r46-scratch.bin` at the end, and gets back its kit-page button
+"Run c3 probe r46 (R83: strip kernel, F, start state)". Details: `memo-24-work/tom-kit-r46.md`.

@@ -1,0 +1,254 @@
+c3-probe: hdr props n=-1
+c3-probe: hdr zram disksize=e2 mm_stat=e2 mem_used_total=e2 swaps=e2
+c3-probe: hdr psi res=memory errno=2
+c3-probe: hdr psi res=cpu errno=2
+c3-probe: hdr mem memtotal_kb=-1 memavail_kb=-1 cached_kb=-1 swaptotal_kb=-1 swapfree_kb=-1
+c3-probe: hdr vm swappiness=e2 min_free_kbytes=e2 watermark_scale_factor=e2 extra_free_kbytes=e2 lmk_minfree=e2
+c3-probe: r46 therm blk=r46c0 when=before status=na thermal_pwrlevel=e2 gpu_max_mhz=-1 max_mhz=p0:-1/-1,p4:-1/-1,p7:-1/-1
+c3-probe: x3 cond thp_enabled=e2 thp_defrag=e2
+c3-probe: x3 cond devfreq=none errno=2
+c3-probe: x3 cond kgsl gpuclk=e2 max_gpuclk=e2 devfreq_cur=e2 devfreq_max=e2 gov=e2 busy=e2 thermal_pwrlevel=e2 max_mhz=p0:-1/-1,p4:-1/-1,p7:-1/-1
+c3-probe: r46 info device=Apple,M4,Pro version=OpenCL,1.2 c_version=OpenCL,C,1.2 driver=1.2,1.0 cstd=CL1.2 a6x=0 vsgb=0 e031=-1 max_alloc_mb=3072 img_max_texels=268435456 global_mb=16384 clc=<repo>/lab/llama.cpp-c3r46/build-h46t/bin/libvollie_clc.so clc_x=0
+c3-probe: r46 c run=0 arm=W memavail_kb=-1 swapfree_kb=-1 vmswap_kb=-1 vmrss_kb=-1 majflt=1
+c3-probe: r46 build kern=strip how=inproc clc_rc=0 create_err=0 bin_status=0 build_err=0 s=0.00 src_bytes=3345 sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c opts=-cl-std=CL1.2,-DHOST_SHIM,-DHOST_FLAGS
+c3-probe: r46 c setup run=0 arm=W file_mb=2097 made=0 write_s=0.0 touch_s=0.36 touch_majflt=9844 gpu_mb=1427 kv_mb=110 gpu_touched_mb_per_copy=15.6 err=0 kv=1 memavail_kb=-1 swapfree_kb=-1
+c3-probe: r46 c pass run=0 arm=W ph=load p=0 t_ms=18 ms=17.76 majflt=0 minflt=45 gpu_n=59 file_n=932 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=1 t_ms=53 ms=34.79 majflt=0 minflt=50 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=2 t_ms=87 ms=34.58 majflt=0 minflt=45 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=3 t_ms=121 ms=33.41 majflt=0 minflt=44 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=4 t_ms=154 ms=32.99 majflt=0 minflt=42 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=5 t_ms=198 ms=43.93 majflt=0 minflt=45 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=6 t_ms=232 ms=34.14 majflt=0 minflt=44 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=7 t_ms=267 ms=34.83 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=8 t_ms=301 ms=34.45 majflt=0 minflt=43 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=9 t_ms=334 ms=33.04 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=10 t_ms=367 ms=32.70 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=11 t_ms=409 ms=42.04 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=12 t_ms=443 ms=33.85 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=13 t_ms=477 ms=33.69 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=14 t_ms=511 ms=34.16 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=15 t_ms=545 ms=33.54 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=16 t_ms=578 ms=33.31 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=17 t_ms=617 ms=38.84 majflt=0 minflt=43 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=18 t_ms=654 ms=37.55 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=19 t_ms=689 ms=34.20 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=20 t_ms=723 ms=34.05 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=21 t_ms=756 ms=33.58 majflt=0 minflt=45 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=22 t_ms=790 ms=33.43 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=23 t_ms=827 ms=36.90 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=24 t_ms=864 ms=36.81 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=25 t_ms=898 ms=34.24 majflt=0 minflt=45 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=26 t_ms=932 ms=34.03 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=27 t_ms=966 ms=33.77 majflt=0 minflt=42 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=28 t_ms=1002 ms=36.13 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=29 t_ms=1039 ms=36.83 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=30 t_ms=1080 ms=41.32 majflt=0 minflt=42 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=31 t_ms=1114 ms=34.21 majflt=0 minflt=44 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=32 t_ms=1148 ms=34.03 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=33 t_ms=1182 ms=33.47 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=34 t_ms=1215 ms=33.20 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=35 t_ms=1248 ms=32.98 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=36 t_ms=1299 ms=50.32 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=37 t_ms=1333 ms=34.19 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=38 t_ms=1368 ms=34.77 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=39 t_ms=1401 ms=33.89 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=40 t_ms=1435 ms=33.17 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=41 t_ms=1468 ms=33.01 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=42 t_ms=1520 ms=52.51 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=43 t_ms=1555 ms=34.44 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=44 t_ms=1589 ms=33.83 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=45 t_ms=1623 ms=34.35 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=46 t_ms=1659 ms=36.02 majflt=0 minflt=43 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=47 t_ms=1692 ms=33.16 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=48 t_ms=1732 ms=39.85 majflt=0 minflt=42 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=49 t_ms=1768 ms=36.27 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=50 t_ms=1802 ms=33.90 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=51 t_ms=1836 ms=34.17 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=52 t_ms=1870 ms=33.19 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=53 t_ms=1903 ms=33.22 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=54 t_ms=1944 ms=41.10 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=55 t_ms=1978 ms=34.09 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=56 t_ms=2013 ms=34.40 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=57 t_ms=2049 ms=36.29 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=58 t_ms=2083 ms=34.25 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=59 t_ms=2117 ms=34.07 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=60 t_ms=2156 ms=38.56 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=61 t_ms=2202 ms=45.63 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=62 t_ms=2236 ms=34.19 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=63 t_ms=2270 ms=34.17 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=64 t_ms=2303 ms=33.39 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=65 t_ms=2337 ms=33.89 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=66 t_ms=2389 ms=51.13 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=67 t_ms=2423 ms=34.48 majflt=0 minflt=42 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=68 t_ms=2457 ms=33.81 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=69 t_ms=2491 ms=34.28 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=70 t_ms=2526 ms=34.52 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=71 t_ms=2562 ms=36.45 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=72 t_ms=2610 ms=48.02 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=73 t_ms=2645 ms=34.22 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=74 t_ms=2678 ms=33.82 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=75 t_ms=2713 ms=34.50 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=76 t_ms=2747 ms=34.06 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=77 t_ms=2781 ms=34.27 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=78 t_ms=2815 ms=33.46 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=79 t_ms=2855 ms=39.68 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=80 t_ms=2889 ms=34.77 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=81 t_ms=2922 ms=33.14 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=82 t_ms=2960 ms=37.96 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=83 t_ms=2994 ms=33.87 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=84 t_ms=3027 ms=33.08 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=85 t_ms=3071 ms=43.63 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=86 t_ms=3105 ms=34.21 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=87 t_ms=3141 ms=35.12 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=88 t_ms=3175 ms=33.97 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=89 t_ms=3208 ms=33.24 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=90 t_ms=3241 ms=32.76 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=91 t_ms=3285 ms=44.79 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=92 t_ms=3320 ms=34.28 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=93 t_ms=3353 ms=32.98 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=94 t_ms=3389 ms=36.37 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=95 t_ms=3423 ms=33.33 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=96 t_ms=3456 ms=32.98 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=97 t_ms=3503 ms=47.16 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=98 t_ms=3537 ms=34.02 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=99 t_ms=3572 ms=35.11 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=100 t_ms=3606 ms=34.12 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=101 t_ms=3639 ms=33.23 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=102 t_ms=3679 ms=39.79 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=103 t_ms=3722 ms=42.95 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=104 t_ms=3757 ms=34.49 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=105 t_ms=3793 ms=36.00 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=106 t_ms=3827 ms=33.74 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=107 t_ms=3860 ms=33.05 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=108 t_ms=3904 ms=44.00 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=109 t_ms=3940 ms=36.54 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=110 t_ms=3974 ms=34.18 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=111 t_ms=4008 ms=33.77 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=112 t_ms=4042 ms=33.36 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=113 t_ms=4075 ms=33.48 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=114 t_ms=4116 ms=40.94 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=115 t_ms=4155 ms=39.23 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=116 t_ms=4190 ms=34.22 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=117 t_ms=4225 ms=34.89 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=118 t_ms=4260 ms=35.88 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=119 t_ms=4295 ms=34.89 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=120 t_ms=4330 ms=34.54 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=121 t_ms=4374 ms=43.99 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=122 t_ms=4408 ms=33.83 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=123 t_ms=4442 ms=34.23 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=124 t_ms=4476 ms=33.57 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=125 t_ms=4511 ms=35.59 majflt=0 minflt=41 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=126 t_ms=4550 ms=38.78 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=127 t_ms=4593 ms=43.00 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=128 t_ms=4628 ms=34.67 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=129 t_ms=4661 ms=33.48 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=130 t_ms=4695 ms=33.73 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=131 t_ms=4730 ms=35.34 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=132 t_ms=4765 ms=34.09 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=133 t_ms=4810 ms=45.39 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=134 t_ms=4844 ms=33.73 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=135 t_ms=4878 ms=34.43 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=136 t_ms=4913 ms=34.68 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=137 t_ms=4947 ms=33.80 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=138 t_ms=4980 ms=33.48 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=139 t_ms=5027 ms=46.98 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=140 t_ms=5073 ms=45.83 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=141 t_ms=5117 ms=43.82 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=142 t_ms=5161 ms=43.63 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=143 t_ms=5198 ms=37.78 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=144 t_ms=5236 ms=37.88 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=145 t_ms=5276 ms=40.06 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=146 t_ms=5315 ms=38.39 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=147 t_ms=5365 ms=49.91 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=148 t_ms=5399 ms=34.36 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=149 t_ms=5432 ms=32.93 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=150 t_ms=5469 ms=36.65 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=151 t_ms=5502 ms=33.37 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=152 t_ms=5537 ms=34.21 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=153 t_ms=5586 ms=48.93 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=154 t_ms=5620 ms=34.69 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=155 t_ms=5654 ms=33.79 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=156 t_ms=5689 ms=34.58 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=157 t_ms=5723 ms=34.27 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=158 t_ms=5756 ms=33.22 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=159 t_ms=5806 ms=49.67 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=160 t_ms=5840 ms=34.19 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=161 t_ms=5874 ms=34.30 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=162 t_ms=5909 ms=34.32 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=163 t_ms=5942 ms=33.49 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=164 t_ms=5977 ms=34.58 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=165 t_ms=6009 ms=32.44 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=166 t_ms=6050 ms=40.92 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=167 t_ms=6085 ms=34.37 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=168 t_ms=6119 ms=34.11 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=169 t_ms=6152 ms=33.40 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=170 t_ms=6185 ms=33.09 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=171 t_ms=6218 ms=32.87 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=172 t_ms=6264 ms=45.69 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=173 t_ms=6298 ms=33.94 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=174 t_ms=6331 ms=32.99 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=175 t_ms=6371 ms=39.83 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=176 t_ms=6405 ms=34.14 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=177 t_ms=6438 ms=32.95 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=178 t_ms=6482 ms=44.00 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=179 t_ms=6516 ms=34.04 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=180 t_ms=6550 ms=33.98 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=181 t_ms=6584 ms=34.16 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=182 t_ms=6619 ms=34.08 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=183 t_ms=6654 ms=35.63 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=184 t_ms=6703 ms=48.77 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=185 t_ms=6737 ms=34.42 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=186 t_ms=6772 ms=34.97 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=load p=187 t_ms=6807 ms=34.28 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=0 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=188 t_ms=6840 ms=33.31 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=188 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=189 t_ms=6876 ms=35.84 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=189 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=190 t_ms=6928 ms=51.46 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=190 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=191 t_ms=6962 ms=34.31 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=191 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=192 t_ms=6997 ms=34.81 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=192 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=193 t_ms=7031 ms=34.15 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=193 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=194 t_ms=7066 ms=35.49 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=194 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=195 t_ms=7107 ms=40.73 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=195 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=196 t_ms=7150 ms=43.16 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=196 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=197 t_ms=7187 ms=36.51 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=197 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=198 t_ms=7223 ms=35.53 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=198 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=199 t_ms=7258 ms=35.61 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=199 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=200 t_ms=7296 ms=37.85 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=200 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=201 t_ms=7332 ms=36.01 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=201 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=202 t_ms=7377 ms=45.32 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=202 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=203 t_ms=7416 ms=38.29 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=203 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=204 t_ms=7454 ms=38.43 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=204 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=205 t_ms=7492 ms=37.68 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=205 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=206 t_ms=7527 ms=35.35 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=206 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=207 t_ms=7577 ms=49.23 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=207 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=208 t_ms=7613 ms=36.30 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=208 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=209 t_ms=7648 ms=34.70 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=209 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=210 t_ms=7688 ms=40.01 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=210 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=211 t_ms=7724 ms=35.79 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=211 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=212 t_ms=7761 ms=37.13 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=212 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=213 t_ms=7804 ms=42.94 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=213 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=214 t_ms=7843 ms=39.45 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=214 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=215 t_ms=7879 ms=36.03 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=215 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=216 t_ms=7915 ms=35.93 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=216 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=217 t_ms=7951 ms=35.40 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=217 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=218 t_ms=7985 ms=34.57 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=218 err=0
+c3-probe: r46 c pass run=0 arm=W ph=dec p=219 t_ms=8023 ms=38.16 majflt=0 minflt=40 gpu_n=118 file_n=1864 kv_read=219 err=0
+c3-probe: r46 c samp run=0 arm=W t_ms=0 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=1003 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=2001 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=3006 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=4005 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=5010 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=6005 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=7010 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=8005 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=9010 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=10010 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=11008 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=12002 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=13002 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=14012 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=15008 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c samp run=0 arm=W t_ms=16006 caps=p0:-1,p4:-1,p7:-1 cur=p0:-1,p4:-1,p7:-1 gpu_mhz=-1 gpu_max_mhz=-1 thermal_pwrlevel=e2
+c3-probe: r46 c sum run=0 arm=W load_passes=188 load_s=6.81 dec_start_s=6.81 dec_end_s=8.02 frac=2.000 t1_ms=33.31 rest_p50_ms=36.30 excess_ms=-2.99 t1_majflt=0 t1_minflt=40 memavail_kb=-1 swapfree_kb=-1 vmswap_kb=-1 vmrss_kb=-1 hr=na
+c3-probe: r46 therm blk=r46c0 when=after status=na thermal_pwrlevel=e2 gpu_max_mhz=-1 max_mhz=p0:-1/-1,p4:-1/-1,p7:-1/-1
+c3-probe: r46c0 end s=16.7

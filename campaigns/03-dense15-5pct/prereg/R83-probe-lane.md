@@ -2,7 +2,7 @@
 
 > **Status (2026-12-15).** Owner accepted the draft with four decisions (2026-12-15, "좋습니다. 권고대로 하죠"; §9). The
 > decisions are folded in below, written before any build result of kit r46 exists. Artifact hashes in §0 and §8 are
-> `TBD`: **Tom fills them in before the upload**, and the commit that carries the hashes is the one the owner tags
+> filled in (2026-12-15, lead, from Tom's `tom-kit-r46.md`, checked with `shasum`), and the commit that carries the hashes is the one the owner tags
 > `prereg-R83`. After that commit the file is not edited; changes go into `R83-amendment-1.md`.
 >
 > *Note 2026-12-15 (clyde): changes from the draft committed in 9b856a6, each required by an owner decision of
@@ -41,16 +41,23 @@
 - **Labels:** every prediction is *estimated* or judgement until the result says *device*. No number from R83 is a token
   rate.
 
+> *Note 2026-12-15 (lead), before upload and before any device data: kit r46 built (`reports/memo-24-work/tom-kit-r46.md`). Host gates: identity with the knob unset (per-chunk perplexity equal to r45 at `-b 512`, `-ub 32`, `-ub 1`, Llama-2, 10 chunks); E6 against the plain strip kernel 0 differing elements in 12 of 12 cases; B persistent form against launched 0 differing in 10 of 10, so the A + C fallback is not used. Changes made now, each reported by Tom and decided by the lead before any phone run:*
+> 1. *Correctness rule (§5 A and A-E6): fp16 rounding alone puts correct kernels at 6.8e-4 to 9.3e-4 of the output RMS against the float64 reference (*host*), too close to the 1e-3 line. A kernel is now faulty (cells void, not killed) if its largest error against a **half-rounded** reference (`max_err_hw_rms`) is above 1e-4 of the output RMS (correct kernels: 2.3e-6 to 4.7e-6, *host*). The float64 figure is still reported.*
+> 2. *A2 (bus sum) runs plain K1, B16's CPU kernel, not `k1p` as §2 named; K1 is the kernel every Z5 row assumes.*
+> 3. *Block C's load phase ends after 188 passes (the prefill length used in Z5), not at a fixed 12.9 s; the clock window is still read at 12.9 to 16.0 s after the load starts.*
+> 4. *The report file is `vollie-c3probe-r46-<time>.json` (§8 step 5); the build record is `tom-kit-r46.md` (§0).*
+> *No prediction band, pass line or kill line changed. The SVM-flag and CPU-joiner path of B and the fp16 path first run on the phone.*
+
 ## 0. Build under test (hashes filled in by Tom after the build, before the upload)
 
 | item | value |
 |---|---|
-| APK | `vollie-c3-probe-r46.apk`, versionCode 46, same package and debug certificate as r45, sha256 `TBD` |
-| runtime | kit r45's c3 runtime (patches 0001 to 0022 as shipped in r45) plus a new `patches/llama.cpp-c3/0027-r46-lane-probe.patch`, sha256 `TBD`, knob `VOLLIE_C3_R46_PROBE` (off when unset) |
-| app | r45's `patches/app-c3/` plus the r46 page entry, sha256 `TBD` |
-| kernels | strip kernel `memo-23-work/tom_t32_strip.cl` (fp16 path, not `HOST_SHIM`), sha256 `TBD`. Row kernel: upstream `gemv_noshuffle_q4_0_f32.cl` at `620d2225c` (sha256 `636126fd…`, as embedded in kits). Persistent strip kernel (cell B), sha256 `TBD`. E6 strip-scales kernel (cell A-E6: T32's strip layout with each 32-column strip's fp16 scale replaced by E6's 11-bit index into a per-tensor fp16 table), sha256 `TBD` |
+| APK | `vollie-c3-probe-r46.apk`, versionCode 46, same package and debug certificate as r45, sha256 `edd5ca5692e2194781dae222bc33fe0523120a489b447306ae783ac08340d0b8` |
+| runtime | kit r45's c3 runtime (patches 0001 to 0022 as shipped in r45) plus a new `patches/llama.cpp-c3/0027-r46-lane-probe.patch`, sha256 `abe4bf9d26201a7a67455a6ebf9fe2de3862ade20bfd8daa03e84b828fa79dd2`, knob `VOLLIE_C3_R46_PROBE` (off when unset) |
+| app | r45's `patches/app-c3/` plus the r46 page entry (`patches/app-c3/0016-kit-r46-r83.patch`), sha256 `73aa012f555d79ed305df68e2286a1d6893af366f77409ae1bdb3c0996dd18b5` |
+| kernels | strip kernel `memo-23-work/tom_t32_strip.cl` (fp16 path, not `HOST_SHIM`), sha256 `4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c`. Row kernel: upstream `gemv_noshuffle_q4_0_f32.cl` at `620d2225c` (sha256 `636126fd…`, as embedded in kits). Persistent strip kernel (cell B, `memo-24-work/tom_r46_pers.cl`), sha256 `8bd8b1b12138cc9fae0b301836b8d10d6d4f652c871e8f90f1081e76e367f6ba`. E6 strip-scales kernel (cell A-E6: T32's strip layout with each 32-column strip's fp16 scale replaced by E6's 11-bit index into a per-tensor fp16 table; `memo-24-work/tom_r46_e6.cl`), sha256 `b356af4c8b43349d211edd95966d9007c540d221646a1e12a70015806afa6663` |
 | parser | `tools/c3_probe_parse.py` with a new `r46report`; `--selftest` prints `selftest r46 ok` (*host*) |
-| record | `lab/dist-c3/BUILD-r46.txt`, `SHA256SUMS`, Tom's `tom-r46-build.md` |
+| record | `lab/dist-c3/BUILD-r46.txt`, `SHA256SUMS`, Tom's `tom-kit-r46.md` |
 | scoring | `reports/memo-24-work/clyde_r83_z5.py` (committed with this file) |
 
 Patch 0027 is used, not 0023 to 0026: those numbers are taken by host patches (B7 emulation, attention skip, E6 index,
@@ -232,13 +239,13 @@ inputs.
    `r46/` upload, or upload `lab/dist-c3/r46/` yourself (APK, `BUILD-r46.txt`, `SHA256SUMS`) to
    `HoeioUser/vollie-kits` as `r46/`.
 2. Download `r46/vollie-c3-probe-r46.apk` and check its sha256: `shasum -a 256 vollie-c3-probe-r46.apk` must print
-   `TBD`. Install it over kit r45, without uninstalling (`adb install -r vollie-c3-probe-r46.apk`, or tap the file).
+   `edd5ca5692e2194781dae222bc33fe0523120a489b447306ae783ac08340d0b8`. Install it over kit r45, without uninstalling (`adb install -r vollie-c3-probe-r46.apk`, or tap the file).
 3. Phone state: charger out, power saving off, deep-sleeping label chosen, at least 30 min of rest with the screen off,
    no other probe before this one, at least 3 GB of free internal storage, and all other apps closed (recent-apps list
    cleared) just before starting.
 4. Research kit page: **Run c3 probe r46 (R83: strip kernel, F, start state)**. Do not use the phone until it finishes
    (about 10 to 40 min).
-5. Return the JSON (`vollie-probe-r46-<time>.json`) to `campaigns/03-dense15-5pct/reports/device/`.
+5. Return the JSON (`vollie-c3probe-r46-<time>.json`) to `campaigns/03-dense15-5pct/reports/device/`.
 
 ## 9. Open questions for the owner (before Tom builds)
 
