@@ -32,3 +32,11 @@ for i in (1, 2):
     kg = next(k / 100 for k in range(100, 300) if z(kg=k / 100)[i] < 12.0)
     t1 = next(k / 100 for k in range(0, 101) if z(tok1=k / 100)[i] < 12.0)
     print(f"  {M.B.M[i]} falls under 12 at kg {kg}, at token-1 excess x {t1}")
+# E6 strip-scales kernel (ED2/B17, added 2026-12-15 on the owner's decision 2). k6 = (t_E6 / t_strip at keep 0.6) / R6, R6 = the
+# touched-byte ratio at keep 0.6; k6 is time per touched byte against the plain strip kernel, so the E6 kernel's kg is 1.15 x k6.
+R6 = (2.75 + 32 * 0.6) / (4.0 + 32 * 0.6)
+print(f"  E6 kernel: touched-byte ratio R6 = {R6:.4f}; Z5 without E6 strip scales: {f2(z(idx=4.0))}")
+for k6 in (1.0, 1.05, 1.10, 1.20): print(f"  E6 kernel at k6 {k6}:", f2(z(kg=1.15 * k6)))
+for i in (1, 2):
+    k6 = next(k / 1000 for k in range(1000, 2000) if z(kg=1.15 * k / 1000)[i] < 12.0)
+    print(f"  {M.B.M[i]} falls under 12 at k6 {k6}")

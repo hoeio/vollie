@@ -1,9 +1,18 @@
-# DRAFT, NOT A PRE-REGISTRATION YET. Pre-registration R83: model-free lane probe (strip kernel, F, start state; c3 probe kit r46)
+# Pre-registration R83: model-free lane probe (strip kernel, E6 strip-scales kernel, F, start state; c3 probe kit r46)
 
-> **DRAFT for the owner's review (2026-12-15).** Not committed, not tagged, nothing built. The owner approved drafting
-> on 2026-12-15 ("좋습니다. 진행하죠"). When the owner accepts it, Tom builds kit r46. The lead then fills in the
-> hashes in §0, renames the file to `R83-probe-lane-device.md` and commits it. The owner tags `prereg-R83` on that
-> commit before the APK is uploaded. After that the file is not edited; changes go into `R83-amendment-1.md`.
+> **Status (2026-12-15).** Owner accepted the draft with four decisions (2026-12-15, "좋습니다. 권고대로 하죠"; §9). The
+> decisions are folded in below, written before any build result of kit r46 exists. Artifact hashes in §0 and §8 are
+> `TBD`: **Tom fills them in before the upload**, and the commit that carries the hashes is the one the owner tags
+> `prereg-R83`. After that commit the file is not edited; changes go into `R83-amendment-1.md`.
+>
+> *Note 2026-12-15 (clyde): changes from the draft committed in 9b856a6, each required by an owner decision of
+> 2026-12-15.* File renamed from `R83-probe-lane-draft.md` (the draft named `R83-probe-lane-device.md` as the final
+> path; the final path is `R83-probe-lane.md`). Header, title and the hash note: draft status ended. Decision 1: §9 Q1
+> answered; the intro line asking for confirmation is answered. Decision 2: E6 kernel added to §0, §2 A, §4, §5 A-E6,
+> the duration line, §7 and §8; `clyde_r83_z5.py` gains the E6 lines (its earlier output lines are unchanged).
+> Decision 3: §5 B build gate confirmed; a parallel host gate for the E6 kernel. Decision 4: §1, §2 memory line and §8
+> step 3 (other apps closed). The Agent-models line on the script ("uncommitted") is updated. No band, pass or kill line
+> of the draft is changed.
 
 - **Date / author:** 2026-12-15, clyde (lead).
 - **R-number: R83.** R81 is the last device round (2026-12-08). R82 is the name the owner's 2026-12-08 decision gives
@@ -17,10 +26,10 @@
   can settle and that every remaining stack depends on. Item 2 named D2 and ED1 because they were the width-2 base's
   cells. On 2026-12-14 the owner allowed the width-1 base for B16 (memo-23 decision 1). Under that base D2 (a second
   GPU column) is not needed, and memo-23 §8 item 4 proposes D6 in D2's place. The owner should confirm this
-  substitution (§9, Q1).
+  substitution (§9, Q1). *Owner, 2026-12-15: confirmed; D6 replaces D2 and ED1 is left out (§9).*
 - **Agent models** (full IDs):
   - lead (clyde): `claude-opus-5-5`. This draft, and the scoring script
-    `reports/memo-24-work/clyde_r83_z5.py` (uncommitted; it loads `bonnie_price24.py` unchanged).
+    `reports/memo-24-work/clyde_r83_z5.py` (committed with this file; it loads `bonnie_price24.py` unchanged).
   - bonnie: `claude-fable-5-2`. memo-23 `bonnie.md` (D6 to D8, kg centre, B16 prices) and memo-24 `bonnie.md` (PD,
     Z5, D9, the token-1 term).
   - ebony: `claude-fable-5-2`. memo-24 `ebony.md` (the kg doubt: "steps, not slopes" on the Adreno 660) and `ebony-hr.md`.
@@ -32,14 +41,14 @@
 - **Labels:** every prediction is *estimated* or judgement until the result says *device*. No number from R83 is a token
   rate.
 
-## 0. Build under test (filled in after Tom's build)
+## 0. Build under test (hashes filled in by Tom after the build, before the upload)
 
 | item | value |
 |---|---|
 | APK | `vollie-c3-probe-r46.apk`, versionCode 46, same package and debug certificate as r45, sha256 `TBD` |
 | runtime | kit r45's c3 runtime (patches 0001 to 0022 as shipped in r45) plus a new `patches/llama.cpp-c3/0027-r46-lane-probe.patch`, sha256 `TBD`, knob `VOLLIE_C3_R46_PROBE` (off when unset) |
 | app | r45's `patches/app-c3/` plus the r46 page entry, sha256 `TBD` |
-| kernels | strip kernel `memo-23-work/tom_t32_strip.cl` (fp16 path, not `HOST_SHIM`), sha256 `TBD`. Row kernel: upstream `gemv_noshuffle_q4_0_f32.cl` at `620d2225c` (sha256 `636126fd…`, as embedded in kits). Persistent strip kernel (cell B), sha256 `TBD` |
+| kernels | strip kernel `memo-23-work/tom_t32_strip.cl` (fp16 path, not `HOST_SHIM`), sha256 `TBD`. Row kernel: upstream `gemv_noshuffle_q4_0_f32.cl` at `620d2225c` (sha256 `636126fd…`, as embedded in kits). Persistent strip kernel (cell B), sha256 `TBD`. E6 strip-scales kernel (cell A-E6: T32's strip layout with each 32-column strip's fp16 scale replaced by E6's 11-bit index into a per-tensor fp16 table), sha256 `TBD` |
 | parser | `tools/c3_probe_parse.py` with a new `r46report`; `--selftest` prints `selftest r46 ok` (*host*) |
 | record | `lab/dist-c3/BUILD-r46.txt`, `SHA256SUMS`, Tom's `tom-r46-build.md` |
 | scoring | `reports/memo-24-work/clyde_r83_z5.py` (committed with this file) |
@@ -56,6 +65,8 @@ G2 re-encode).
 - The r16 gate (cap 180 s) runs before block A, before block B and before each of the ten runs of block C.
 - No model is loaded. Kit r46 is installed over kit r45 (46 > 45, same certificate).
 - At least 3 GB of free internal storage, for block C's 2.2 GB scratch file. The file is deleted at the end.
+- **All other apps closed** before the run (recent-apps list cleared), because block C peaks at about 3.9 GB (owner,
+  2026-12-15, decision 4).
 - GPU and CPU clocks are **recorded, not set**. Nothing on the phone is changed (COMMON_RULES 5). Every line carries
   the clocks of each policy, the GPU's current and maximum frequency, and `thermal_pwrlevel`.
 - **Starts from campaign 2 and earlier c3 probes:** kit r45's protocol, R75/R76's per-block save and launcher tails,
@@ -65,15 +76,16 @@ G2 re-encode).
 
 | block | content |
 |---|---|
-| **A: D6, strip kernel against row kernel on the Adreno 660** | Shapes 11008 × 4096 and 4096 × 11008, Q4_0 blocks from a fixed seed (random nibbles, fp16 scales from N(0,1); cost does not depend on the values). Inputs are N(0,1) from seeds 1 to 3, and the kept set is TEAL's rule (\|x\| at or above the (1 − keep) quantile). Kernels: the row kernel, and the strip kernel at keep 1.0 and 0.6 (T32's layout: one uint per column and 8 rows, scales per 32-column strip). 20 copies of each matrix are cycled, so reads come from DRAM. Each cell has 20 warm-up launches and 200 timed launches, timed by OpenCL profiling events and by wall clock. **A2:** the strip kernel at keep 0.6 runs beside four CPU threads on cpus 4 to 7, each running the K1 strip kernel (`tools/c3_k1v_bench.c` variant `k1p`, keep 0.6) on a 1 GB anonymous arena for 10 s. Recorded: GB/s of touched bytes for each engine and their sum. Numerics: the number of elements where strip at keep 1.0 differs from row, and the largest error of each kernel against a CPU float64 reference (in units of output RMS) |
+| **A: D6, strip kernel against row kernel on the Adreno 660** | Shapes 11008 × 4096 and 4096 × 11008, Q4_0 blocks from a fixed seed (random nibbles, fp16 scales from N(0,1); cost does not depend on the values). Inputs are N(0,1) from seeds 1 to 3, and the kept set is TEAL's rule (\|x\| at or above the (1 − keep) quantile). Kernels: the row kernel, and the strip kernel at keep 1.0 and 0.6 (T32's layout: one uint per column and 8 rows, scales per 32-column strip). 20 copies of each matrix are cycled, so reads come from DRAM. Each cell has 20 warm-up launches and 200 timed launches, timed by OpenCL profiling events and by wall clock. **A2:** the strip kernel at keep 0.6 runs beside four CPU threads on cpus 4 to 7, each running the K1 strip kernel (`tools/c3_k1v_bench.c` variant `k1p`, keep 0.6) on a 1 GB anonymous arena for 10 s. Recorded: GB/s of touched bytes for each engine and their sum. Numerics: the number of elements where strip at keep 1.0 differs from row, and the largest error of each kernel against a CPU float64 reference (in units of output RMS). **A-E6 (added 2026-12-15):** the E6 strip-scales kernel at keep 1.0 and 0.6, same shapes, seeds, copies, warm-up and timed launches, GPU alone; the 11-bit indices and the table come from the same fixed-seed scales (at most 2,048 distinct per tensor). Recorded: its time, k6 (§4), and the number of elements where it differs from the plain strip kernel at the same keep |
 | **B: F, persistent strip kernel** | One launch runs 32 groups: the two shapes alternate, keep 0.6, i.e. 8 layers × 4 groups. Work-groups claim tiles through an atomic counter. At each group boundary the GPU raises an SVM done-counter. A CPU thread on cpu 7 spins on it, then sets the go flag, which stands in for the CPU half of a join. The same 32 groups are also run as 32 ordinary launches, the host waiting on each (R76's join form). A no-wait persistent variant (flags pre-set) gives the compute time. Ten repeats. A watchdog sets an abort flag after 2 s, which voids the block (lesson of R75's x4f hang) |
 | **C: start state (token-1 proxy and clock), 10 runs ABBA (W, P, P, W, …)** | Lane-shaped memory first: 1.5 GB of GPU buffers (R75 x4r's size) and a 2.2 GB scratch file, mapped `map=r`, which stands in for the CPU strip shard as a file-backed sidecar. Together they are about Llama-2's 3.75 GB want (R81, *device*). A 110 MB anonymous "KV" buffer is added, sized to Llama-2's f16 keys and values for 220 positions (512 KB per position). **Load phase, 12.9 s** (PD's Llama-2 prefill on the lane, memo-24 §2.1, *estimated*): lane-shaped passes, i.e. the strip kernel over a GPU-buffer slice beside four CPU threads on a file slice, sized to 60 to 80 ms per pass. Pass p writes KV slice p. **Arm W** never re-reads earlier slices (today's batched form). **Arm P** reads every slice written so far in every pass (PD: attention reads every layer's keys and values each pass). **Decode window:** 32 more passes, each reading the whole KV buffer. Recorded: ms and major and minor faults per pass, plus `clk_1hz`, the policy caps and GPU frequency at 1 Hz from the start of the load phase |
 
-Duration (*estimated*): A about 2 min, B about 1 min, C ten runs of about 16 s each plus up to ten gates of 3 min. Total
+Duration (*estimated*): A about 3 min with A-E6, B about 1 min, C ten runs of about 16 s each plus up to ten gates of 3 min. Total
 from about 10 min to about 40 min.
 
 Memory peak (*estimated*): about 3.9 GB in C, which is the R75 x4r class, where a low-memory kill was expected. C is
-last and saves after every run, so a kill loses at most one run.
+last and saves after every run, so a kill loses at most one run. *Owner, 2026-12-15: accepted as written; other apps
+are closed before the run (§1, §8).*
 
 ## 3. Budget and hold rule
 
@@ -94,6 +106,8 @@ last and saves after every run, so a kill loses at most one run.
 | **A: kg at keep 0.6** = (t_strip ÷ t_row) ÷ 0.6, median over both shapes and three seeds | **1.15, 80 % band 1.05 to 1.8**; P(≤ 1.30) 0.55, P(> 2.0) 0.10 | centre: Bonnie memo-23 §3.3 (published Apple GPUs 1.10 to 1.12). Host count 1.056 to 1.064 (T32, *host* clang IR). The floor is 1.074 if the kernel is purely bus-bound (touched bytes 0.6445 ÷ 0.6). Upper tail and the P values: lead's judgement (Ebony's step doubt; the strip kernel has 4 times fewer work items; buffer loads instead of image loads) |
 | A: kg at keep 1.0 | 1.05 (0.98 to 1.4) | T32 count 1.056 to 1.058 (*host*); band: lead |
 | A2: bus sum in touched bytes | 43 (38 to 46) GB/s | R76 through kernels 41.3 to 45.2 GB/s (*device*); 46.5 to 47.4 raw (*device*, R69/R74/R76) |
+| **A-E6: k6** = (t_E6 ÷ t_strip at keep 0.6) ÷ 0.9461, median over both shapes and three seeds (0.9461 = touched bytes with the 11-bit index ÷ with fp16 scales at keep 0.6; k6 is time per touched byte against the plain strip kernel) | **1.03, 80 % band 0.97 to 1.20**; P(≤ 1.05) 0.5, P(> 1.10) 0.25 | P(pass) 0.5: Bonnie memo-23 B17. Centre and tails: lead's judgement (a bus-bound kernel gives 1.0; the cost is the table load inside the strip loop) |
+| A-E6: elements, E6 kernel against plain strip kernel at the same keep | 0 differing, P 0.8 | the index is exact (each scale maps to its own table entry, memo-20, *host*); the same accumulation order. Lead's judgement |
 | A: elements, strip at 1.0 against row | 0 differing, P 0.5 | same summation order (T32, *host*); the phone builds with `-cl-mad-enable` and native `half`, so this is open |
 | **B: join J_F** (per boundary: persistent total minus no-wait compute, ÷ 31) | **6 µs (4 to 30)**; P(≤ 10 µs) 0.4 | R75 V10 (*device*): flag 0.9 µs and counter visible after 3.75 µs. The model assumes 4.7 µs (memo-19 `F`) |
 | **B: rate r_F** = launched strip time ÷ no-wait persistent time per group | **0.95 (0.1 to 1.05)**; P(≥ 0.90) 0.35 | P(fast F) 0.25 (memo-20 table). R75's persistent simple gemv ran at 0.076 of the general kernel (*device*); that is the low tail |
@@ -124,6 +138,26 @@ others held at the reference.
   kernel is faulty and its cells are **void, not killed**.
 - The number of differing elements at keep 1.0 is reported. It is not a pass line.
 
+### A-E6. E6 strip-scales kernel (ED2, memo-23 B17; added 2026-12-15, owner decision 2)
+
+Z5 assumes E6's strip scales on both engines at the plain strip kernel's kg (1.15). In `clyde_r83_z5.py` the E6 kernel
+enters as kg = 1.15 × k6 with E6's index kept. Without E6 strip scales, Z5 is **15.55 / 11.88 / 12.13** (*estimated*).
+
+- **Pass: k6 ≤ 1.05** (B17's line). Z5 at k6 1.05 is 16.22 / 12.26 / 12.50, i.e. Z5 unchanged (*estimated*). E6's
+  scales on the GPU stand as priced.
+- **Kill: k6 > 1.10** (B17's line). At k6 1.10 Z5 is 16.15 / 12.21 / 12.45 (*estimated*): still above 12, so the kill
+  closes the E6 kernel as written, not the goal line. Z5 is then re-priced at the measured k6 with
+  `clyde_r83_z5.py`. **Line for 12:** Llama-2's Z5 falls under 12 above k6 1.216 (Z5 at 1.20: 15.92 / 12.04 / 12.28),
+  DeepSeek's above 1.415. If the E6 kernel is dropped and E6's scales go with it, Z5 is the no-E6 row above, under
+  12 on Llama-2. (The script cannot price E6 on the CPU alone; that row is the bound, stated now.)
+- **In between (1.05 < k6 ≤ 1.10): open.** Re-priced at the measured k6.
+- **k6 is scored against the plain strip kernel of the same run.** If cell A's strip kernel is void, A-E6 is void too.
+- **Correctness:** the 1e-3 RMS rule of block A applies; a faulty E6 kernel is **void, not killed**. The differing
+  element count against the plain strip kernel is reported, not a pass line.
+- **Build gate (before the kit freezes):** the E6 kernel must give 0 differing elements against the plain strip
+  kernel on the host (Apple OpenCL, or PoCL). If it does not, A-E6 is removed in `R83-amendment-1.md` before the APK is
+  uploaded.
+
 ### B. F: persistent strip kernel
 
 - **Pass: J_F ≤ 10 µs and r_F ≥ 0.90.** Z5 ≥ 15.94 / 12.09 / 12.34. F is buildable at the rate the stacks assume, and
@@ -137,7 +171,8 @@ others held at the reference.
   reported.
 - **Build gate (before the kit freezes, not after):** the persistent kernel must give 0 differing elements against
   the launched strip kernel on the host (Apple OpenCL, or PoCL if Docker answers). If it does not, block B is removed in
-  `R83-amendment-1.md` **before** the APK is uploaded, and R83 runs A and C only.
+  `R83-amendment-1.md` **before** the APK is uploaded, and R83 runs A and C only. *Owner, 2026-12-15 (decision 3):
+  confirmed; a round with A and C only is wanted in that case.*
 
 ### C. Start state: token-1 proxy and clock
 
@@ -181,7 +216,8 @@ inputs.
 
 - **All of A, B and C pass:** Z5 stays at about 16.2 / 12.1 to 12.3 / 12.3 to 12.5 (*estimated*). Llama-2's margin at
   2,150 is under 2 ms per metric token. Still unmeasured after R83: F built inside the runtime, KS, the PD knob
-  (`VOLLIE_C3_PD`, proposed in T41), E6 strip scales in the GPU kernel (§9 Q2), the lane in the decode graph, the
+  (`VOLLIE_C3_PD`, proposed in T41), E6 strip scales inside the runtime's GPU kernel (*2026-12-15: R83 measures the
+  E6 kernel's cost alone, cell A-E6, not inside the runtime*), the lane in the decode graph, the
   4.33 ms spread carried over from R81, and the token-1 excess with a model (D9). P(12 on all three in a claim round)
   goes from about 0.01 to 0.02 (memo-24, judgement) to perhaps 0.03 to 0.05 (lead's judgement). It is still not a
   forecast of 12.
@@ -198,12 +234,18 @@ inputs.
 2. Download `r46/vollie-c3-probe-r46.apk` and check its sha256: `shasum -a 256 vollie-c3-probe-r46.apk` must print
    `TBD`. Install it over kit r45, without uninstalling (`adb install -r vollie-c3-probe-r46.apk`, or tap the file).
 3. Phone state: charger out, power saving off, deep-sleeping label chosen, at least 30 min of rest with the screen off,
-   no other probe before this one, and at least 3 GB of free internal storage.
+   no other probe before this one, at least 3 GB of free internal storage, and all other apps closed (recent-apps list
+   cleared) just before starting.
 4. Research kit page: **Run c3 probe r46 (R83: strip kernel, F, start state)**. Do not use the phone until it finishes
    (about 10 to 40 min).
 5. Return the JSON (`vollie-probe-r46-<time>.json`) to `campaigns/03-dense15-5pct/reports/device/`.
 
 ## 9. Open questions for the owner (before Tom builds)
+
+*Answered by the owner on 2026-12-15 ("좋습니다. 권고대로 하죠"): (1) D6 replaces D2, ED1 left out; (2) the E6
+strip-scales kernel is added to block A (§5 A-E6); (3) if B fails its host gate, R83 runs A and C only, by amendment
+before upload; (4) block C's about 3.9 GB peak is accepted, other apps closed before the run. The questions are kept
+below as asked.*
 
 1. **D6 in place of D2, and ED1 out.** Item 2 of 2026-12-10 named D2 and ED1 for the width-2 base. On the width-1 base
    (allowed 2026-12-14), D2 is not needed. ED1 (B7's start gap between queued kernels) only matters without F, and
