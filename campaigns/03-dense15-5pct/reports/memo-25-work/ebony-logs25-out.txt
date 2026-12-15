@@ -1,0 +1,16 @@
+cell: ratio b512 full | b512 on chunks 1-40 | ub1 on chunks 1-40 | paired (ub1 - b512) dlog on chunks 1-40 (SE) | full: mean dlog (SE), median, two worst chunks, ratio without them
+  yi-42          1.0212 | 1.0297 | 1.0379 | +0.0080 (0.0055) | 0.0210 (0.0020), 0.0217, ['#291 +0.299', '#190 +0.192'], 1.0205
+  llama2-40kv    1.0329 | 1.0335 | 1.0459 | +0.0119 (0.0046) | 0.0324 (0.0015), 0.0296, ['#204 +0.237', '#598 +0.219'], 1.0323
+  llama2-35kv    1.0179 | 1.0250 | 1.0237 | -0.0012 (0.0044) | 0.0177 (0.0011), 0.0157, ['#598 +0.164', '#120 +0.121'], 1.0175
+  deepseek-40kv  1.0470 | 1.0277 | 1.0326 | +0.0047 (0.0036) | 0.0460 (0.0072), 0.0347, ['#156 +3.764', '#267 +2.035'], 1.0370
+  deepseek-38kv  1.0385 | 1.0228 | 1.0237 | +0.0008 (0.0036) | 0.0378 (0.0070), 0.0276, ['#156 +3.755', '#267 +1.767'], 1.0290
+  deepseek-35kv  1.0259 | 1.0184 | 1.0170 | -0.0014 (0.0033) | 0.0256 (0.0029), 0.0230, ['#156 +1.637', '#487 +0.137'], 1.0229
+DeepSeek BOS copy, 40 % (history): ratio 1.0355 (SE 0.0013), largest dlog 0.159; chunks 156 / 267: +0.031 / +0.052 (served file: +3.764 / +2.035)
+DeepSeek chunks by the length of the whitespace run they start with (no BOS on the served file): 40 % dlog
+  run 0: 560 chunks, dlog mean +0.036, max +0.158
+  run 1: 20 chunks, dlog mean +0.038, max +0.094
+  run 2: 8 chunks, dlog mean +0.052, max +0.089
+  run 3: 4 chunks, dlog mean +0.009, max +0.020
+  run 4: 2 chunks, dlog mean +0.013, max +0.030
+  run 5: 1 chunks, dlog mean +2.035, max +2.035
+  run 6: 1 chunks, dlog mean +3.764, max +3.764

@@ -1,0 +1,12 @@
+Yi: layer 31, readers attn_q+attn_k+attn_v, W (5120, 4096), fit 721 / held-out 447 positions; column norm c: CV 0.034, p5/p95 0.95; corr(log c, log rms x) -0.38
+  teal at 0.42: output error 0.00967; equal-error skip share: teal 0.422, wina 0.423, chan 0.227, topk 0.409, topkw 0.409
+  teal at 0.47: output error 0.01405; equal-error skip share: teal 0.472, wina 0.472, chan 0.273, topk 0.459, topkw 0.459
+  teal per-token realised share at 0.42: mean 0.423, sd 0.075, p1 0.287, p99 0.581
+Llama-2: layer 31, readers attn_q, W (4096, 4096), fit 723 / held-out 437 positions; column norm c: CV 0.088, p5/p95 0.91; corr(log c, log rms x) 0.51
+  teal at 0.35: output error 0.00482; equal-error skip share: teal 0.352, wina 0.355, chan 0.323, topk 0.346, topkw 0.348
+  teal at 0.40: output error 0.00768; equal-error skip share: teal 0.402, wina 0.405, chan 0.373, topk 0.397, topkw 0.400
+  teal per-token realised share at 0.35: mean 0.352, sd 0.067, p1 0.314, p99 0.681
+DeepSeek: layer 29, readers attn_q, W (4096, 4096), fit 589 / held-out 367 positions; column norm c: CV 0.070, p5/p95 0.91; corr(log c, log rms x) 0.17
+  teal at 0.38: output error 0.00755; equal-error skip share: teal 0.377, wina 0.379, chan 0.333, topk 0.370, topkw 0.373
+  teal at 0.43: output error 0.01167; equal-error skip share: teal 0.427, wina 0.431, chan 0.378, topk 0.420, topkw 0.424
+  teal per-token realised share at 0.38: mean 0.377, sd 0.060, p1 0.309, p99 0.477
