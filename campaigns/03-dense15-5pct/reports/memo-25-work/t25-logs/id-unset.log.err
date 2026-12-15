@@ -1,4 +1,4 @@
-llama_model_loader: loaded meta data with 35 key-value pairs and 291 tensors from /Users/woobeenbaek/Documents/project/activate/vollie2/lab/c3/models/llama2-7b-q4_0.gguf (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 35 key-value pairs and 291 tensors from <repo>/lab/c3/models/llama2-7b-q4_0.gguf (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = llama
 llama_model_loader: - kv   1:                               general.type str              = model

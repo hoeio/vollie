@@ -1,4 +1,4 @@
-llama_model_loader: loaded meta data with 31 key-value pairs and 273 tensors from /Users/woobeenbaek/Documents/project/activate/vollie2/lab/c3/models/deepseek7b-q4_0.gguf (version GGUF V3 (latest))
+llama_model_loader: loaded meta data with 31 key-value pairs and 273 tensors from <repo>/lab/c3/models/deepseek7b-q4_0.gguf (version GGUF V3 (latest))
 llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
 llama_model_loader: - kv   0:                       general.architecture str              = llama
 llama_model_loader: - kv   1:                               general.type str              = model
@@ -2327,6 +2327,6 @@ sched_reserve:        CPU compute buffer size =   240.52 MiB
 sched_reserve: graph: nodes = 939, splits = 1, input objects = 4, input tensors = 9
 sched_reserve: reserve took 2.92 ms, sched copies = 1
 Traceback (most recent call last):
-  File "/Users/woobeenbaek/Documents/project/activate/vollie2/tools/c3_colskip.py", line 196, in <module>
+  File "<repo>/tools/c3_colskip.py", line 196, in <module>
     assert not ot or min(tg) < min(ot), 'input %s is read by %s before its first target mat-mul: unsupported' % (xn, nodes[ot[0]][1])
 AssertionError: input b'ffn_norm-0' is read by b'ffn_gate-0' before its first target mat-mul: unsupported
