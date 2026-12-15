@@ -1012,3 +1012,13 @@ Consequences (*estimated*, memo-23/24 models): Llama-2 runs at 35 % (C2b 11.81, 
 3. HR review proceeds (Ebony reviews; T40 on existing set dumps).
 
 | 2026-12-15 | 82 (lead) | T30 scored: Yi 42 % pass; Llama-2 35 % pass, 40 % not; DeepSeek 40 % not pass (1.0470 at `-b 512`). Owner: desk tests ET22, T41, T38a to Tom; PD reading confirmed; HR review opened. |
+
+## Update 2026-12-15 (Tom's desk tests ET22, T41, T38a scored)
+
+Source `reports/memo-24-work/tom-desk24.md` (*host* counts, *estimated* schedule). Lead's verdicts against the written lines:
+- **ET22: not pass, not killed.** Identity exact (0 of 36 GPU runs, 360 CPU runs differ; control sensitive). GPU count 1.116 at T32's 8-row work item (pass ≤ 1.05, kill > 1.12); CPU 1.20 to 1.21 (pass ≤ 1.10; a lower bound). GR is closed on the CPU; GR on the GPU shard alone stays open at low priority (0.004 under the kill line; the 2-bit lookup counted as one operation).
+- **T41: pass.** The app sends the prompt as one decode call with logits on the last token; a one-line env knob in `llama_context::decode` (ubatch 1) would give PD without an app change (proposed, not built). Heads at positions without logits are already pruned.
+- **T38 (a): pass on C2's schedule.** KS gains 3.15 / 2.71 ms per token (Llama-2 / DeepSeek, 2,150, with F); GPU idle before `o` ≤ 0.1 ms in 100 % of layers. Without F the idle condition fails; Yi loses 2.1 to 3.5 ms in most rows (KS is not for Yi).
+- Tracked change: `tools/c3_k1v_bench.c` gained variant `k1p` and switches `K1V_SHARE2`, `K1V_WARM_ONLY` (existing variants unchanged, identity holds).
+
+| 2026-12-15 | 83 (lead) | Tom's desk tests: ET22 not pass (CPU 1.20 against 1.10; GPU 1.116), GR closed on the CPU; T41 pass (PD as a runtime-only knob); T38a pass (KS −3.15 / −2.71 ms on Llama-2 / DeepSeek with F). |

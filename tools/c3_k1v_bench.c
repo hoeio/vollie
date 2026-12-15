@@ -12,11 +12,21 @@
 //   k1m, k1m2, k1m3  K1 with an exact integer float step (see the K1m family below)
 //   k1z    k1t with the transposition done by ZIP (see k1z)
 //   k1tp   k1t with software prefetch of block b+PF's kept columns (PF = -DPFD, default 2)
+//   k1p    (memo-24 ET22, GR) K1 with each column's nibbles split into two bit planes (top 2 bits, low 2 bits; 32 bytes
+//          each, contiguous). A 4-bit column reads both planes and rebuilds K1's bytes with BSL (one plane pair -> two K1
+//          vectors: BSL, and SHL + USHR + BSL); a 2-bit column reads the top plane only and takes its code from a
+//          4-entry table (TBL on the plane's nibbles), into the same int16 accumulators. Env K1V_SHARE2 = s marks a share s
+//          of the kept columns 2-bit (default 0). Table: the bucket means of the bench's codes rounded to integers
+//          {2, 6, 9, 13} (an integer table so the 2-bit codes share K1's accumulators; GR's table is fp16). Identity:
+//          against stock on a weight copy whose 2-bit columns carry the table's code in place of each nibble (at s = 0
+//          that copy is the original, so the check is K1's).
 // List building (bitmask of |x| over threshold -> kept index list, packed x quads, sum of kept x) runs once per call and
 // is timed inside every column variant; its share is printed separately ("lists").
 // k = ns per touched weight / stock ns per weight, same regime and thread count.
 // build: clang -O3 -march=armv8.2-a+dotprod+fp16 -o lab/c3/bench/k1v tools/c3_k1v_bench.c -lpthread
 // usage: k1v <rows> <inputs> <keep> <threads> [reps=20]
+// env: K1V_SHARE2=s (k1p's 2-bit share of the kept columns), K1V_WARM_ONLY=1 (warm regime only, no 1 GB cold arena),
+//      K1V_SELFCHECK=1 (exhaustive checks of the K1m tricks first)
 #include <arm_neon.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -64,13 +74,23 @@ static __attribute__((noinline)) void stock(const uint8_t * w, int nb, const bq8
 }
 
 // ---- per-call kept lists (built from a bitmask, timed with the kernels)
-typedef struct { int nb; uint32_t * mask; uint8_t * kc; int * nk; int * sx; int32_t * xq; int * jq; int * nq; } Lists;
+typedef struct { int nb; uint32_t * mask; uint8_t * kc; int * nk; int * sx; int32_t * xq; int * jq; int * nq; uint32_t * mask2; uint8_t * kc4; int * nk4; uint8_t * kc2; int * nk2; } Lists;
 static void build_lists(Lists * L, const bq8 * x) {
     for (int b = 0; b < L->nb; b++) {
         uint32_t m = L->mask[b]; int n = 0, s = 0; uint8_t * kc = L->kc + b * 32; int8_t * xq = (int8_t *)(L->xq + b * 8); int * jq = L->jq + b * 32;
         while (m) { int j = __builtin_ctz(m); m &= m - 1; kc[n] = (uint8_t) j; xq[n] = x[b].qs[j]; jq[n] = j * 64; s += x[b].qs[j]; n++; }
         L->nk[b] = n; L->sx[b] = s; int q = (n + 3) / 4; L->nq[b] = q;
         for (int i = n; i < q * 4; i++) { xq[i] = 0; jq[i] = n ? jq[0] : 0; }   // pad: any kept column, x = 0
+    }
+}
+
+// k1p's lists: 4-bit columns (mask minus mask2) and 2-bit columns (mask2), and the sum of all kept x
+static void build_lists_p(Lists * L, const bq8 * x) {
+    for (int b = 0; b < L->nb; b++) {
+        uint32_t m4 = L->mask[b] & ~L->mask2[b], m2 = L->mask2[b]; int n4 = 0, n2 = 0, s = 0; uint8_t * k4 = L->kc4 + b * 32, * k2 = L->kc2 + b * 32;
+        while (m4) { int j = __builtin_ctz(m4); m4 &= m4 - 1; k4[n4++] = (uint8_t) j; s += x[b].qs[j]; }
+        while (m2) { int j = __builtin_ctz(m2); m2 &= m2 - 1; k2[n2++] = (uint8_t) j; s += x[b].qs[j]; }
+        L->nk4[b] = n4; L->nk2[b] = n2; L->sx[b] = s;
     }
 }
 
@@ -271,6 +291,59 @@ static void k1z(const uint8_t * w, int nb, const bq8 * x, const Lists * Ls, floa
 static void k1t(const uint8_t * w, int nb, const bq8 * x, const Lists * Ls, float * y, int t0, int t1) { k1t_body(w, nb, x, Ls, y, t0, t1, 0); }
 static void k1tp(const uint8_t * w, int nb, const bq8 * x, const Lists * Ls, float * y, int t0, int t1) { k1t_body(w, nb, x, Ls, y, t0, t1, 1); }
 
+// k1p: plane layout per tile and block: 128 scales, then per column j: top plane (32 bytes) at j * 64, low plane at j * 64 + 32.
+// Plane bytes (m = 0..15, h = 0, 1): T[16h + m] = (c[16h + m] & 0xCC) | (c[32 + 16h + m] & 0xCC) >> 2,
+//                                    L[16h + m] = (c[16h + m] & 0x33) | (c[32 + 16h + m] & 0x33) << 2, with c = K1's 64 bytes.
+static const uint8_t TABP[4] = { 2, 6, 9, 13 };
+static void k1p(const uint8_t * w, int nb, const bq8 * x, const Lists * Ls, float * y, int t0, int t1) {
+    const uint8x16_t m4 = vdupq_n_u8(15), mcc = vdupq_n_u8(0xCC);
+    uint8_t ty[16], tx[16]; for (int n = 0; n < 16; n++) { ty[n] = TABP[n >> 2]; tx[n] = TABP[n & 3]; }
+    const uint8x16_t TY = vld1q_u8(ty), TX = vld1q_u8(tx);
+    for (int t = t0; t < t1; t++) {
+        float * af = y + (size_t) t * KT;
+        for (int i = 0; i < KT; i += 4) vst1q_f32(af + i, vdupq_n_f32(0));
+        for (int b = 0; b < nb; b++) {
+            const int n4 = Ls->nk4[b], n2 = Ls->nk2[b]; if (!n4 && !n2) continue;
+            const uint8_t * p = w + ((size_t) t * nb + b) * KB; const __fp16 * d = (const __fp16 *) p; const uint8_t * col = p + KT * 2;
+            const uint8_t * k4 = Ls->kc4 + b * 32, * k2 = Ls->kc2 + b * 32;
+            const int16x8_t corr = vdupq_n_s16((int16_t)(8 * Ls->sx[b])); const float32x4_t vdx = vdupq_n_f32((float) x[b].d);
+            int16x8_t a[16];
+            for (int i = 0; i < 16; i++) a[i] = vdupq_n_s16(0);
+            for (int q = 0; q < n4; q++) {
+                const int j = k4[q]; const int8x16_t xv = vdupq_n_s8(x[b].qs[j]); const int8x8_t xh = vget_low_s8(xv);
+                const uint8_t * c = col + j * 64;
+                _Pragma("clang loop unroll(full)") for (int h = 0; h < 2; h++) {
+                    const uint8x16_t T = vld1q_u8(c + 16 * h), L = vld1q_u8(c + 32 + 16 * h);
+                    const uint8x16_t vs[2] = { vbslq_u8(mcc, T, L), vbslq_u8(mcc, vshlq_n_u8(T, 2), vshrq_n_u8(L, 2)) };
+                    _Pragma("clang loop unroll(full)") for (int e = 0; e < 2; e++) {   // e = 0: chunk h, e = 1: chunk h + 2 (K1's 16-byte chunks)
+                        const int L_ = h + 2 * e; const uint8x16_t v_ = vs[e];
+                        const int8x16_t lo_ = vreinterpretq_s8_u8(vandq_u8(v_, m4)), hi_ = vreinterpretq_s8_u8(vshrq_n_u8(v_, 4));
+                        a[4 * L_ + 0] = vmlal_s8(a[4 * L_ + 0], vget_low_s8(lo_), xh); a[4 * L_ + 1] = vmlal_high_s8(a[4 * L_ + 1], lo_, xv);
+                        a[4 * L_ + 2] = vmlal_s8(a[4 * L_ + 2], vget_low_s8(hi_), xh); a[4 * L_ + 3] = vmlal_high_s8(a[4 * L_ + 3], hi_, xv);
+                    }
+                }
+            }
+            for (int q = 0; q < n2; q++) {
+                const int j = k2[q]; const int8x16_t xv = vdupq_n_s8(x[b].qs[j]); const int8x8_t xh = vget_low_s8(xv);
+                const uint8_t * c = col + j * 64;
+                _Pragma("clang loop unroll(full)") for (int h = 0; h < 2; h++) {
+                    const uint8x16_t T = vld1q_u8(c + 16 * h), nl = vandq_u8(T, m4), nh = vshrq_n_u8(T, 4);
+                    // chunk h: codes from bits 2-3 (low nibble rows) and 6-7 (high); chunk h + 2: bits 0-1 and 4-5
+                    const int8x16_t c0l = vreinterpretq_s8_u8(vqtbl1q_u8(TY, nl)), c0h = vreinterpretq_s8_u8(vqtbl1q_u8(TY, nh));
+                    const int8x16_t c2l = vreinterpretq_s8_u8(vqtbl1q_u8(TX, nl)), c2h = vreinterpretq_s8_u8(vqtbl1q_u8(TX, nh));
+                    int L_ = h;
+                    a[4 * L_ + 0] = vmlal_s8(a[4 * L_ + 0], vget_low_s8(c0l), xh); a[4 * L_ + 1] = vmlal_high_s8(a[4 * L_ + 1], c0l, xv);
+                    a[4 * L_ + 2] = vmlal_s8(a[4 * L_ + 2], vget_low_s8(c0h), xh); a[4 * L_ + 3] = vmlal_high_s8(a[4 * L_ + 3], c0h, xv);
+                    L_ = h + 2;
+                    a[4 * L_ + 0] = vmlal_s8(a[4 * L_ + 0], vget_low_s8(c2l), xh); a[4 * L_ + 1] = vmlal_high_s8(a[4 * L_ + 1], c2l, xv);
+                    a[4 * L_ + 2] = vmlal_s8(a[4 * L_ + 2], vget_low_s8(c2h), xh); a[4 * L_ + 3] = vmlal_high_s8(a[4 * L_ + 3], c2h, xv);
+                }
+            }
+            K1_FLOAT16(a, af, d, corr, vdx)
+        }
+    }
+}
+
 typedef void (*colfn)(const uint8_t *, int, const bq8 *, const Lists *, float *, int, int);
 
 // ---- layouts from the file's row blocks
@@ -290,6 +363,15 @@ static void to_k1(const bq4 * w, int N, int nb, uint8_t * out) {
             const uint8_t ql = j < 16 ? lo->qs[j] & 15 : lo->qs[j - 16] >> 4, qh = j < 16 ? hi->qs[j] & 15 : hi->qs[j - 16] >> 4;
             col[j * 64 + k] = ql | (qh << 4);
         }
+    }
+}
+
+static void to_k1p(const uint8_t * wk, int N, int nb, uint8_t * out) {   // from K1's layout
+    for (size_t blk = 0; blk < (size_t)(N / KT) * nb; blk++) {
+        const uint8_t * p = wk + blk * KB; uint8_t * o = out + blk * KB; memcpy(o, p, KT * 2);
+        for (int j = 0; j < 32; j++) { const uint8_t * c = p + KT * 2 + j * 64; uint8_t * q = o + KT * 2 + j * 64;
+            for (int h = 0; h < 2; h++) for (int m = 0; m < 16; m++) { const uint8_t u = c[16 * h + m], v = c[32 + 16 * h + m];
+                q[16 * h + m] = (u & 0xCC) | (v & 0xCC) >> 2; q[32 + 16 * h + m] = (u & 0x33) | (uint8_t)((v & 0x33) << 2); } }
     }
 }
 
@@ -350,24 +432,37 @@ int main(int argc, char ** argv) {
         w[i].d = (__fp16) dv; if (u < 10) w[i].d = (__fp16) -0.0f; else if (u < 15) w[i].d = (__fp16) 0.0f; else if (u < 25) { uint16_t h = (uint16_t)((rnd() & 0x3ff) | (rnd() & 0x8000)); memcpy(&w[i].d, &h, 2); } else if (u < 30) w[i].d = (__fp16)(dv * 4000.f); } for (int k = 0; k < 16; k++) w[i].qs[k] = (uint8_t) rnd(); }
     bq8 * x = malloc(sizeof(bq8) * nb), * xz = malloc(sizeof(bq8) * nb);
     for (int b = 0; b < nb; b++) { x[b].d = (__fp16)(0.01f + 0.02f * (rnd() & 1023) / 1023.f); if (b % 97 == 5) x[b].d = (__fp16) 0.0f; if (b % 89 == 7) x[b].d = (__fp16) 60000.f; for (int k = 0; k < 32; k++) x[b].qs[k] = (int8_t)((int)(rnd() % 255) - 127); }
-    Lists L = { nb, calloc(nb, 4), calloc(nb, 32), calloc(nb, sizeof(int)), calloc(nb, sizeof(int)), calloc(nb, 32), calloc(nb, 32 * sizeof(int)), calloc(nb, sizeof(int)) };
+    Lists L = { nb, calloc(nb, 4), calloc(nb, 32), calloc(nb, sizeof(int)), calloc(nb, sizeof(int)), calloc(nb, 32), calloc(nb, 32 * sizeof(int)), calloc(nb, sizeof(int)),
+                calloc(nb, 4), calloc(nb, 32), calloc(nb, sizeof(int)), calloc(nb, 32), calloc(nb, sizeof(int)) };
+    const double share2 = getenv("K1V_SHARE2") ? atof(getenv("K1V_SHARE2")) : 0.0;
     long kept = 0; memcpy(xz, x, sizeof(bq8) * nb);
-    for (int b = 0; b < nb; b++) for (int j = 0; j < 32; j++) { if ((rnd() & 0xffff) < keep * 65536) { L.mask[b] |= 1u << j; kept++; } else xz[b].qs[j] = 0; }
+    for (int b = 0; b < nb; b++) for (int j = 0; j < 32; j++) { if ((rnd() & 0xffff) < keep * 65536) { L.mask[b] |= 1u << j; kept++; if ((rnd() & 0xffff) < share2 * 65536) L.mask2[b] |= 1u << j; } else xz[b].qs[j] = 0; }
+    long kept2 = 0; for (int b = 0; b < nb; b++) kept2 += __builtin_popcount(L.mask2[b]);
     const double dr = kept / (double) K;
     // identity: each column variant against stock on xz
     uint8_t * w4 = malloc(mb), * wk = malloc(mb); to_4x4(w, N, nb, w4); to_k1(w, N, nb, wk);
     float * ys = malloc(4 * N), * yk = malloc(4 * N);
-    const char * names[] = { "k1", "k1m", "k1m2", "k1m3", "k1m4", "k1x2", "k1t", "k1tp", "k1z" }; colfn fns[] = { k1, k1m, k1m2, k1m3, k1m4, k1x2, k1t, k1tp, k1z }; const int NV = 9;
+    const char * names[] = { "k1", "k1m", "k1m2", "k1m3", "k1m4", "k1x2", "k1t", "k1tp", "k1z", "k1p" }; colfn fns[] = { k1, k1m, k1m2, k1m3, k1m4, k1x2, k1t, k1tp, k1z, k1p }; const int NV = 10;
+    uint8_t * wp = malloc(mb); to_k1p(wk, N, nb, wp);
+    // k1p's reference weights: 2-bit columns carry the table's code in place of each nibble (row-block layout, then 4x4)
+    bq4 * wm = malloc(mb); memcpy(wm, w, mb);
+    for (int r = 0; r < N; r++) for (int b = 0; b < nb; b++) { bq4 * q = &wm[(size_t) r * nb + b];
+        for (int j = 0; j < 32; j++) if (L.mask2[b] >> j & 1) { const int e = j % 16; uint8_t * byte = &q->qs[e];
+            if (j < 16) *byte = (*byte & 0xF0) | TABP[(*byte & 15) >> 2]; else *byte = (*byte & 0x0F) | (uint8_t)(TABP[*byte >> 6] << 4); } }
+    uint8_t * w4m = malloc(mb); to_4x4(wm, N, nb, w4m); float * ysm = malloc(4 * N);
+    job = (Job){ 0, 0, w4m, nb, xz, 0, ysm, N }; run_job();
     job = (Job){ 0, 0, w4, nb, xz, 0, ys, N }; run_job();
     int idok[16];
-    for (int v = 0; v < NV; v++) { memset(yk, 0, 4 * N); build_lists(&L, x); job = (Job){ 1, fns[v], wk, nb, x, &L, yk, N }; run_job(); idok[v] = !memcmp(ys, yk, 4 * N); }
+    for (int v = 0; v < NV; v++) { memset(yk, 0, 4 * N); const int P = fns[v] == k1p; if (P) build_lists_p(&L, x); else build_lists(&L, x);
+        job = (Job){ 1, fns[v], P ? wp : wk, nb, x, &L, yk, N }; run_job(); idok[v] = !memcmp(P ? ysm : ys, yk, 4 * N); }
     // timing arenas: warm = the whole matrix repeated; cold = copies through ~1 GB
-    const size_t AR = (size_t) 1 << 30; const int ncopy = (int)(AR / mb) < 2 ? 2 : (int)(AR / mb);
-    uint8_t * a4 = malloc(mb * ncopy), * ak = malloc(mb * ncopy);
-    for (int c = 0; c < ncopy; c++) { memcpy(a4 + c * mb, w4, mb); memcpy(ak + c * mb, wk, mb); }
-    printf("shape %dx%d keep %.3f (realised %.3f) threads %d copies %d MB %.1f identity", N, K, keep, dr, NT, ncopy, mb / 1048576.0);
+    const size_t AR = (size_t) 1 << 30; const int warm_only = getenv("K1V_WARM_ONLY") != 0;   // warm regime only (one copy, no cold arena)
+    const int ncopy = warm_only ? 1 : (int)(AR / mb) < 2 ? 2 : (int)(AR / mb);
+    uint8_t * a4 = malloc(mb * ncopy), * ak = malloc(mb * ncopy), * ap = malloc(mb * ncopy);
+    for (int c = 0; c < ncopy; c++) { memcpy(a4 + c * mb, w4, mb); memcpy(ak + c * mb, wk, mb); memcpy(ap + c * mb, wp, mb); }
+    printf("shape %dx%d keep %.3f (realised %.3f) k1p 2-bit share %.3f threads %d copies %d MB %.1f identity", N, K, keep, dr, kept ? (double) kept2 / kept : 0.0, NT, ncopy, mb / 1048576.0);
     for (int v = 0; v < NV; v++) printf(" %s=%d", names[v], idok[v]); printf("\n");
-    for (int cold = 0; cold < 2; cold++) {
+    for (int cold = 0; cold < 2 - warm_only; cold++) {
         double best[16]; for (int v = 0; v < 16; v++) best[v] = 1e30;
         for (int trial = 0; trial < 5; trial++) {
             for (int v = -1; v <= NV; v++) {   // -1 stock, 0..NV-1 column variants, NV = lists only; stock again at the end of trial
@@ -376,6 +471,7 @@ int main(int argc, char ** argv) {
                     const int c = cold ? (trial * reps + r) % ncopy : 0;
                     if (v == NV) { build_lists(&L, x); continue; }
                     if (v < 0) job = (Job){ 0, 0, a4 + c * mb, nb, x, 0, ys, N };
+                    else if (fns[v] == k1p) { build_lists_p(&L, x); job = (Job){ 1, fns[v], ap + c * mb, nb, x, &L, yk, N }; }
                     else { build_lists(&L, x); job = (Job){ 1, fns[v], ak + c * mb, nb, x, &L, yk, N }; }
                     run_job();
                 }

@@ -1,0 +1,12 @@
+# load at start: 15.82 38.89 40.33
+# ET22 CPU min-of-runs, host (Apple M4 Pro), one thread, warm, keep 0.6, reps 3 per trial, 5 trials per run, 40 runs per cell
+11008x4096  share2 0    identity ok  min-time ratio k1p/k1 1.233   per-run ratio median 1.207 (p10 1.037, p90 1.412)
+11008x4096  share2 0.35 identity ok  min-time ratio k1p/k1 1.211   per-run ratio median 1.217 (p10 1.162, p90 1.328)
+11008x4096  share2 1    identity ok  min-time ratio k1p/k1 1.139   per-run ratio median 1.133 (p10 1.122, p90 1.147)
+ 4096x11008 share2 0    identity ok  min-time ratio k1p/k1 1.230   per-run ratio median 1.236 (p10 1.220, p90 1.245)
+ 4096x11008 share2 0.35 identity ok  min-time ratio k1p/k1 1.197   per-run ratio median 1.204 (p10 1.197, p90 1.213)
+ 4096x11008 share2 1    identity ok  min-time ratio k1p/k1 1.119   per-run ratio median 1.121 (p10 1.088, p90 1.150)
+ 4096x4096  share2 0    identity ok  min-time ratio k1p/k1 1.223   per-run ratio median 1.240 (p10 1.222, p90 1.257)
+ 4096x4096  share2 0.35 identity ok  min-time ratio k1p/k1 1.198   per-run ratio median 1.213 (p10 1.196, p90 1.237)
+ 4096x4096  share2 1    identity ok  min-time ratio k1p/k1 1.125   per-run ratio median 1.110 (p10 1.070, p90 1.172)
+# load at end: 8.87 32.70 37.91

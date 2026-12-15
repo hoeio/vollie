@@ -1,0 +1,41 @@
+# ET22 identity, host (Apple M4 Pro GPU via Apple OpenCL 1.2, HOST_SHIM path), served Llama-2 Q4_0 (sha256 8eb4952f...a4bf) blk.0 ffn_up (M 11008 x K 4096) and ffn_down (M 4096 x K 11008)
+# share2 0: every touched column at 4 bits read from the two planes -> must equal the served rows' product (T32's reference); share2 0.35: 2-bit columns against the scalar reference with the tensor's bucket-mean table
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=1.00 share2=0.00 n4=4096 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=1.00 share2=0.00 n4=4096 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=1.00 share2=0.00 n4=4096 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.5879
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.5879
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.5879
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=1.00 share2=0.00 n4=4096 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=1.00 share2=0.00 n4=4096 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=1.00 share2=0.00 n4=4096 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.5879
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.5879
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="" elements_differ=0 bytes/dense=0.5879
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=1.00 share2=0.00 n4=11008 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=1.00 share2=0.00 n4=11008 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=1.00 share2=0.00 n4=11008 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=0.60 share2=0.00 n4=6605 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=0.60 share2=0.00 n4=6605 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=0.60 share2=0.00 n4=6605 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=0.65 share2=0.35 n4=4651 n2=2505 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.5878
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=0.65 share2=0.35 n4=4651 n2=2505 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.5878
+et22 device="Apple M4 Pro" rows=8 K=11008 M=4096 touched=0.65 share2=0.35 n4=4651 n2=2505 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.5878
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=1.00 share2=0.00 n4=11008 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=1.00 share2=0.00 n4=11008 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=1.00 share2=0.00 n4=11008 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=1.0000
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=0.60 share2=0.00 n4=6605 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=0.60 share2=0.00 n4=6605 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=0.60 share2=0.00 n4=6605 n2=0 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=0.65 share2=0.35 n4=4651 n2=2505 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.5878
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=0.65 share2=0.35 n4=4651 n2=2505 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.5878
+et22 device="Apple M4 Pro" rows=16 K=11008 M=4096 touched=0.65 share2=0.35 n4=4651 n2=2505 table=[-6.4336 -2.2246 1.3262 5.0703] opts="" elements_differ=0 bytes/dense=0.5878
+# negative control: fma replaced by a rounded multiply and add in the kernel only (reference unchanged)
+et22 device="Apple M4 Pro" rows=8 K=4096 M=11008 touched=0.60 share2=0.00 n4=2458 n2=0 table=[-6.4297 -2.2285 1.3291 5.0742] opts="-DNEGCTL" elements_differ=9348 bytes/dense=0.6445
+et22 device="Apple M4 Pro" rows=16 K=4096 M=11008 touched=0.65 share2=0.35 n4=1731 n2=932 table=[-6.4297 -2.2285 1.3291 5.0742] opts="-DNEGCTL" elements_differ=9330 bytes/dense=0.5879

@@ -1,0 +1,141 @@
+# ET22 count, host: clang (Apple clang 16.0.0) -x cl -cl-std=CL2.0 -target spir64 -O2 -emit-llvm -S; reference tom_t32_strip.cl (memo-23, fp16 path) = strip2.ll; split-plane tom_et22_plane.cl: p8 = -DROWS=8, p16 = -DROWS=16, s16 = -DROWS=16 -DPLANE=0 (T32's single-plane kernel at 16 rows, control), p8a/p16a = the same with -DAFF (affine 2-bit table). Classes and rules are T32's (tom_t32_count.py). Every strip non-empty. 'touched' = kept columns of either level; '2-bit share' = share of touched columns read at 2 bits.
+  t32   block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  t32   block 20    alu=1 mem=0 bc=0 adr=0 ctl=1
+  t32   block 22    alu=0 mem=0 bc=0 adr=0 ctl=2
+  t32   block 25    alu=1 mem=2 bc=0 adr=2 ctl=2
+  t32   block 36    alu=2 mem=1 bc=0 adr=1 ctl=2
+  t32   block 44    alu=0 mem=0 bc=0 adr=0 ctl=1
+  t32   block 53    alu=57 mem=3 bc=0 adr=3 ctl=2
+  t32   block 138   alu=1 mem=0 bc=0 adr=0 ctl=2
+  t32   block 142   alu=3 mem=1 bc=0 adr=1 ctl=1
+  t32   block 148   alu=1 mem=0 bc=0 adr=0 ctl=3
+  t32   block 151   alu=28 mem=4 bc=0 adr=3 ctl=1
+  t32   block 168   alu=0 mem=0 bc=0 adr=0 ctl=0
+  p8    block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  p8    block 27    alu=1 mem=0 bc=0 adr=0 ctl=1
+  p8    block 29    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p8    block 32    alu=1 mem=4 bc=0 adr=4 ctl=4
+  p8    block 49    alu=2 mem=1 bc=0 adr=1 ctl=2
+  p8    block 57    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p8    block 66    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p8    block 69    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p8    block 78    alu=65 mem=4 bc=0 adr=4 ctl=2
+  p8    block 173   alu=59 mem=3 bc=0 adr=3 ctl=2
+  p8    block 276   alu=1 mem=0 bc=0 adr=0 ctl=2
+  p8    block 280   alu=3 mem=1 bc=0 adr=1 ctl=1
+  p8    block 286   alu=1 mem=0 bc=0 adr=0 ctl=3
+  p8    block 289   alu=28 mem=4 bc=0 adr=3 ctl=1
+  p8    block 306   alu=0 mem=0 bc=0 adr=0 ctl=0
+  p16   block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  p16   block 27    alu=1 mem=0 bc=0 adr=0 ctl=1
+  p16   block 29    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p16   block 33    alu=1 mem=4 bc=0 adr=4 ctl=4
+  p16   block 51    alu=3 mem=2 bc=0 adr=2 ctl=2
+  p16   block 64    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p16   block 81    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p16   block 85    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p16   block 102   alu=119 mem=4 bc=0 adr=4 ctl=2
+  p16   block 268   alu=114 mem=3 bc=0 adr=3 ctl=2
+  p16   block 459   alu=1 mem=0 bc=0 adr=0 ctl=2
+  p16   block 464   alu=5 mem=2 bc=0 adr=2 ctl=1
+  p16   block 474   alu=1 mem=0 bc=0 adr=0 ctl=3
+  p16   block 477   alu=56 mem=8 bc=0 adr=6 ctl=1
+  p16   block 513   alu=0 mem=0 bc=0 adr=0 ctl=0
+  s16   block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  s16   block 26    alu=1 mem=0 bc=0 adr=0 ctl=1
+  s16   block 28    alu=0 mem=0 bc=0 adr=0 ctl=2
+  s16   block 32    alu=1 mem=2 bc=0 adr=2 ctl=2
+  s16   block 44    alu=3 mem=2 bc=0 adr=2 ctl=2
+  s16   block 57    alu=0 mem=0 bc=0 adr=0 ctl=1
+  s16   block 74    alu=111 mem=4 bc=0 adr=4 ctl=2
+  s16   block 232   alu=1 mem=0 bc=0 adr=0 ctl=2
+  s16   block 237   alu=5 mem=2 bc=0 adr=2 ctl=1
+  s16   block 247   alu=1 mem=0 bc=0 adr=0 ctl=3
+  s16   block 250   alu=56 mem=8 bc=0 adr=6 ctl=1
+  s16   block 286   alu=0 mem=0 bc=0 adr=0 ctl=0
+  p8a   block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  p8a   block 27    alu=3 mem=0 bc=0 adr=0 ctl=1
+  p8a   block 35    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p8a   block 38    alu=1 mem=4 bc=0 adr=4 ctl=4
+  p8a   block 55    alu=18 mem=1 bc=0 adr=1 ctl=2
+  p8a   block 65    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p8a   block 74    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p8a   block 77    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p8a   block 94    alu=65 mem=4 bc=0 adr=4 ctl=2
+  p8a   block 189   alu=50 mem=3 bc=0 adr=3 ctl=2
+  p8a   block 267   alu=1 mem=0 bc=0 adr=0 ctl=2
+  p8a   block 271   alu=3 mem=1 bc=0 adr=1 ctl=1
+  p8a   block 277   alu=1 mem=0 bc=0 adr=0 ctl=3
+  p8a   block 280   alu=28 mem=4 bc=0 adr=3 ctl=1
+  p8a   block 297   alu=0 mem=0 bc=0 adr=0 ctl=0
+  p16a  block entry alu=3 mem=0 bc=0 adr=0 ctl=6
+  p16a  block 27    alu=3 mem=0 bc=0 adr=0 ctl=1
+  p16a  block 35    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p16a  block 39    alu=1 mem=4 bc=0 adr=4 ctl=4
+  p16a  block 57    alu=35 mem=2 bc=0 adr=2 ctl=2
+  p16a  block 74    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p16a  block 91    alu=0 mem=0 bc=0 adr=0 ctl=2
+  p16a  block 95    alu=0 mem=0 bc=0 adr=0 ctl=1
+  p16a  block 128   alu=119 mem=4 bc=0 adr=4 ctl=2
+  p16a  block 294   alu=97 mem=3 bc=0 adr=3 ctl=2
+  p16a  block 436   alu=1 mem=0 bc=0 adr=0 ctl=2
+  p16a  block 441   alu=5 mem=2 bc=0 adr=2 ctl=1
+  p16a  block 451   alu=1 mem=0 bc=0 adr=0 ctl=3
+  p16a  block 454   alu=56 mem=8 bc=0 adr=6 ctl=1
+  p16a  block 490   alu=0 mem=0 bc=0 adr=0 ctl=0
+M=11008 K=4096 touched 1.0   reference tom_t32_strip.cl: all 8.198 (alu 7.145 mem 0.387 adr 0.387 ctl 0.279)
+   p8   2-bit share 0.00: all 9.480 (alu 8.145 mem 0.520 adr 0.520 ctl 0.295)  ratio vs t32 1.156  vs same-width plain strip (t32) 1.156
+   p8   2-bit share 0.35: all 9.134 (alu 7.883 mem 0.476 adr 0.476 ctl 0.299)  ratio vs t32 1.114  vs same-width plain strip (t32) 1.114
+   p8   2-bit share 1.00: all 8.480 (alu 7.395 mem 0.395 adr 0.395 ctl 0.295)  ratio vs t32 1.034  vs same-width plain strip (t32) 1.034
+   p16  2-bit share 0.00: all 8.123 (alu 7.451 mem 0.262 adr 0.262 ctl 0.147)  ratio vs t32 0.991  vs same-width plain strip (s16) 1.068
+   p16  2-bit share 0.35: all 7.972 (alu 7.342 mem 0.240 adr 0.240 ctl 0.149)  ratio vs t32 0.972  vs same-width plain strip (s16) 1.048
+   p16  2-bit share 1.00: all 7.686 (alu 7.139 mem 0.200 adr 0.200 ctl 0.147)  ratio vs t32 0.938  vs same-width plain strip (s16) 1.010
+   s16  2-bit share 0.00: all 7.608 (alu 6.951 mem 0.258 adr 0.258 ctl 0.140)  ratio vs t32 0.928  vs same-width plain strip (t32) 0.928
+   p8a  2-bit share 0.00: all 9.543 (alu 8.208 mem 0.520 adr 0.520 ctl 0.295)  ratio vs t32 1.164  vs same-width plain strip (t32) 1.164
+   p8a  2-bit share 0.35: all 8.803 (alu 7.552 mem 0.476 adr 0.476 ctl 0.299)  ratio vs t32 1.074  vs same-width plain strip (t32) 1.074
+   p8a  2-bit share 1.00: all 7.418 (alu 6.333 mem 0.395 adr 0.395 ctl 0.295)  ratio vs t32 0.905  vs same-width plain strip (t32) 0.905
+   p16a 2-bit share 0.00: all 8.186 (alu 7.514 mem 0.262 adr 0.262 ctl 0.147)  ratio vs t32 0.999  vs same-width plain strip (s16) 1.076
+   p16a 2-bit share 0.35: all 7.663 (alu 7.033 mem 0.240 adr 0.240 ctl 0.149)  ratio vs t32 0.935  vs same-width plain strip (s16) 1.007
+   p16a 2-bit share 1.00: all 6.686 (alu 6.139 mem 0.200 adr 0.200 ctl 0.147)  ratio vs t32 0.816  vs same-width plain strip (s16) 0.879
+M=11008 K=4096 touched 0.6   reference tom_t32_strip.cl: all 8.246 (alu 7.158 mem 0.395 adr 0.395 ctl 0.298)
+   p8   2-bit share 0.00: all 9.550 (alu 8.158 mem 0.534 adr 0.533 ctl 0.324)  ratio vs t32 1.158  vs same-width plain strip (t32) 1.158
+   p8   2-bit share 0.35: all 9.206 (alu 7.896 mem 0.490 adr 0.490 ctl 0.331)  ratio vs t32 1.116  vs same-width plain strip (t32) 1.116
+   p8   2-bit share 1.00: all 8.550 (alu 7.408 mem 0.409 adr 0.408 ctl 0.324)  ratio vs t32 1.037  vs same-width plain strip (t32) 1.037
+   p16  2-bit share 0.00: all 8.164 (alu 7.460 mem 0.271 adr 0.270 ctl 0.162)  ratio vs t32 0.990  vs same-width plain strip (s16) 1.069
+   p16  2-bit share 0.35: all 8.014 (alu 7.351 mem 0.249 adr 0.248 ctl 0.165)  ratio vs t32 0.972  vs same-width plain strip (s16) 1.049
+   p16  2-bit share 1.00: all 7.726 (alu 7.148 mem 0.208 adr 0.208 ctl 0.162)  ratio vs t32 0.937  vs same-width plain strip (s16) 1.012
+   s16  2-bit share 0.00: all 7.638 (alu 6.960 mem 0.264 adr 0.264 ctl 0.149)  ratio vs t32 0.926  vs same-width plain strip (t32) 0.926
+   p8a  2-bit share 0.00: all 9.654 (alu 8.263 mem 0.534 adr 0.533 ctl 0.324)  ratio vs t32 1.171  vs same-width plain strip (t32) 1.171
+   p8a  2-bit share 0.35: all 8.917 (alu 7.607 mem 0.490 adr 0.490 ctl 0.331)  ratio vs t32 1.081  vs same-width plain strip (t32) 1.081
+   p8a  2-bit share 1.00: all 7.529 (alu 6.388 mem 0.409 adr 0.408 ctl 0.324)  ratio vs t32 0.913  vs same-width plain strip (t32) 0.913
+   p16a 2-bit share 0.00: all 8.268 (alu 7.565 mem 0.271 adr 0.270 ctl 0.162)  ratio vs t32 1.003  vs same-width plain strip (s16) 1.083
+   p16a 2-bit share 0.35: all 7.746 (alu 7.084 mem 0.249 adr 0.248 ctl 0.165)  ratio vs t32 0.939  vs same-width plain strip (s16) 1.014
+   p16a 2-bit share 1.00: all 6.768 (alu 6.190 mem 0.208 adr 0.208 ctl 0.162)  ratio vs t32 0.821  vs same-width plain strip (s16) 0.886
+M=4096 K=11008 touched 1.0   reference tom_t32_strip.cl: all 8.194 (alu 7.142 mem 0.387 adr 0.387 ctl 0.278)
+   p8   2-bit share 0.00: all 9.475 (alu 8.142 mem 0.520 adr 0.520 ctl 0.294)  ratio vs t32 1.156  vs same-width plain strip (t32) 1.156
+   p8   2-bit share 0.35: all 9.129 (alu 7.880 mem 0.476 adr 0.476 ctl 0.298)  ratio vs t32 1.114  vs same-width plain strip (t32) 1.114
+   p8   2-bit share 1.00: all 8.475 (alu 7.392 mem 0.395 adr 0.395 ctl 0.294)  ratio vs t32 1.034  vs same-width plain strip (t32) 1.034
+   p16  2-bit share 0.00: all 8.119 (alu 7.449 mem 0.262 adr 0.262 ctl 0.147)  ratio vs t32 0.991  vs same-width plain strip (s16) 1.068
+   p16  2-bit share 0.35: all 7.968 (alu 7.339 mem 0.240 adr 0.240 ctl 0.149)  ratio vs t32 0.972  vs same-width plain strip (s16) 1.048
+   p16  2-bit share 1.00: all 7.682 (alu 7.136 mem 0.199 adr 0.199 ctl 0.147)  ratio vs t32 0.938  vs same-width plain strip (s16) 1.010
+   s16  2-bit share 0.00: all 7.604 (alu 6.949 mem 0.258 adr 0.258 ctl 0.139)  ratio vs t32 0.928  vs same-width plain strip (t32) 0.928
+   p8a  2-bit share 0.00: all 9.538 (alu 8.205 mem 0.520 adr 0.520 ctl 0.294)  ratio vs t32 1.164  vs same-width plain strip (t32) 1.164
+   p8a  2-bit share 0.35: all 8.798 (alu 7.549 mem 0.476 adr 0.476 ctl 0.298)  ratio vs t32 1.074  vs same-width plain strip (t32) 1.074
+   p8a  2-bit share 1.00: all 7.413 (alu 6.330 mem 0.395 adr 0.395 ctl 0.294)  ratio vs t32 0.905  vs same-width plain strip (t32) 0.905
+   p16a 2-bit share 0.00: all 8.182 (alu 7.511 mem 0.262 adr 0.262 ctl 0.147)  ratio vs t32 0.999  vs same-width plain strip (s16) 1.076
+   p16a 2-bit share 0.35: all 7.659 (alu 7.030 mem 0.240 adr 0.240 ctl 0.149)  ratio vs t32 0.935  vs same-width plain strip (s16) 1.007
+   p16a 2-bit share 1.00: all 6.682 (alu 6.136 mem 0.199 adr 0.199 ctl 0.147)  ratio vs t32 0.815  vs same-width plain strip (s16) 0.879
+M=4096 K=11008 touched 0.6   reference tom_t32_strip.cl: all 8.240 (alu 7.154 mem 0.395 adr 0.395 ctl 0.297)
+   p8   2-bit share 0.00: all 9.542 (alu 8.154 mem 0.533 adr 0.533 ctl 0.323)  ratio vs t32 1.158  vs same-width plain strip (t32) 1.158
+   p8   2-bit share 0.35: all 9.199 (alu 7.891 mem 0.489 adr 0.489 ctl 0.329)  ratio vs t32 1.116  vs same-width plain strip (t32) 1.116
+   p8   2-bit share 1.00: all 8.542 (alu 7.404 mem 0.408 adr 0.408 ctl 0.323)  ratio vs t32 1.037  vs same-width plain strip (t32) 1.037
+   p16  2-bit share 0.00: all 8.157 (alu 7.456 mem 0.270 adr 0.270 ctl 0.161)  ratio vs t32 0.990  vs same-width plain strip (s16) 1.069
+   p16  2-bit share 0.35: all 8.007 (alu 7.347 mem 0.248 adr 0.248 ctl 0.165)  ratio vs t32 0.972  vs same-width plain strip (s16) 1.049
+   p16  2-bit share 1.00: all 7.720 (alu 7.144 mem 0.207 adr 0.207 ctl 0.161)  ratio vs t32 0.937  vs same-width plain strip (s16) 1.012
+   s16  2-bit share 0.00: all 7.631 (alu 6.956 mem 0.263 adr 0.263 ctl 0.148)  ratio vs t32 0.926  vs same-width plain strip (t32) 0.926
+   p8a  2-bit share 0.00: all 9.647 (alu 8.258 mem 0.533 adr 0.533 ctl 0.323)  ratio vs t32 1.171  vs same-width plain strip (t32) 1.171
+   p8a  2-bit share 0.35: all 8.909 (alu 7.602 mem 0.489 adr 0.489 ctl 0.329)  ratio vs t32 1.081  vs same-width plain strip (t32) 1.081
+   p8a  2-bit share 1.00: all 7.522 (alu 6.383 mem 0.408 adr 0.408 ctl 0.323)  ratio vs t32 0.913  vs same-width plain strip (t32) 0.913
+   p16a 2-bit share 0.00: all 8.262 (alu 7.561 mem 0.270 adr 0.270 ctl 0.161)  ratio vs t32 1.003  vs same-width plain strip (s16) 1.083
+   p16a 2-bit share 0.35: all 7.740 (alu 7.079 mem 0.248 adr 0.248 ctl 0.165)  ratio vs t32 0.939  vs same-width plain strip (s16) 1.014
+   p16a 2-bit share 1.00: all 6.762 (alu 6.186 mem 0.207 adr 0.207 ctl 0.161)  ratio vs t32 0.821  vs same-width plain strip (s16) 0.886
