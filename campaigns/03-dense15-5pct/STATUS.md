@@ -1032,3 +1032,9 @@ Source `reports/memo-24-work/ebony-hr.md` (Ebony; *host* on dumped positions, no
 - **Lead: HR closed.** The 3.0 GB of new dumps for this check (`lab/c3/head/m21/*/{zh24,x24}.*`) deleted; texts kept.
 
 | 2026-12-15 | 84 (lead) | HR closed: T40 kill met on all three (0.080 to 0.258 nat on English, 1.7 to 4.0 nat on Chinese); HR+R not opened. |
+
+## Update 2026-12-15 (T42 written before the run: DeepSeek's column-rule cell)
+
+Owner approved ("좋습니다"). **T42 (Tom, host):** T30's method and tools unchanged, DeepSeek served unmodified, k and v dense, cells 38 % and 35 %; `-b 512` full set first (it bound at 40 %), then `-ub 1` 40 chunks. Lines written now: a cell **passes** at ≤ same-build stock × 1.045 at both settings (9.1652 / 8.6465); DeepSeek's B16 share is the largest passing cell. **Kill:** 35 % above × 1.045 at either setting → B16 has no measured DeepSeek cell at or above 35 %, and no B16 stack reaches 12 on DeepSeek. Runs wait for a quiet laptop (load gate, one cell at a time).
+
+| 2026-12-15 | 85 (lead) | T42 written and handed to Tom: DeepSeek column-rule cells 38 % and 35 % (pass ≤ × 1.045 at both settings; kill if 35 % fails). |
