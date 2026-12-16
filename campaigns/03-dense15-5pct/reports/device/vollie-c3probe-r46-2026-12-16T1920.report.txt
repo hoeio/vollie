@@ -1,0 +1,272 @@
+meta: kit=r46, app=1.47.0+47, started=2026-12-16T19:20:54.182066, label=power-save off, session_label=deep-sleeping list on, deep_sleeping_list=True, stopped_early=False, model_unloaded=olmoe-Mi.gguf, r46b_s=152.1, r46c0_s=259.5, r46c1_s=101.4, r46c2_s=35.3, r46c3_s=33.0, r46c4_s=31.5, r46c5_s=33.7, r46c6_s=30.8, r46c7_s=31.3, r46c8_s=31.4, r46c9_s=30.8
+gate r46a: timeout=False last=[5, 0.587] block_ms=600005 rc=None
+gate r46b: timeout=True last=[180131, 0.87] block_ms=152157 rc=1717
+gate r46c0: timeout=True last=[180124, 0.873] block_ms=259547 rc=41750
+gate r46c1: timeout=True last=[180135, 0.848] block_ms=101394 rc=18917
+gate r46c2: timeout=False last=[135206, 0.638] block_ms=35314 rc=12081
+gate r46c3: timeout=False last=[50077, 0.641] block_ms=33040 rc=12019
+gate r46c4: timeout=False last=[40073, 0.644] block_ms=31463 rc=12376
+gate r46c5: timeout=False last=[40048, 0.649] block_ms=33686 rc=12274
+gate r46c6: timeout=False last=[30055, 0.635] block_ms=30814 rc=12496
+gate r46c7: timeout=False last=[25044, 0.648] block_ms=31342 rc=12482
+gate r46c8: timeout=False last=[35071, 0.626] block_ms=31386 rc=12368
+gate r46c9: timeout=False last=[30053, 0.649] block_ms=30824 rc=12376
+ERROR r46a: hung (block did not return; lines from the live file)
+
+P2 dense read rate (GB/s, device)
+| cores | read | q4x4 gemv | q4x4 ns/w | mhz (0/4/7) before->after |
+|---|---|---|---|---|
+
+P2 hot sdot ceiling (one pinned thread, L2-resident)
+
+X1 multi-stream, 3 A78
+
+X2 GPU and CPU + GPU
+
+P1 resident capacity ()
+| GB | map | passes | median s | median GB/s | last 5 GB/s (median) | majflt total | majflt last 5 | cached kB (last) | swapfree kB (last) | vmswap kB (last) |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+R74 x3 GPU lane (kit r34; numbers *device*, ratios arithmetic on them)
+  cond (r46a): thp_enabled=e2, thp_defrag=e2
+  cond (r46a): devfreq=none, errno=13
+  cond (r46a): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46b): thp_enabled=e2, thp_defrag=e2
+  cond (r46b): devfreq=none, errno=13
+  cond (r46b): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=840000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=99,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c0): thp_enabled=e2, thp_defrag=e2
+  cond (r46c0): devfreq=none, errno=13
+  cond (r46c0): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=840000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=99,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c1): thp_enabled=e2, thp_defrag=e2
+  cond (r46c1): devfreq=none, errno=13
+  cond (r46c1): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=840000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=99,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c2): thp_enabled=e2, thp_defrag=e2
+  cond (r46c2): devfreq=none, errno=13
+  cond (r46c2): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c3): thp_enabled=e2, thp_defrag=e2
+  cond (r46c3): devfreq=none, errno=13
+  cond (r46c3): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c4): thp_enabled=e2, thp_defrag=e2
+  cond (r46c4): devfreq=none, errno=13
+  cond (r46c4): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c5): thp_enabled=e2, thp_defrag=e2
+  cond (r46c5): devfreq=none, errno=13
+  cond (r46c5): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c6): thp_enabled=e2, thp_defrag=e2
+  cond (r46c6): devfreq=none, errno=13
+  cond (r46c6): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c7): thp_enabled=e2, thp_defrag=e2
+  cond (r46c7): devfreq=none, errno=13
+  cond (r46c7): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c8): thp_enabled=e2, thp_defrag=e2
+  cond (r46c8): devfreq=none, errno=13
+  cond (r46c8): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+  cond (r46c9): thp_enabled=e2, thp_defrag=e2
+  cond (r46c9): devfreq=none, errno=13
+  cond (r46c9): gpuclk=e13, max_gpuclk=840000000, devfreq_cur=315000000, devfreq_max=840000000, gov=msm-adreno-tz, busy=0,%, thermal_pwrlevel=0, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841
+
+build (child process libvollie_clc.so: rc 0 ok, 3 only -cl-opt-disable, 1 failed, -n signal, -1001 timeout)
+| block | kern | try | rc | how | s | opts | bin_bytes | log_bytes |
+|---|---|---|---|---|---|---|---|---|
+| r46a | general | 1 | 0 |  | 0.27 | -cl-std=CL2.0,-cl-mad-enable,,-DSIMDGROUP_WIDTH=64,-DGGML_CL_A6X_CONSTFOLD_FIX | 22288 | 0 |
+| r46a | general |  | 0 | opt | 0.27 |  |  |  |
+  log general: Error:_Program_not_built!
+
+load (binary into the app process)
+| block | kern | how | bin_bytes | create_err | bin_status | build_err | kernel_err | wg_max | ok |
+|---|---|---|---|---|---|---|---|---|---|
+| r46a | general | opt | 22288 | 0 | 0 | 0 | 0 | 512 | 1 |
+
+draft kill-line inputs (tom-host.md 1.5 item 9; for the lead, not scored here): build general opt; GPU alone cold 11008 x 4096 - GB/s (line 7); sum / CPU alone - (line 1.15)
+
+R75 x4 GPU join (kit r35; numbers *device*, ratios arithmetic on them)
+
+HANG: block r46a did not return within 600 s (54 lines kept from the live file)
+
+child processes (rc 0 ok; -1001 killed at the timeout; -n signal)
+| block | blk | rc | s | timeout | lines | reason |
+|---|---|---|---|---|---|---|
+| r46b | r46b_c | -1001 | 152.12 | 1 | 4 |  |
+
+kill-line inputs (memo-12 work; for the lead, not scored here):
+  X4-a gap_p50_us at lcpu 4: batch8 -, layer7 -, batch8flush - (0-3: - / - / -)
+  X4-b -
+  X4-c identity 22016 ok=-, 12288 ok=-; gate_up_vs_11008 -, qkv_vs_4096 -
+  X4-d replay_vs_sync1 -
+  X4-e flag rtt_p50_us -, counter visible_during_run -, q4p48_vs_q4n -
+  X4-f gate set_to_start_p50_us - (plain -)
+  cg (x4m dev_ratio) n_cols 2 -, 3 -, 4 -
+  together sum_vs_cpu_alone n_cols 2 -, n_cols 1 -
+  mixed (CPU 1 col, GPU - cols) both_cpu_vs_tog1_both_cpu -, sum_vs_cpu_alone -
+  kleidiai q4 kernel - (features -, q4_buft -)
+  hand-off extra_us -
+  X4-s best lead ratio - at share - (feeder 0.25: -)
+
+R83 (kit r46; numbers *device*; ratios arithmetic on them)
+  block r46a: plugged=False power_save=False gate_timeout=False error=None hang=True lines=55
+  block r46b: plugged=False power_save=False gate_timeout=True error=None hang=None lines=17
+  block r46c0: plugged=False power_save=False gate_timeout=True error=None hang=None lines=292
+  block r46c1: plugged=False power_save=False gate_timeout=True error=None hang=None lines=136
+  block r46c2: plugged=False power_save=False gate_timeout=False error=None hang=None lines=91
+  block r46c3: plugged=False power_save=False gate_timeout=False error=None hang=None lines=92
+  block r46c4: plugged=False power_save=False gate_timeout=False error=None hang=None lines=95
+  block r46c5: plugged=False power_save=False gate_timeout=False error=None hang=None lines=94
+  block r46c6: plugged=False power_save=False gate_timeout=False error=None hang=None lines=96
+  block r46c7: plugged=False power_save=False gate_timeout=False error=None hang=None lines=96
+  block r46c8: plugged=False power_save=False gate_timeout=False error=None hang=None lines=95
+  block r46c9: plugged=False power_save=False gate_timeout=False error=None hang=None lines=95
+  therm: blk=r46a, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46a
+  therm: blk=r46b, when=before, status=1, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46b
+  therm: blk=r46b, when=after, status=1, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46b
+  therm: blk=r46c0, when=before, status=1, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c0
+  therm: blk=r46c0, when=after, status=2, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c0
+  therm: blk=r46c1, when=before, status=1, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c1
+  therm: blk=r46c1, when=after, status=1, thermal_pwrlevel=3, gpu_max_mhz=676, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c1
+  therm: blk=r46c2, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c2
+  therm: blk=r46c2, when=after, status=0, thermal_pwrlevel=3, gpu_max_mhz=676, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c2
+  therm: blk=r46c3, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c3
+  therm: blk=r46c3, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c3
+  therm: blk=r46c4, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c4
+  therm: blk=r46c4, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c4
+  therm: blk=r46c5, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c5
+  therm: blk=r46c5, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c5
+  therm: blk=r46c6, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c6
+  therm: blk=r46c6, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c6
+  therm: blk=r46c7, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c7
+  therm: blk=r46c7, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c7
+  therm: blk=r46c8, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c8
+  therm: blk=r46c8, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c8
+  therm: blk=r46c9, when=before, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c9
+  therm: blk=r46c9, when=after, status=0, thermal_pwrlevel=0, gpu_max_mhz=840, max_mhz=p0:1804/1804,p4:2419/2419,p7:2841/2841, block=r46c9
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.11, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46a
+  build: kern=e6, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.12, src_bytes=3759, sha256=b356af4c8b43349d211edd95966d9007c540d221646a1e12a70015806afa6663, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46a
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.13, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46b
+  build: kern=pers, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.13, src_bytes=6025, sha256=8bd8b1b12138cc9fae0b301836b8d10d6d4f652c871e8f90f1081e76e367f6ba, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46b
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.34, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c0
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.48, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c1
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.25, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c2
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.30, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c3
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.27, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c4
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.18, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c5
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.21, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c6
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.16, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c7
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.13, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c8
+  build: kern=strip, how=clc, clc_rc=0, create_err=0, bin_status=0, build_err=0, s=0.17, src_bytes=3345, sha256=4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c, opts=-cl-std=CL2.0,-cl-mad-enable, block=r46c9
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46a
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c0
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c1
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c2
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c3
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c4
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c5
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c6
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c7
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c8
+  info: device=QUALCOMM,Adreno(TM), version=OpenCL,2.0,Adreno(TM),660, c_version=OpenCL,C,2.0,Adreno(TM),660, driver=OpenCL,2.0,QUALCOMM,build:,commit,#9ad1b67875,changeid,#Ib48d2dada6,Date:,05/11/25,Sun,Local,Branch:,,Remote,Branch:,refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.11.00.00.571.148,Compiler,E031.38.01.08, cstd=CL2.0, a6x=1, vsgb=0, e031=38, max_alloc_mb=923, img_max_texels=134217728, global_mb=3693, clc=/data/app/~~5APlk7czdT7pAY5pkj2w4w==/com.insaneutils.vollie.c2-YrZSJ48M24VCGB9wyRck2A==/lib/arm64/libvollie_clc.so, clc_x=1, block=r46c9
+  a_setup: row=general, strip=1, e6=1, copies=20, warm=20, timed=200, table=2048, block=r46a
+  a_shape: m=11008, k=4096, setup_s=0.8, gpu_mb=1004, err=0, block=r46a
+  b_setup: groups=32, wg=11, reps=10, keep=0.6, strip=1, pers=1, svm_caps=0xb, compute_units=3, subbuf=1, cap=4194304, block=r46b
+  b_alloc: err=0, gpu_mb=774, touched_mb_per_round=498.8, block=r46b
+
+A cells (device time per launch, median of the 200 timed, mean of the two passes)
+| m | k | seed | pass | kern | keep | kept | touched_mb | dev_us_p50 | wall_us | gbs | wall_gbs | err | gpu_mhz | thermal_pwrlevel |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 11008 | 4096 | 1 | 1 | row | 1.0 | 4096 | 24.188 | 881.92 | 890.19 | 28.76 | 28.49 | 0 | 840..840,n=4,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 1 | strip | 1.0 | 4096 | 24.188 | 164228.10 | 163870.20 | 0.15 | 0.15 | 0 | 840..840,n=704,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 1 | strip | 0.6 | 2458 | 15.590 | 97025.02 | 97648.18 | 0.17 | 0.17 | 0 | 840..840,n=419,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 1 | e6 | 1.0 | 4096 | 23.348 | 159619.07 | 160185.92 | 0.15 | 0.15 | 0 | 840..840,n=690,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 1 | e6 | 0.6 | 2458 | 14.750 | 96361.98 | 96462.87 | 0.16 | 0.16 | 0 | 840..840,n=414,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 2 | e6 | 0.6 | 2458 | 14.750 | 96587.01 | 96996.09 | 0.16 | 0.16 | 0 | 840..840,n=416,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 2 | e6 | 1.0 | 4096 | 23.348 | 159376.13 | 159474.07 | 0.15 | 0.15 | 0 | 840..840,n=684,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 2 | strip | 0.6 | 2458 | 15.590 | 97225.98 | 97469.34 | 0.17 | 0.17 | 0 | 840..840,n=420,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 2 | strip | 1.0 | 4096 | 24.188 | 160056.06 | 160326.46 | 0.16 | 0.16 | 0 | 840..840,n=688,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 1 | 2 | row | 1.0 | 4096 | 24.188 | 881.15 | 891.85 | 28.78 | 28.44 | 0 | 840..840,n=4,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 1 | row | 1.0 | 4096 | 24.188 | 960.00 | 967.56 | 26.42 | 26.21 | 0 | 738..738,n=5,src=devfreq/cur_freq | 2 |
+| 11008 | 4096 | 2 | 1 | strip | 1.0 | 4096 | 24.188 | 161745.15 | 162752.00 | 0.16 | 0.16 | 0 | 738..840,n=698,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 1 | strip | 0.6 | 2458 | 15.590 | 96889.09 | 97034.69 | 0.17 | 0.17 | 0 | 840..840,n=417,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 1 | e6 | 1.0 | 4096 | 23.348 | 158837.76 | 159212.97 | 0.15 | 0.15 | 0 | 840..840,n=681,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 1 | e6 | 0.6 | 2458 | 14.750 | 96129.02 | 96126.70 | 0.16 | 0.16 | 0 | 840..840,n=412,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 2 | e6 | 0.6 | 2458 | 14.750 | 96276.99 | 96656.40 | 0.16 | 0.16 | 0 | 840..840,n=414,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 2 | e6 | 1.0 | 4096 | 23.348 | 159515.90 | 160112.76 | 0.15 | 0.15 | 0 | 840..840,n=684,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 2 | strip | 0.6 | 2458 | 15.590 | 96870.91 | 96901.63 | 0.17 | 0.17 | 0 | 840..840,n=415,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 2 | strip | 1.0 | 4096 | 24.188 | 160209.92 | 160973.08 | 0.16 | 0.16 | 0 | 840..840,n=689,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 2 | 2 | row | 1.0 | 4096 | 24.188 | 881.92 | 891.64 | 28.76 | 28.44 | 0 | 840..840,n=4,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 3 | 1 | row | 1.0 | 4096 | 24.188 | 881.92 | 891.59 | 28.76 | 28.45 | 0 | 840..840,n=4,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 3 | 1 | strip | 1.0 | 4096 | 24.188 | 159907.07 | 159885.48 | 0.16 | 0.16 | 0 | 840..840,n=686,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 3 | 1 | strip | 0.6 | 2458 | 15.590 | 96931.07 | 96776.79 | 0.17 | 0.17 | 0 | 840..840,n=414,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 3 | 1 | e6 | 1.0 | 4096 | 23.348 | 158504.96 | 158475.28 | 0.15 | 0.15 | 0 | 840..840,n=678,src=devfreq/cur_freq | 0 |
+| 11008 | 4096 | 3 | 1 | e6 | 0.6 | 2458 | 14.750 | 96296.96 | 96395.82 | 0.16 | 0.16 | 0 | 840..840,n=412,src=devfreq/cur_freq | 0 |
+
+A numerics (pass 1; ok = largest error <= 1e-3 of the reference RMS)
+| m | k | seed | kern | keep | kept | nonempty | diff_vs_row | diff_vs_strip | max_err_rms | max_err_hw_rms | ok |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 11008 | 4096 | 1 | row | 1.0 | 4096 | 128 | -1 | -1 | 7.435e-04 | 3.195e-06 | 1 |
+| 11008 | 4096 | 1 | strip | 1.0 | 4096 | 128 | 9292 | -1 | 7.434e-04 | 3.195e-06 | 1 |
+| 11008 | 4096 | 1 | strip | 0.6 | 2458 | 128 | -1 | -1 | 7.012e-04 | 2.370e-06 | 1 |
+| 11008 | 4096 | 1 | e6 | 1.0 | 4096 | 128 | -1 | 0 | 7.434e-04 | 3.195e-06 | 1 |
+| 11008 | 4096 | 1 | e6 | 0.6 | 2458 | 128 | -1 | 0 | 7.012e-04 | 2.370e-06 | 1 |
+| 11008 | 4096 | 2 | row | 1.0 | 4096 | 128 | -1 | -1 | 8.858e-04 | 2.822e-06 | 1 |
+| 11008 | 4096 | 2 | strip | 1.0 | 4096 | 128 | 9278 | -1 | 8.856e-04 | 3.250e-06 | 1 |
+| 11008 | 4096 | 2 | strip | 0.6 | 2458 | 128 | -1 | -1 | 9.292e-04 | 2.262e-06 | 1 |
+| 11008 | 4096 | 2 | e6 | 1.0 | 4096 | 128 | -1 | 0 | 8.856e-04 | 3.250e-06 | 1 |
+| 11008 | 4096 | 2 | e6 | 0.6 | 2458 | 128 | -1 | 0 | 9.292e-04 | 2.262e-06 | 1 |
+| 11008 | 4096 | 3 | row | 1.0 | 4096 | 128 | -1 | -1 | 7.679e-04 | 2.541e-06 | 1 |
+| 11008 | 4096 | 3 | strip | 1.0 | 4096 | 128 | 9298 | -1 | 7.679e-04 | 2.646e-06 | 1 |
+| 11008 | 4096 | 3 | strip | 0.6 | 2458 | 128 | -1 | -1 | 7.532e-04 | 3.022e-06 | 1 |
+| 11008 | 4096 | 3 | e6 | 1.0 | 4096 | 128 | -1 | 0 | 7.679e-04 | 2.646e-06 | 1 |
+| 11008 | 4096 | 3 | e6 | 0.6 | 2458 | 128 | -1 | 0 | 7.532e-04 | 3.022e-06 | 1 |
+
+R83 A: row GB/s (median) 28.76; kg at keep 0.6 (median of 3) 183.182; kg at keep 1.0 181.317; A2 sum 4.19 GB/s (gpu 0.13, cpu 4.06)
+  elements strip 1.0 vs row: [9292, 9278, 9298]; E6 vs strip: [0, 0, 0, 0, 0, 0]; faulty kernels (void): none
+  A as written: VOID or not measured (block void)
+R83 A-E6: k6 = (t_E6 / t_strip at keep 0.6) / 0.9461, median of 3: 1.050
+  A-E6 as written: VOID or not measured
+R83 B: J_F (median of 0) - us; r_F -; watchdog 0; repeats with differing elements 0; child rc=-1001 timeout=1
+  B as written: VOID (watchdog, hang, block void or not measured)
+
+C runs (excess = decode pass 1 - median of decode passes 2-32; cap_p4_min = lowest policy-4 cap sampled 12.9-16.0 s after the load starts)
+| run | arm | load_passes | frac | t1_ms | rest_p50_ms | excess_ms | probe_excess | t1_majflt | win_samples | cap_p4_min | clock | gate_timeout | void |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | W | 2 | 0.050 | 7083.72 | 3518.63 | 3565.09 | 3565.09 | 37 | 3 | 2419 | ok | True |  |
+| 1 | P | 2 | 0.050 | 7357.10 | 369.57 | 6987.53 | 6987.53 | 49 | 3 | 2419 | ok | True |  |
+| 2 | P | 16 | 0.050 | 377.72 | 377.39 | 0.33 | 0.33 | 35 | 3 | 2419 | ok | False |  |
+| 3 | W | 19 | 0.050 | 344.85 | 329.28 | 15.57 | 15.57 | 3 | 3 | 2419 | ok | False |  |
+| 4 | W | 22 | 0.050 | 318.18 | 316.92 | 1.26 | 1.27 | 5 | 3 | 2419 | ok | False |  |
+| 5 | P | 21 | 0.050 | 333.76 | 317.07 | 16.69 | 16.69 | 4 | 3 | 2419 | ok | False |  |
+| 6 | P | 23 | 0.050 | 310.62 | 313.46 | -2.84 | -2.84 | 2 | 3 | 2419 | ok | False |  |
+| 7 | W | 23 | 0.050 | 320.81 | 320.49 | 0.32 | 0.32 | 0 | 3 | 2419 | ok | False |  |
+| 8 | W | 22 | 0.050 | 321.83 | 320.42 | 1.41 | 1.41 | 1 | 4 | 2419 | ok | False |  |
+| 9 | P | 22 | 0.050 | 319.93 | 318.07 | 1.86 | 1.86 | 1 | 3 | 2419 | ok | False |  |
+R83 C token 1, arm P: runs 5, median excess 1.86 ms, median major faults at token 1 4; as written: PASS (median excess <= 50 ms and median major faults <= 1,000)
+R83 C token 1, arm W: runs 5, median excess 1.41 ms, median major faults at token 1 3; reported, not scored: "PD not needed for the token-1 term (proxy)"
+R83 C clock: runs scored 8 (gate timed out or void excluded); no step below 2,150: 8; at 1,555 or below: 0; in between (1,785 class): 0; as written: PASS (no step below 2,150 in >= 8 of 10 runs)
+
+D3 header (first block r46b)
+  props: n=0
+  zram: disksize=4294967296, mm_stat=3431739392,685779787,716369920,0,1224454144,57226,3188248,19869, mem_used_total=716369920, swaps=e13, orig_data_size=3431739392, compr_data_size=685779787, mem_limit=0, mem_used_max=1224454144, same_pages=57226, pages_compacted=3188248, huge_pages=19869
+  mem: memtotal_kb=7565184, memavail_kb=1993248, cached_kb=1082396, swaptotal_kb=4194300, swapfree_kb=827524
+  vm: swappiness=e13, min_free_kbytes=e13, watermark_scale_factor=e13, extra_free_kbytes=e13, lmk_minfree=e2
+| block | psi | kind | avg10 | avg60 | avg300 | total (us) |
+|---|---|---|---|---|---|---|
+| r46b | memory | e13 | - | - | - | - |
+| r46b | cpu | e13 | - | - | - | - |
+| r46c0 | memory | e13 | - | - | - | - |
+| r46c0 | cpu | e13 | - | - | - | - |
+| r46c1 | memory | e13 | - | - | - | - |
+| r46c1 | cpu | e13 | - | - | - | - |
+| r46c2 | memory | e13 | - | - | - | - |
+| r46c2 | cpu | e13 | - | - | - | - |
+| r46c3 | memory | e13 | - | - | - | - |
+| r46c3 | cpu | e13 | - | - | - | - |
+| r46c4 | memory | e13 | - | - | - | - |
+| r46c4 | cpu | e13 | - | - | - | - |
+| r46c5 | memory | e13 | - | - | - | - |
+| r46c5 | cpu | e13 | - | - | - | - |
+| r46c6 | memory | e13 | - | - | - | - |
+| r46c6 | cpu | e13 | - | - | - | - |
+| r46c7 | memory | e13 | - | - | - | - |
+| r46c7 | cpu | e13 | - | - | - | - |
+| r46c8 | memory | e13 | - | - | - | - |
+| r46c8 | cpu | e13 | - | - | - | - |
+| r46c9 | memory | e13 | - | - | - | - |
+| r46c9 | cpu | e13 | - | - | - | - |
