@@ -353,3 +353,14 @@ Blocks `r46a` (strip kernel against the row kernel, E6 strip-scales kernel, A2 b
 SVM flags, child process, 2 s watchdog) and `r46c0` to `r46c9` (start-state proxy). Kernel sources embedded verbatim: `memo-23-work/tom_t32_strip.cl`,
 `memo-24-work/tom_r46_e6.cl`, `memo-24-work/tom_r46_pers.cl`. Not called by any graph; with `VOLLIE_C3_R46_PROBE` unset the r46 blocks return -1 and
 per-chunk perplexity equals r45's (*host*). Details: `memo-24-work/tom-kit-r46.md`.
+
+## 0029-r84-strip-fix.patch: v2 strip kernels and a per-dispatch GPU cap for the lane probe (probe only, off unless `VOLLIE_C3_R46_V2=1`)
+
+Applied after 0027 (kit r46's series + 0029; independent of 0028). Changes only `src/llama-vollie-probe.cpp` (480 lines). sha256
+`a6a3b452370bb00235aad879d9688273dfb48c0b9728847293955ff7a65462b3` (2026-12-17). Cause and evidence: `campaigns/03-dense15-5pct/reports/memo-25-work/tom-r83-strip-defect.md`
+(R83's strip kernel ran about 180x slower than the row kernel; leading cause: eight strict `fma()` per kept column).
+With `VOLLIE_PROBE=1`, `VOLLIE_C3_R46_PROBE=1` and `VOLLIE_C3_R46_V2=1`, blocks `r46a`, `r46b` (child included) and `r46c` use the v2 kernels
+(`mad()` for `fma()`, column loop unrolled by 4; otherwise T32's), block A adds the attribution kernels `r83` and `r83m` (R83's source with
+`fma(` replaced by `mad(`), and every strip dispatch sits behind a cap (`VOLLIE_C3_GPU_CAP_MS`, default 16): pre-flight projection, batches
+inside the cap, deadlines on every wait, a tripped cell is void, a stuck child exits. With `VOLLIE_C3_R46_V2` unset the r46 blocks launch
+exactly kit r46's kernels (`num` lines identical to kit r46's host gate, *host*). Not called by any graph; identity: see the memo.

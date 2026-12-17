@@ -1,0 +1,480 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -3447,6 +3447,8 @@
+     if (access(exe.c_str(), X_OK) != 0) { o.line("x4 child blk=%s rc=-1000 s=0 timeout=0 lines=0 reason=no_exe errno=%d", blk, errno); return; }
+     std::vector<std::string> env = { "VOLLIE_PROBE=1", "VOLLIE_PROBE_TEE=1" };
+     if (!strncmp(blk, "r46", 3)) env.push_back("VOLLIE_C3_R46_PROBE=1");   // r46 (0027): the child of block r46b
++    if (!strncmp(blk, "r46", 3) && getenv("VOLLIE_C3_R46_V2") && !strcmp(getenv("VOLLIE_C3_R46_V2"), "1")) env.push_back("VOLLIE_C3_R46_V2=1");   // 0029
++    if (!strncmp(blk, "r46", 3) && getenv("VOLLIE_C3_GPU_CAP_MS")) env.push_back(std::string("VOLLIE_C3_GPU_CAP_MS=") + getenv("VOLLIE_C3_GPU_CAP_MS"));   // 0029
+ #if defined(__ANDROID__)
+     env.push_back("LD_LIBRARY_PATH=" + self_dir() + ":/vendor/lib64:/system/lib64");
+ #else
+@@ -5156,6 +5158,164 @@
+     if (g == 0 && lid == 0) STF(&fl[48], ngroups);
+ }
+ )r46cl";
++
++// ======== 0029-r84-strip-fix (memo-25-work/tom-r83-strip-defect.md). R83 (*device*): the strip kernel above ran 97 to 164 ms a launch
++// against the row kernel's 881 us (kg about 183), numerically right. v2 kernels and a per-dispatch cap, both off unless
++// VOLLIE_C3_R46_V2=1 (with VOLLIE_C3_R46_PROBE=1); unset, every r46 block is kit r46's, byte for byte in what it launches.
++bool v2() { const char * k = getenv("VOLLIE_C3_R46_V2"); return k && !strcmp(k, "1"); }
++double cap_us() { const char * c = getenv("VOLLIE_C3_GPU_CAP_MS"); const double v = c ? atof(c) : 16.0; return (v > 0 ? v : 16.0) * 1e3; }
++const char * const HDR2 = R"r84cl(// 0029 v2 of T32's strip kernels (R83's sources: strip 4f83a0a9, E6 b356af4c, persistent 8bd8b1b1). Two changes, nothing else:
++//  (1) mad() for fma() in the column loop. fma() is the correctly rounded fused operation; without a fused fp32 unit it is run in
++//      software. upstream llama.cpp's OpenCL kernels never call fma() (0 of 182 files; 23 call mad()).
++//  (2) the column loop unrolled by 4: the col / xk loads and four q loads are issued before their arithmetic, so four weight loads
++//      are in flight per work item instead of one load behind a dependent index load.
++// Layout, kept list, work split, half product, column order of accumulation and reduction are T32's.
++#pragma OPENCL FP_CONTRACT OFF
++#ifdef HOST_SHIM
++#define SCALE_T ushort
++#define SC8_T float8
++static inline float8 load_sc(global const ushort * d, uint i) { return vload_half8(0, (global const half *)(d + i)); }
++static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 * s; vstore_half_rte(p, 0, (half *) &h); return vload_half(0, (half *) &h); }
++static inline float sc1(global const ushort * t, uint i) { return vload_half(i, (global const half *) t); }
++#define W(u, r) hprod((int)(((u) >> (4 * r)) & 15u) - 8, sc.s##r)
++#else
++#pragma OPENCL EXTENSION cl_khr_fp16 : enable
++#define SCALE_T half
++#define SC8_T half8
++static inline half8 load_sc(global const half * d, uint i) { return vload8(0, d + i); }
++static inline half sc1(global const half * t, uint i) { return t[i]; }
++#define W(u, r) (float)((half)((int)(((u) >> (4 * r)) & 15u) - 8) * sc.s##r)
++#endif
++#define STEP(u, xv) \
++    acc.s0 = mad(W(u, 0), xv, acc.s0); acc.s1 = mad(W(u, 1), xv, acc.s1); \
++    acc.s2 = mad(W(u, 2), xv, acc.s2); acc.s3 = mad(W(u, 3), xv, acc.s3); \
++    acc.s4 = mad(W(u, 4), xv, acc.s4); acc.s5 = mad(W(u, 5), xv, acc.s5); \
++    acc.s6 = mad(W(u, 6), xv, acc.s6); acc.s7 = mad(W(u, 7), xv, acc.s7);
++#define COLS(q, cg, xg, NP, p, a, b) { \
++    int i = (a); \
++    for (; i + 4 <= (b); i += 4) { \
++        const int c0 = cg[i], c1 = cg[i + 1], c2 = cg[i + 2], c3 = cg[i + 3]; \
++        const float x0 = xg[i], x1 = xg[i + 1], x2 = xg[i + 2], x3 = xg[i + 3]; \
++        const uint u0 = q[(uint) c0 * NP + p], u1 = q[(uint) c1 * NP + p], u2 = q[(uint) c2 * NP + p], u3 = q[(uint) c3 * NP + p]; \
++        STEP(u0, x0) STEP(u1, x1) STEP(u2, x2) STEP(u3, x3) \
++    } \
++    for (; i < (b); i++) { const uint u = q[(uint) cg[i] * NP + p]; const float xv = xg[i]; STEP(u, xv) } }
++#define REDUCE_STORE(out, gid, NP) { \
++    if (g > 0) red[64 * (g - 1) + lid] = acc; \
++    barrier(CLK_LOCAL_MEM_FENCE); \
++    if (g == 0) { acc += red[64 * 0 + lid]; acc += red[64 * 1 + lid]; acc += red[64 * 2 + lid]; if ((gid) < (NP)) vstore8(acc, (gid), (out)); } }
++)r84cl";
++const std::string SRC_STRIP2 = std::string(HDR2) + R"r84cl(
++__kernel void kernel_gemv_strip2_q4_0_f32(global const uint * q, global const SCALE_T * d, global const float * xk, global const int * col,
++                                          global const int * soff, global float * dst, int K, int M)
++{
++    const uint g = get_local_id(1), gid = get_global_id(0), lid = get_local_id(0);
++    const uint NP = (uint) M / 8, p = min(gid, NP - 1);
++    float8 acc = (float8)(0.0f);
++    for (uint s = g; s < (uint) K / 32; s += 4) {
++        const int a = soff[s], b = soff[s + 1];
++        if (a == b) continue;
++        const SC8_T sc = load_sc(d, s * (uint) M + 8 * p);
++        COLS(q, col, xk, NP, p, a, b)
++    }
++    __local float8 red[64 * 3];
++    REDUCE_STORE(dst, gid, NP)
++}
++)r84cl";
++const std::string SRC_E62 = std::string(HDR2) + R"r84cl(
++__kernel void kernel_gemv_strip2_e6_q4_0_f32(global const uint * q, global const uchar * ix, global const SCALE_T * tab, global const float * xk,
++                                             global const int * col, global const int * soff, global float * dst, int K, int M)
++{
++    const uint g = get_local_id(1), gid = get_global_id(0), lid = get_local_id(0);
++    const uint NP = (uint) M / 8, p = min(gid, NP - 1);
++    float8 acc = (float8)(0.0f);
++    for (uint s = g; s < (uint) K / 32; s += 4) {
++        const int a = soff[s], b = soff[s + 1];
++        if (a == b) continue;
++        global const uchar * pb = ix + 11 * (s * ((uint) M / 8) + p);
++        const uchar8 c0 = vload8(0, pb); const uchar3 c1 = vload3(0, pb + 8);
++        const uint w0 = (uint) c0.s0 | (uint) c0.s1 << 8 | (uint) c0.s2 << 16 | (uint) c0.s3 << 24;
++        const uint w1 = (uint) c0.s4 | (uint) c0.s5 << 8 | (uint) c0.s6 << 16 | (uint) c0.s7 << 24;
++        const uint w2 = (uint) c1.s0 | (uint) c1.s1 << 8 | (uint) c1.s2 << 16;
++        SC8_T sc;
++        sc.s0 = sc1(tab, w0 & 0x7FFu);                  sc.s1 = sc1(tab, (w0 >> 11) & 0x7FFu);
++        sc.s2 = sc1(tab, ((w0 >> 22) | (w1 << 10)) & 0x7FFu); sc.s3 = sc1(tab, (w1 >> 1) & 0x7FFu);
++        sc.s4 = sc1(tab, (w1 >> 12) & 0x7FFu);          sc.s5 = sc1(tab, ((w1 >> 23) | (w2 << 9)) & 0x7FFu);
++        sc.s6 = sc1(tab, (w2 >> 2) & 0x7FFu);           sc.s7 = sc1(tab, (w2 >> 13) & 0x7FFu);
++        COLS(q, col, xk, NP, p, a, b)
++    }
++    __local float8 red[64 * 3];
++    REDUCE_STORE(dst, gid, NP)
++}
++)r84cl";
++// persistent v2: R83's persistent kernel with the v2 column loop; the host bounds ngroups so that one dispatch stays inside the cap
++const std::string SRC_PERS2 = std::string(HDR2) + R"r84cl(
++#ifdef HOST_FLAGS
++#define FL_T volatile global int
++#define CT_T volatile global int
++#define LDF(p) atomic_add((p), 0)
++#define STF(p, v) atomic_xchg((p), (v))
++#define INC(p) atomic_inc(p)
++#else
++#define FL_T global atomic_int
++#define CT_T global atomic_int
++#define LDF(p) atomic_load_explicit((p), memory_order_acquire, memory_scope_all_svm_devices)
++#define STF(p, v) atomic_store_explicit((p), (v), memory_order_release, memory_scope_all_svm_devices)
++#define INC(p) atomic_fetch_add_explicit((p), 1, memory_order_acq_rel, memory_scope_device)
++#endif
++__kernel void kernel_strip2_persistent(
++        global const uint * qa, global const SCALE_T * da, global const uint * qb, global const SCALE_T * db,
++        global const float * xk, global const int * col, global const int * soff, global const int * gp, global float * dst,
++        CT_T * ctr, FL_T * fl, int ngroups, int selfgo, int cap)
++{
++    const uint g = get_local_id(1), lid = get_local_id(0);
++    __local int tile, stop;
++    __local float8 red[64 * 3];
++    for (int G = 0; G < ngroups; G++) {
++        global const int * P = gp + 8 * G;
++        global const uint * q = (P[0] ? qb : qa) + P[1];
++        global const SCALE_T * d = (P[0] ? db : da) + P[2];
++        const int K = P[3], M = P[4];
++        global const float * xg = xk + P[5]; global const int * cg = col + P[5];
++        global const int * so = soff + P[6];
++        global float * out = dst + P[7];
++        const uint NP = (uint) M / 8;
++        const int ntiles = (int)((NP + 63) / 64);
++        for (;;) {
++            if (g == 0 && lid == 0) tile = INC(&ctr[G]);
++            barrier(CLK_LOCAL_MEM_FENCE);
++            const int t = tile;
++            barrier(CLK_LOCAL_MEM_FENCE);
++            if (t >= ntiles) break;
++            const uint gid = (uint) t * 64 + lid;
++            const uint p = min(gid, NP - 1);
++            float8 acc = (float8)(0.0f);
++            for (uint s = g; s < (uint) K / 32; s += 4) {
++                const int a = so[s], b = so[s + 1];
++                if (a == b) continue;
++                const SC8_T sc = load_sc(d, s * (uint) M + 8 * p);
++                COLS(q, cg, xg, NP, p, a, b)
++            }
++            REDUCE_STORE(out, gid, NP)
++            barrier(CLK_LOCAL_MEM_FENCE | CLK_GLOBAL_MEM_FENCE);
++            if (g == 0 && lid == 0) {
++                if (INC(&ctr[64 + G]) + 1 == ntiles) { if (selfgo) STF(&fl[16], G + 1); else STF(&fl[0], G + 1); }
++            }
++        }
++        if (g == 0 && lid == 0) {
++            int it = 0; stop = 0;
++            while (LDF(&fl[16]) < G + 1) {
++                if (LDF(&fl[32]) != 0 || ++it > cap) { stop = 1; STF(&fl[48], -(G + 1)); break; }
++            }
++        }
++        barrier(CLK_LOCAL_MEM_FENCE | CLK_GLOBAL_MEM_FENCE);
++        if (stop) return;
++    }
++    if (g == 0 && lid == 0) STF(&fl[48], ngroups);
++}
++)r84cl";
++// attribution kernel: R83's strip source with fma( replaced by mad( (nothing else), so that R84 can split the fault between (1) and (2)
++const std::string SRC_R83M = [] { std::string s = SRC_STRIP; for (size_t k; (k = s.find("fma(")) != std::string::npos;) s.replace(k, 4, "mad("); return s; }();
+ 
+ // ---- deterministic inputs: xorshift64 + Box-Muller (the same numbers on every phone)
+ struct Rng { uint64_t s; explicit Rng(uint64_t seed) : s(seed * 0x9E3779B97F4A7C15ull + 1) {}
+@@ -5300,6 +5460,52 @@
+     if (!d.empty()) { r.dev_mean = mean(d); r.dev_p50 = p50(d); }
+     return r;
+ }
++// ---- 0029: the per-dispatch cap (UI safety). The GPU is not preempted inside a dispatch, so one long dispatch starves the display
++// compositor (R83: 100 to 160 ms dispatches, screen corruption, "System UI not responding"). In a v2 block no strip dispatch is
++// launched at full size unless its projected time is inside cap_us() (16 ms unless VOLLIE_C3_GPU_CAP_MS says otherwise):
++//  - pre-flight: two dispatches over the first non-empty strip of the kept list only (1 / 128 of the columns at K 4096 and keep 1.0),
++//    timed by profiling events; projection = the faster one x kept columns / its columns (R83: time linear in kept columns, 0.606
++//    against 0.600, *device*). Projection above the cap: trip, the cell is void and is not launched at full size.
++//  - timed loop: launches in batches whose projected sum is inside the cap; each batch waited with EV_DEADLINE (2 s) on its last event;
++//    every launch's device time checked. One launch above the cap stops the cell (trip, void); a missed deadline stops the block (hang).
++KL first_strip(const KL & L) {
++    KL F; F.keep = L.keep; F.soff.assign(L.soff.size(), 0); size_t s = 0;
++    while (s + 1 < L.soff.size() && L.soff[s + 1] == L.soff[s]) s++;
++    if (s + 1 < L.soff.size()) for (int j = L.soff[s]; j < L.soff[s + 1]; j++) { F.col.push_back(L.col[j]); F.xk.push_back(L.xk[j]); }
++    for (size_t t = s + 1; t < F.soff.size(); t++) F.soff[t] = (int) F.col.size();
++    F.nonempty = F.col.empty() ? 0 : 1; return F;
++}
++struct PF { double us = -1, proj = -1; int trip = 1, hang = 0; cl_int err = 0; };
++PF preflight(Gpu & g, const std::function<cl_int(H *)> & L1, size_t n_pf, size_t n_full) {
++    PF r;
++    for (int k = 0; k < 2 && !r.err; k++) {
++        H ev = nullptr; r.err = L1(&ev); if (!r.err) r.err = XC.Flush(g.qp);
++        if (!r.err && ev) { const cl_int s = spin_ev(ev); if (s == EV_DL) { r.hang = 1; return r; } if (s < 0) r.err = s; }
++        if (ev) { if (!r.err) { const double t = evs(g, ev) * 1e6; r.us = r.us < 0 ? t : std::min(r.us, t); } g.cl.ReleaseEvent(ev); }
++    }
++    if (!r.err && r.us > 0 && n_pf) r.proj = r.us * (double) n_full / n_pf;
++    r.trip = !(r.proj > 0 && r.proj <= cap_us());
++    return r;
++}
++struct TC2 { TC t; int trip = 0, hang = 0, nb = 1; double max_us = 0; };
++TC2 timed2(Gpu & g, const std::function<cl_int(int, H *)> & L1, double proj_us) {
++    const double cap = cap_us(); TC2 r; r.nb = std::max(1, std::min(20, proj_us > 0 ? (int) (cap / proj_us) : 1));
++    std::vector<double> d; double wall = 0;
++    auto run = [&](int i0, int n, bool keep) {
++        for (int i = i0; i < i0 + n && !r.t.err && !r.trip && !r.hang; i += r.nb) {
++            const int k = std::min(r.nb, i0 + n - i); std::vector<H> ev(k, nullptr); const auto t0 = clk::now();
++            for (int j = 0; j < k && !r.t.err; j++) r.t.err = L1((i + j) % NC46, &ev[j]);
++            if (!r.t.err) r.t.err = XC.Flush(g.qp);
++            for (int j = k - 1; j >= 0; j--) if (ev[j]) { const cl_int s = spin_ev(ev[j]); if (s == EV_DL) r.hang = 1; else if (s < 0 && !r.t.err) r.t.err = s; break; }
++            if (r.hang) return;   // the events stay: the queue may be stuck
++            if (keep) wall += secs(t0, clk::now()) * 1e6;
++            for (H e : ev) if (e) { const double t = evs(g, e) * 1e6; r.max_us = std::max(r.max_us, t); if (t > cap) r.trip = 1; if (keep) d.push_back(t); g.cl.ReleaseEvent(e); }
++        }
++    };
++    run(0, WARM46, false); run(WARM46, TIMED46, true);
++    if (!d.empty()) { r.t.dev_mean = mean(d); r.t.dev_p50 = p50(d); r.t.wall = wall / d.size(); }   // wall: batched, host waits included
++    return r;
++}
+ void a2(Gpu & g, Out & o, Therm & th, H ks, const std::vector<H> & sq, const std::vector<H> & sd, const GL & l, H dst, const QM & m, double tb) {
+     const size_t AR = (size_t) 1 << 30; uint8_t * a = (uint8_t *) mmap(nullptr, AR, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+     if (a == MAP_FAILED) { o.line("r46 a2 error=mmap errno=%d", errno); return; }
+@@ -5331,13 +5537,25 @@
+ void blockA(Gpu & g, Out & o, const std::string & dir) {
+     Therm th;
+     const char * rid = "general"; Kset ks; ks.p[0] = get_prog(g, o, dir, KERNS[0], true);   // upstream's row kernel, x4i's build
+-    P46 ps = build(g, o, dir, "strip", SRC_STRIP), pe = build(g, o, dir, "e6", SRC_E6);
+-    H krow = ks.p[0].k, kst = kern(g, ps, "kernel_gemv_strip_q4_0_f32"), ke6 = kern(g, pe, "kernel_gemv_strip_e6_q4_0_f32");
++    const bool V2 = v2();   // 0029: v2 kernels, the attribution kernels r83 / r83m and the cap
++    P46 ps = V2 ? build(g, o, dir, "strip2", SRC_STRIP2.c_str()) : build(g, o, dir, "strip", SRC_STRIP), pe = V2 ? build(g, o, dir, "e62", SRC_E62.c_str()) : build(g, o, dir, "e6", SRC_E6);
++    P46 p83, p83m; if (V2) { p83 = build(g, o, dir, "strip", SRC_STRIP); p83m = build(g, o, dir, "r83m", SRC_R83M.c_str()); }
++    H krow = ks.p[0].k, kst = kern(g, ps, V2 ? "kernel_gemv_strip2_q4_0_f32" : "kernel_gemv_strip_q4_0_f32"), ke6 = kern(g, pe, V2 ? "kernel_gemv_strip2_e6_q4_0_f32" : "kernel_gemv_strip_e6_q4_0_f32");
++    H k83 = V2 ? kern(g, p83, "kernel_gemv_strip_q4_0_f32") : nullptr, k83m = V2 ? kern(g, p83m, "kernel_gemv_strip_q4_0_f32") : nullptr;
+     o.line("r46 a setup row=%s strip=%d e6=%d copies=%d warm=%d timed=%d table=%zu", krow ? rid : "none", kst ? 1 : 0, ke6 ? 1 : 0, NC46, WARM46, TIMED46, table().t.size());
++    if (V2) {   // 0029: the device's fp32 FMA bit (CL_DEVICE_SINGLE_FP_CONFIG & CL_FP_FMA) and each kernel's private memory (spills)
++        uint64_t fp = 0; g.cl.GetDeviceInfo(g.dev, 0x101B, sizeof fp, &fp, nullptr);
++        o.line("r46 a v2 cap_us=%.0f single_fp_config=0x%llx fp_fma=%d r83=%d r83m=%d", cap_us(), (unsigned long long) fp, (int) ((fp >> 5) & 1), k83 ? 1 : 0, k83m ? 1 : 0);
++        const char * kn[4] = { "strip2", "e62", "r83", "r83m" }; const H kk[4] = { kst, ke6, k83, k83m };
++        for (int i = 0; i < 4; i++) if (kk[i]) { size_t wg = 0; uint64_t pm = 0, lm = 0; g.cl.GetKernelWorkGroupInfo(kk[i], g.dev, 0x11B0, sizeof wg, &wg, nullptr);
++            g.cl.GetKernelWorkGroupInfo(kk[i], g.dev, 0x11B4, sizeof pm, &pm, nullptr); g.cl.GetKernelWorkGroupInfo(kk[i], g.dev, 0x11B2, sizeof lm, &lm, nullptr);
++            o.line("r46 a kinfo kern=%s wg_max=%zu private_b=%llu local_b=%llu", kn[i], wg, (unsigned long long) pm, (unsigned long long) lm); }
++    }
+     if (!kst) { o.line("r46 a error=no_strip_kernel"); release(g, ks.p[0]); return; }
++    bool hung = false;   // 0029: a missed deadline stops the block
+     cl_int e = 0; H tab = buf(g, 2048 * 2, table().t.data(), e);
+     const int shapes[2][2] = { { 11008, 4096 }, { 4096, 11008 } };
+-    for (int si = 0; si < 2 && !e; si++) {
++    for (int si = 0; si < 2 && !e && !hung; si++) {
+         const int M = shapes[si][0], K = shapes[si][1]; QM m; const auto t0 = clk::now(); make_qm(m, M, K, 4600 + si, true, true);
+         std::vector<GMat> rg(NC46); std::vector<H> sq(NC46, nullptr), sd(NC46, nullptr), sx(NC46, nullptr);
+         for (int c = 0; c < NC46 && !e; c++) {
+@@ -5347,44 +5565,82 @@
+         H dst = e ? nullptr : buf(g, (size_t) M * 4, nullptr, e); H dst2 = e ? nullptr : buf(g, (size_t) M * 4, nullptr, e);
+         const double dense = (double) M * K / 2 + (double) M * (K / 32) * 2;
+         o.line("r46 a shape m=%d k=%d setup_s=%.1f gpu_mb=%.0f err=%d", M, K, secs(t0, clk::now()), NC46 * (dense * 2 + m.ix.size()) / 1048576.0, e);
+-        for (int seed = 1; seed <= 3 && !e; seed++) {
++        for (int seed = 1; seed <= 3 && !e && !hung; seed++) {
+             const std::vector<float> x = xin(K, seed); const KL L1 = kept(x, 1.0), L6 = kept(x, 0.6); GL g1, g6;
+             e = mkgl(g, g1, L1); if (!e) e = mkgl(g, g6, L6);
+             XIn xr; if (!e && krow) { xr.kin = K; xr.x = x; xr.b = buf(g, (size_t) K * 4, x.data(), e); ImgFmt f{ 0x10B5, 0x10DE }; ImgDesc ds{}; ds.type = 0x10F6; ds.w = (size_t) K / 4; ds.buffer = xr.b;
+                                      if (!e) xr.img = g.cl.CreateImage(g.ctx, 1 << 2, &f, &ds, nullptr, &e); }
+             if (e) { o.line("r46 a error=inputs err=%d", e); break; }
+             struct Kc { const char * kern; double keep; const GL * l; const KL * kl; };
+-            const Kc cells[5] = { { "row", 1.0, &g1, &L1 }, { "strip", 1.0, &g1, &L1 }, { "strip", 0.6, &g6, &L6 }, { "e6", 1.0, &g1, &L1 }, { "e6", 0.6, &g6, &L6 } };
+-            auto L1f = [&](const Kc & c) -> std::function<cl_int(int, H *)> {
+-                if (!strcmp(c.kern, "row")) return [&](int i, H * ev) { return launch(g, krow, rg[i], xr, dst, g.qp, ev); };
+-                if (!strcmp(c.kern, "strip")) return [&, c](int i, H * ev) { return strip(g, kst, sq[i], sd[i], *c.l, dst, K, M, g.qp, ev); };
+-                return [&, c](int i, H * ev) { return ke6 ? strip(g, ke6, sq[i], sx[i], *c.l, dst, K, M, g.qp, ev, tab) : (cl_int) -9999; };
++            std::vector<Kc> cells = { { "row", 1.0, &g1, &L1 }, { "strip", 1.0, &g1, &L1 }, { "strip", 0.6, &g6, &L6 }, { "e6", 1.0, &g1, &L1 }, { "e6", 0.6, &g6, &L6 } };
++            if (V2) { cells.push_back({ "r83m", 0.6, &g6, &L6 }); cells.push_back({ "r83", 0.6, &g6, &L6 }); }   // 0029: attribution, pre-flight first
++            const int NCL = (int) cells.size();
++            auto LK = [&](const char * kn, int i, const GL & l, H * ev) -> cl_int {
++                if (!strcmp(kn, "row")) return launch(g, krow, rg[i], xr, dst, g.qp, ev);
++                const H k = !strcmp(kn, "strip") ? kst : !strcmp(kn, "r83") ? k83 : !strcmp(kn, "r83m") ? k83m : nullptr;
++                if (k) return strip(g, k, sq[i], sd[i], l, dst, K, M, g.qp, ev);
++                return ke6 ? strip(g, ke6, sq[i], sx[i], l, dst, K, M, g.qp, ev, tab) : (cl_int) -9999;
+             };
++            auto L1f = [&](const Kc & c) -> std::function<cl_int(int, H *)> { return [&, c](int i, H * ev) { return LK(c.kern, i, *c.l, ev); }; };
++            auto absent = [&](const Kc & c) { return (!strcmp(c.kern, "row") && !krow) || (!strcmp(c.kern, "e6") && !ke6) || (!strcmp(c.kern, "r83") && !k83) || (!strcmp(c.kern, "r83m") && !k83m); };
++            // 0029 pre-flight (v2 only): every strip-type cell, before any full-size launch of it
++            std::map<std::string, PF> pfm; std::map<std::string, double> mx; KL P1, P6; GL gp1, gp6;   // mx: measured max device us per cell
++            if (V2) {
++                P1 = first_strip(L1); P6 = first_strip(L6); e = mkgl(g, gp1, P1); if (!e) e = mkgl(g, gp6, P6);
++                for (const Kc & c : cells) {
++                    if (e || hung || absent(c) || !strcmp(c.kern, "row")) continue;
++                    const bool k1 = c.keep == 1.0; const GL & gp = k1 ? gp1 : gp6; const size_t npf = (k1 ? P1 : P6).col.size();
++                    const PF f = preflight(g, [&](H * ev) { return LK(c.kern, 0, gp, ev); }, npf, c.kl->col.size());
++                    char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); pfm[key] = f; hung |= f.hang != 0;
++                    o.line("r46 a pf m=%d k=%d seed=%d kern=%s keep=%.1f pf_cols=%zu kept=%zu pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", M, K, seed, c.kern, c.keep,
++                           npf, c.kl->col.size(), f.us, f.proj, cap_us(), f.trip, f.hang, f.err);
++                }
++            }
++            auto pfk = [&](const Kc & c) -> const PF * { char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); auto it = pfm.find(key); return it == pfm.end() ? nullptr : &it->second; };
+             // numerics (once per seed): each kernel's output on copy 0
+             std::map<std::string, std::vector<float>> out;
+             for (const Kc & c : cells) {
+-                if ((!strcmp(c.kern, "row") && !krow) || (!strcmp(c.kern, "e6") && !ke6)) continue;
+-                const cl_int le = L1f(c)(0, nullptr); g.cl.Finish(g.qp);
++                if (absent(c) || hung) continue;
++                if (V2 && strcmp(c.kern, "row") && (!pfk(c) || pfk(c)->trip)) continue;   // 0029: tripped, not launched at full size
++                cl_int le = 0;
++                if (V2) { H ev = nullptr; le = L1f(c)(0, &ev); if (!le) le = XC.Flush(g.qp);
++                          if (!le && ev) { const cl_int sv = spin_ev(ev); if (sv == EV_DL) { hung = true; o.line("r46 a hang m=%d k=%d seed=%d kern=%s keep=%.1f at=num", M, K, seed, c.kern, c.keep); break; } if (sv < 0) le = sv; }
++                          if (ev) g.cl.ReleaseEvent(ev); }
++                else { le = L1f(c)(0, nullptr); g.cl.Finish(g.qp); }
+                 std::vector<float> y = le ? std::vector<float>(M, NAN) : rdback(g, dst, M); const std::vector<double> r = ref64(m, *c.kl);
+                 char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); out[key] = y;
+                 long dr = -1, ds_ = -1;
+                 if (!strcmp(c.kern, "strip") && c.keep == 1.0 && out.count("row1.0")) dr = ndiff(y, out["row1.0"]);
+-                if (!strcmp(c.kern, "e6")) { char k2[32]; snprintf(k2, sizeof k2, "strip%.1f", c.keep); if (out.count(k2)) ds_ = ndiff(y, out[k2]); }
++                if (strcmp(c.kern, "strip") && strcmp(c.kern, "row")) { char k2[32]; snprintf(k2, sizeof k2, "strip%.1f", c.keep); if (out.count(k2)) ds_ = ndiff(y, out[k2]); }   // e6 (and 0029: r83m, r83)
+                 const double re = relerr(y, r), rh = relerr(y, ref64(m, *c.kl, true), &r);
+                 o.line("r46 a num m=%d k=%d seed=%d kern=%s keep=%.1f kept=%zu nonempty=%d diff_vs_row=%ld diff_vs_strip=%ld max_err_rms=%.3e max_err_hw_rms=%.3e ok=%d err=%d", M, K, seed,
+                        c.kern, c.keep, c.kl->col.size(), c.kl->nonempty, dr, ds_, re, rh, le == 0 && re >= 0 && re <= 1e-3 ? 1 : 0, le);
+             }
+-            for (int pass = 1; pass <= 2; pass++) for (int j = 0; j < 5; j++) {
+-                const Kc & c = cells[pass == 1 ? j : 4 - j];
+-                if ((!strcmp(c.kern, "row") && !krow) || (!strcmp(c.kern, "e6") && !ke6)) continue;
++            for (int pass = 1; pass <= 2 && !hung; pass++) for (int j = 0; j < NCL && !hung; j++) {
++                const Kc & c = cells[pass == 1 ? j : NCL - 1 - j];
++                if (absent(c)) continue;
+                 const double tb = !strcmp(c.kern, "row") ? dense : touched(m, *c.kl, !strcmp(c.kern, "e6"));
+-                Samp s; s.start(); const TC t = timed(g, L1f(c)); s.end();
++                const PF * f = V2 ? pfk(c) : nullptr;
++                if (V2 && strcmp(c.kern, "row") && (!f || f->trip)) {   // 0029: projected above the cap, void, not launched
++                    o.line("r46 a cap m=%d k=%d seed=%d pass=%d kern=%s keep=%.1f pf_us=%.2f proj_us=%.1f cap_us=%.0f batch=0 max_us=-1 trip=1 hang=0 void=1", M, K, seed, pass, c.kern, c.keep,
++                           f ? f->us : -1, f ? f->proj : -1, cap_us());
++                    continue;
++                }
++                Samp s; s.start(); TC t; TC2 t2; if (V2) { t2 = timed2(g, L1f(c), f ? f->proj : 0); t = t2.t; hung |= t2.hang != 0; } else t = timed(g, L1f(c)); s.end();
+                 o.line("r46 a cell m=%d k=%d seed=%d pass=%d kern=%s keep=%.1f kept=%zu touched_mb=%.3f dev_us_p50=%.2f dev_us_mean=%.2f wall_us=%.2f gbs=%.2f wall_gbs=%.2f err=%d %s",
+                        M, K, seed, pass, c.kern, c.keep, c.kl->col.size(), tb / 1048576.0, t.dev_p50, t.dev_mean, t.wall, t.dev_p50 > 0 ? tb / t.dev_p50 / 1e3 : -1,
+                        t.wall > 0 ? tb / t.wall / 1e3 : -1, t.err, clk46(s, th).c_str());
++                if (V2) o.line("r46 a cap m=%d k=%d seed=%d pass=%d kern=%s keep=%.1f pf_us=%.2f proj_us=%.1f cap_us=%.0f batch=%d max_us=%.1f trip=%d hang=%d void=%d", M, K, seed, pass, c.kern,
++                               c.keep, f ? f->us : -1, f ? f->proj : -1, cap_us(), t2.nb, t2.max_us, t2.trip, t2.hang, t2.trip || t2.hang ? 1 : 0);
++                if (V2) { char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); mx[key] = t2.trip || t2.hang || t.err ? 1e30 : std::max(mx[key], t2.max_us); }
+             }
+-            if (si == 0 && seed == 1) a2(g, o, th, kst, sq, sd, g6, dst2, m, touched(m, L6, false));
+-            rel(g, g1); rel(g, g6); rel(g, xr.img); rel(g, xr.b);
++            if (si == 0 && seed == 1 && !hung) {
++                const double m6 = V2 && mx.count("strip0.6") ? mx["strip0.6"] : 1e30;
++                if (V2 && 8 * m6 > cap_us()) o.line("r46 a2 skipped=cap max_us=%.1f cap_us=%.0f", m6 < 1e29 ? m6 : -1, cap_us());   // a2 queues 8 launches per wait
++                else a2(g, o, th, kst, sq, sd, g6, dst2, m, touched(m, L6, false));
++            }
++            if (hung) o.line("r46 a hang block_stopped=1 m=%d k=%d seed=%d", M, K, seed);
++            rel(g, g1); rel(g, g6); rel(g, gp1); rel(g, gp6); rel(g, xr.img); rel(g, xr.b);
+         }
+         for (auto & r : rg) release(g, r);
+         for (int c = 0; c < NC46; c++) { rel(g, sq[c]); rel(g, sd[c]); rel(g, sx[c]); }
+@@ -5392,18 +5648,19 @@
+     }
+     if (e) o.line("r46 a error=alloc err=%d", e);
+     rel(g, tab);
+-    for (H k : { kst, ke6 }) if (k) g.cl.ReleaseKernel(k);
+-    for (P46 * p : { &ps, &pe }) if (p->prg) g.cl.ReleaseProgram(p->prg);
++    for (H k : { kst, ke6, k83, k83m }) if (k) g.cl.ReleaseKernel(k);
++    for (P46 * p : { &ps, &pe, &p83, &p83m }) if (p->prg) g.cl.ReleaseProgram(p->prg);
+     release(g, ks.p[0]);
+ }
+ 
+ // ---- B (child): the persistent strip kernel
+-const int NG46 = 32, NWG46 = 11, NREP46 = 10, CAP46 = 1 << 22;
++const int NG46 = 32, NWG46 = 11, NREP46 = 10, CAP46 = 1 << 22, CAP46V2 = 1 << 16;   // CAP46V2: 0029
+ H (*CreateSubBuffer)(H, cl_bitfield, cl_uint, const void *, cl_int *) = nullptr;
+ void blockB(Gpu & g, Out & o, const std::string & dir) {
+     Therm th; *(void **) &CreateSubBuffer = dlsym(g.cl.lib, "clCreateSubBuffer");
+-    P46 ps = build(g, o, dir, "strip", SRC_STRIP), pp = build(g, o, dir, "pers", SRC_PERS);
+-    H kst = kern(g, ps, "kernel_gemv_strip_q4_0_f32"), kp = kern(g, pp, "kernel_strip_persistent");
++    const bool V2 = v2();   // 0029: v2 kernels; persistent dispatch sized inside the cap; every wait has a deadline, a missed one ends the child
++    P46 ps = V2 ? build(g, o, dir, "strip2", SRC_STRIP2.c_str()) : build(g, o, dir, "strip", SRC_STRIP), pp = V2 ? build(g, o, dir, "pers2", SRC_PERS2.c_str()) : build(g, o, dir, "pers", SRC_PERS);
++    H kst = kern(g, ps, V2 ? "kernel_gemv_strip2_q4_0_f32" : "kernel_gemv_strip_q4_0_f32"), kp = kern(g, pp, V2 ? "kernel_strip2_persistent" : "kernel_strip_persistent");
+     uint64_t caps = 0; g.cl.GetDeviceInfo(g.dev, 0x1053, sizeof caps, &caps, nullptr); cl_uint cu = 0; g.cl.GetDeviceInfo(g.dev, 0x1002, sizeof cu, &cu, nullptr);
+     o.line("r46 b setup groups=%d wg=%d reps=%d keep=0.6 strip=%d pers=%d svm_caps=0x%llx compute_units=%u subbuf=%d cap=%d", NG46, NWG46, NREP46, kst ? 1 : 0, kp ? 1 : 0,
+            (unsigned long long) caps, cu, CreateSubBuffer ? 1 : 0, CAP46);
+@@ -5439,10 +5696,32 @@
+ #endif
+     double touch = 0; for (int G = 0; G < NG46; G++) touch += touched(m[G % 2], kl[G], false);
+     o.line("r46 b alloc err=%d gpu_mb=%.0f touched_mb_per_round=%.1f", e, (m[0].sq.size() * 4 + m[0].sd.size() * 2 + m[1].sq.size() * 4 + m[1].sd.size() * 2) * (double) NCP / 1048576.0, touch / 1048576.0);
++    // 0029: v2 sizing. Pre-flight per shape, then one full launch per shape; the persistent dispatch gets as many groups (even, at
++    // most 32) as fit in 0.75 x cap at the slower launch; fewer than 2: block void (cap). Poll cap 2^16, joiner watchdog 0.1 s.
++    int ngr = NG46; const int capp = V2 ? CAP46V2 : CAP46; const double wds = V2 ? 0.1 : 2.0; const double capu = cap_us();
++    auto hang_exit = [&](const char * at) { o.line("r46 b hang at=%s exit=4", at); fflush(nullptr); _exit(4); };   // a stuck queue: the child ends, the driver frees it
++    if (V2 && !e) {
++        double pmax = 0; int trip = 0;
++        for (int G = 0; G < 2 && !trip; G++) {
++            const QM & q = m[G % 2]; const KL P = first_strip(kl[G]); GL gp; PF f; f.err = mkgl(g, gp, P);
++            if (!f.err) f = preflight(g, [&](H * ev) { return strip(g, kst, sq[G], sd[G], gp, dl[G], q.K, q.M, g.qp, ev); }, P.col.size(), kl[G].col.size());
++            rel(g, gp); if (f.hang) hang_exit("pf");
++            double t = -1;
++            if (!f.trip) { H ev = nullptr; cl_int x = strip(g, kst, sq[G], sd[G], gl[G], dl[G], q.K, q.M, g.qp, &ev); if (!x) x = XC.Flush(g.qp);
++                           if (!x && ev && spin_ev(ev) == EV_DL) hang_exit("size"); if (ev) { if (!x) t = evs(g, ev) * 1e6; g.cl.ReleaseEvent(ev); } }
++            trip |= f.trip || !(t > 0 && t <= capu); pmax = std::max(pmax, t);
++            o.line("r46 b pf shape=%dx%d pf_cols=%zu kept=%zu pf_us=%.2f proj_us=%.1f launch_us=%.1f cap_us=%.0f trip=%d err=%d", q.M, q.K, P.col.size(), kl[G].col.size(), f.us, f.proj, t, capu,
++                   f.trip || !(t > 0 && t <= capu) ? 1 : 0, f.err);
++        }
++        ngr = trip || pmax <= 0 ? 0 : std::min(NG46, (int) (0.75 * capu / pmax)) & ~1;
++        o.line("r46 b v2 cap_us=%.0f launch_max_us=%.1f ngroups=%d poll_cap=%d watchdog_s=%.2f trip=%d", capu, pmax, ngr, capp, wds, trip);
++        if (ngr < 2) { o.line("r46 b void=cap"); e = -3001; }
++    }
+     // launched form: 32 launches, each waited by clFlush + event spin, on the profiling queue, from cpu 4
+     auto launched = [&](double & dev, double & wall, cl_int & err) {
+         Aff aff; prep(L4, true); std::vector<H> ev(NG46, nullptr); err = 0; const auto t0 = clk::now();
+-        for (int G = 0; G < NG46 && !err; G++) { err = strip(g, kst, sq[G], sd[G], gl[G], dl[G], m[G % 2].K, m[G % 2].M, g.qp, &ev[G]); if (!err) err = XC.Flush(g.qp); if (!err) err = spin_ev(ev[G]); }
++        for (int G = 0; G < ngr && !err; G++) { err = strip(g, kst, sq[G], sd[G], gl[G], dl[G], m[G % 2].K, m[G % 2].M, g.qp, &ev[G]); if (!err) err = XC.Flush(g.qp); if (!err) err = spin_ev(ev[G]); }
++        if (V2 && err == EV_DL) hang_exit("launched");
+         wall = secs(t0, clk::now()) * 1e6; g.cl.Finish(g.qp); dev = 0;
+         for (H x : ev) if (x) { dev += evs(g, x) * 1e6; g.cl.ReleaseEvent(x); }
+     };
+@@ -5456,7 +5735,7 @@
+         for (int i = 0; i < 64; i++) st(fl + i, 0);
+         st(fl + 16, join ? 0 : (1 << 30)); const int selfgo = 0;
+ #endif
+-        const int ng = NG46, cap = CAP46; cl_int a = 0; cl_uint i = 0;
++        const int ng = ngr, cap = capp; cl_int a = 0; cl_uint i = 0;
+         for (H b : { bq[0], bd[0], bq[1], bd[1], bxk, bcol, bso, bgp, dst, ctr }) a |= g.cl.SetKernelArg(kp, i++, sizeof(H), &b);
+ #if defined(VOLLIE_R46_HOST_TEST)
+         a |= g.cl.SetKernelArg(kp, i++, sizeof(H), &hfl);
+@@ -5473,7 +5752,7 @@
+             const auto t0 = clk::now();
+             for (int G = 0; G < ng; G++) {
+                 unsigned it = 0;
+-                while (ld(fl) < G + 1) if (!(++it & 255) && secs(t0, clk::now()) > 2.0) { st(fl + 32, 1); wd = 1; return; }
++                while (ld(fl) < G + 1) if (!(++it & 255) && secs(t0, clk::now()) > wds) { st(fl + 32, 1); wd = 1; return; }
+                 seen.push_back(us(t0, clk::now())); st(fl + 16, G + 1);
+             }
+         });
+@@ -5482,7 +5761,7 @@
+         err = g.cl.EnqueueNDRangeKernel(g.qp, kp, 2, nullptr, gws, lws, 0, nullptr, &ev); if (!err) err = XC.Flush(g.qp);
+         go = 1;
+         if (jt.joinable()) jt.join();
+-        if (!err && ev) { const cl_int s = spin_ev(ev); if (s == EV_DL) { wd = 1; st(fl + 32, 1); } }
++        if (!err && ev) { const cl_int s = spin_ev(ev); if (s == EV_DL) { wd = 1; st(fl + 32, 1); if (V2 && spin_ev(ev) == EV_DL) hang_exit("pers"); } }
+         g.cl.Finish(g.qp); wall = secs(t0, clk::now()) * 1e6;
+         dev = ev ? evs(g, ev) * 1e6 : -1; if (ev) g.cl.ReleaseEvent(ev);
+ #if defined(VOLLIE_R46_HOST_TEST)
+@@ -5492,7 +5771,7 @@
+ #endif
+         std::vector<double> d; for (size_t k = 1; k < seen.size(); k++) d.push_back(seen[k] - seen[k - 1]); if (!d.empty()) jp50 = p50(d);
+     };
+-    auto cmp = [&](H d) { long n = 0; size_t off = 0; for (int G = 0; G < NG46; G++) { const int M = m[G % 2].M; std::vector<float> a(M), b(M);
++    auto cmp = [&](H d) { long n = 0; size_t off = 0; for (int G = 0; G < ngr; G++) { const int M = m[G % 2].M; std::vector<float> a(M), b(M);
+         g.cl.EnqueueReadBuffer(g.q, d, 1, off * 4, (size_t) M * 4, a.data(), 0, nullptr, nullptr); g.cl.EnqueueReadBuffer(g.q, dl[G], 1, 0, (size_t) M * 4, b.data(), 0, nullptr, nullptr);
+         n += ndiff(a, b); off += M; } return n; };
+     std::vector<double> jf, rf; int wd_any = 0; long diff_any = 0;
+@@ -5507,13 +5786,14 @@
+         }
+         s.end();
+         const long dp = el || ep ? -1 : cmp(dP), dn = el || en ? -1 : cmp(dN);
+-        const double j = pd > 0 && nd > 0 ? (pd - nd) / (NG46 - 1) : -1, f = nd > 0 ? ld_ / nd : -1;
++        const double j = pd > 0 && nd > 0 ? (pd - nd) / (ngr - 1) : -1, f = nd > 0 ? ld_ / nd : -1;
+         if (!wdp && !wdn && pd > 0 && nd > 0) { jf.push_back(j); rf.push_back(f); }
+         wd_any |= wdp | wdn; if (dp != 0 || dn != 0) diff_any++;
+         o.line("r46 b rep=%d order=%s launched_dev_us=%.1f launched_wall_us=%.1f launched_gap_us=%.2f pers_dev_us=%.1f pers_wall_us=%.1f nowait_dev_us=%.1f nowait_wall_us=%.1f "
+                "jf_us=%.2f rf=%.4f join_seen_p50_us=%.1f diff_pers=%ld diff_nowait=%ld wd_pers=%d wd_nowait=%d exit_pers=%d exit_nowait=%d err=%d/%d/%d %s",
+-               r, ord, ld_, lw, ld_ > 0 ? (lw - ld_) / (NG46 - 1) : -1, pd, pw, nd, nw, j, f, jp, dp, dn, wdp, wdn, exp_, exn, el, ep, en, clk46(s, th).c_str());
+-        if (wdp || wdn) break;   // the watchdog voids the block
++               r, ord, ld_, lw, ld_ > 0 ? (lw - ld_) / (ngr - 1) : -1, pd, pw, nd, nw, j, f, jp, dp, dn, wdp, wdn, exp_, exn, el, ep, en, clk46(s, th).c_str());
++        if (V2 && (pd > capu || nd > capu)) o.line("r46 b cap rep=%d pers_dev_us=%.1f nowait_dev_us=%.1f cap_us=%.0f trip=1", r, pd, nd, capu);
++        if (wdp || wdn || (V2 && (pd > capu || nd > capu))) break;   // the watchdog voids the block; 0029: so does a persistent dispatch above the cap
+     }
+     o.line("r46 b sum reps=%zu jf_us_p50=%.2f rf_p50=%.4f wd=%d reps_with_diff=%ld err=%d", jf.size(), jf.empty() ? -1 : p50(jf), rf.empty() ? -1 : p50(rf), wd_any, diff_any, e);
+ #if defined(VOLLIE_R46_HOST_TEST)
+@@ -5555,7 +5835,8 @@
+       for (auto & t : th) t.join(); }
+     const double touch_s = secs(t1, clk::now()); const long touch_f = majflt() - tf0;
+     // GPU: 59 strip-layout copies of 11008 x 4096 (about 1.5 GB), one launch each so they are resident
+-    P46 ps = build(g, o, dir, "strip", SRC_STRIP); H kst = kern(g, ps, "kernel_gemv_strip_q4_0_f32");
++    const bool V2 = v2();   // 0029: block C uses the v2 strip kernel; C has no cap of its own, so run it only after A has shown v2 inside the cap
++    P46 ps = V2 ? build(g, o, dir, "strip2", SRC_STRIP2.c_str()) : build(g, o, dir, "strip", SRC_STRIP); H kst = kern(g, ps, V2 ? "kernel_gemv_strip2_q4_0_f32" : "kernel_gemv_strip_q4_0_f32");
+     QM m; make_qm(m, 11008, 4096, 4600, false, false); const KL L = kept(xin(4096, 1), 0.6); GL gl; cl_int e = kst ? mkgl(g, gl, L) : -9999;
+     std::vector<H> sq(NGC46, nullptr), sd(NGC46, nullptr); H dst = e ? nullptr : buf(g, (size_t) m.M * 4, nullptr, e);
+     for (int c = 0; c < NGC46 && !e; c++) { sq[c] = buf(g, m.sq.size() * 4, m.sq.data(), e); if (!e) sd[c] = buf(g, m.sd.size() * 2, m.sd.data(), e); }
