@@ -1100,3 +1100,4 @@ Sources `reports/memo-25-work/tom-p0.md`, `tom-tests25.md` (Tom, *host*). Lead's
 
 | 2026-12-16 | 93 (lead) | P0 pass (PD knob identical off, -b 512 = -ub 1 on); T-A1 kill (DeepSeek stays 38 %); T-C not scorable (symmetric by inference, not pursued); T-B pass, Llama-2 share 40 % (Z5 Llama-2 about 12.78, *estimated*). |
 | 2026-12-16 | 94 (lead) | R83 scored: A void (hang; strip kernel ~180x slower than row, 0.15 GB/s, kernel defect, numerics fine), A-E6 void, B void (child timeout), C token-1 PASS (1.86 ms), C clock PASS (8/8 at or above 2,150). Screen faults during A explained by 100-160 ms GPU launches. |
+| 2026-12-17 | 95 (lead) | READMEs brought up to date (root README campaign 3 section to 2026-12-17: B16/Z5 line, R83; campaigns README row 3; CLAUDE.md dated correction; memo index backfilled by Annie: T25 row, memo-22 to memo-25, R83, device JSONs). No numbers changed. |
