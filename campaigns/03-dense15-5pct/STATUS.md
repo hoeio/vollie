@@ -1123,3 +1123,4 @@ Source `reports/memo-25-work/tom-r83-strip-defect.md` (Tom, *host* checks; phone
 - Next: owner tags `prereg-R84`, gives the HF write token for `vollie-kits` upload `r48/`, then runs R84.
 
 | 2026-12-18 | 97 (lead) | R84 prereg final (owner: C dropped, cap 16 ms); kit r48 built (0029 + 0030 + app 0018), host gates pass; waits for tag `prereg-R84` and the kit upload. |
+| 2026-12-18 | 98 (lead) | Laptop disk (owner): campaign 1 model files moved to private HF `HoeioUser/vollie-c1-models` (laptop `vollie-granite-4.0-h-tiny-q4_0.gguf` sha `49829612…`, which differs from the served `a454ea66…` in `HoeioUser/vollie-qwen3.5-4b`; `granite4-tiny-abl-q4_0.gguf`; `var/` d6-q3k-e6 sidecars; hashes checked) and `vollie/lab/models` deleted (26 GB). Huihui f16 and LiquidAI LFM2.5 Q4_0 not uploaded (re-download; sources and hashes in the HF README). Free disk 78 GB. |
