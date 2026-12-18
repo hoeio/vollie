@@ -1113,3 +1113,13 @@ Source `reports/memo-25-work/tom-r83-strip-defect.md` (Tom, *host* checks; phone
 - **Next (lead):** R84 pre-registration (A with v2 + `r83`/`r83m` attribution, B under the cap; C only after A shows v2 inside the cap; a cap trip counts void, not kill), then kit r48. Owner decision: proceed to R84.
 
 | 2026-12-17 | 96 (lead) | R83 defect analysed by Tom (host): leading cause software `fma()` in the strip loop; patch 0029 (v2 `mad` kernels, attribution cells, 16 ms per-launch cap) off by default, host numerics and identity pass; kg at 0.6 about 1.5 (*estimated*); R84 prereg next on the owner's word. |
+
+## Update 2026-12-18 (R84 pre-registration final; kit r48 built)
+
+- Owner on the R84 draft (2026-12-18, "1, 2 모두 허용합니다"): block C dropped (R83's C pass stands); per-launch GPU cap 16 ms.
+- `prereg/R84-probe-lane-v2.md` (Clyde): model-free rerun of R83's A and B with the v2 kernels. A: pass kg ≤ 1.30 at keep 0.6 and A2 ≥ 38 GB/s, kill kg > 2.0 or A2 < 38; prediction kg 1.5 (80 % band 1.1 to 2.5). A-ATT ρ = t(r83m)/t(r83) diagnoses `fma()` (unscored). B under the cap: R83's lines, scored only if ngroups ≥ 4. Cap trip = cell void, not kill. Z5 at the joint pass edges 15.63 / 12.35 / 12.10 (*estimated*): DeepSeek binds.
+- Kit r48 (Tom, `reports/memo-25-work/tom-kit-r48.md`): r47 + llama.cpp-c3 0029 + 0030 (stage-2 pre-flight, left out of 0029's patch file by mistake; matches the prereg) + app-c3 0018; APK sha256 `41c04b48…7117a`; only `libllama.so` and `libapp.so` differ from r47; host gates pass. Built without an upload token: the owner sends the JSON by hand.
+- Laptop disk: about 250 MiB free after the build (Tom). Owner should free space before any large job.
+- Next: owner tags `prereg-R84`, gives the HF write token for `vollie-kits` upload `r48/`, then runs R84.
+
+| 2026-12-18 | 97 (lead) | R84 prereg final (owner: C dropped, cap 16 ms); kit r48 built (0029 + 0030 + app 0018), host gates pass; waits for tag `prereg-R84` and the kit upload. |

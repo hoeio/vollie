@@ -8,6 +8,7 @@
 # block's 'hang' flag (the app's per-block timeout); kit r37, 0009-r37-cells: the R76 blocks x4sc / x4sg / x4sh under "R76", see r37report;
 # kit r38, 0012-r38-cells: the R77 blocks udk1 / udr1 / y1bd (the 'ud' lines and their 'x4 <blk> can' canaries) under "R77", see r38report.
 # kit r46, 0027-r46-lane-probe: the R83 blocks r46a / r46b / r46c0-9 (the 'r46' lines) under "R83", see r46report.
+# kit r48, 0029-r84-strip-fix + 0030: R84 (v2 kernels, r83 / r83m attribution, per-dispatch cap; no block C) under "R84", see r48report.
 # usage: python3 -I tools/c3_probe_parse.py <vollie-c3probe-r29-*.json>      python3 -I tools/c3_probe_parse.py --selftest
 # Every number it prints is *device* (from the phone's lines); the ratios are arithmetic on them. A cell whose workers did
 # not all stay on their cpu (cpu_ok < n) is marked '*' and should not be used for a claim.
@@ -325,7 +326,7 @@ def report(p):
     L += x4report(p['x4'])
     L += r37report(p['x4'])
     L += r38report(p['ud'])
-    L += r46report(p)
+    L += r48report(p) if p['meta'].get('kit') == 'r48' or any(k in ('a_v2', 'b_v2') for k, f, b in p.get('r46', [])) else r46report(p)
     L += header(p['hdr'])
     return '\n'.join(L)
 
@@ -834,6 +835,194 @@ def r46report(p):
     return L
 
 
+# kit r48 (R84, prereg/R84-probe-lane-v2.md): the kernel source hashes of §0 (a device build line printing another hash voids the cell)
+R84_SHA = {'strip2': '51abc9a9e84c1000238fdeee5420be0c1148b2e808f932a5a2d0ee1173f99d7b', 'e62': '9cb14aeba179eacf9c4672b815a15227f4732ac7125450d180ac29069c9b95d1',
+           'pers2': 'a1986e635ba4bbbd867dfd51164202b01f983c0ce0682c9b63abb1c0aeadd0bb', 'r83m': '061d3661196f39de5b34ed7bf3747049231d6a283c86f5658121e11f28a9ea1a',
+           'strip': '4f83a0a913c7bc2f9e21dc5a5fb223aa4d5c8135b75bdb962bcd631f0d717b9c'}
+R84_HW = 1e-4      # §5 A correctness: max_err_hw_rms above 1e-4 of the output RMS -> the kernel is faulty, its cells void
+R84_CAP_US = 16000.0
+
+
+def r48report(p):
+    """R84 as written in prereg/R84-probe-lane-v2.md §5. In kit r48 the cell names 'strip' and 'e6' are the v2 kernels (build tags
+    strip2 / e62); 'r83' is R83's strip source unchanged (build tag 'strip'), 'r83m' R83's with fma( -> mad(. Every number is *device*."""
+    R = p.get('r46') or []
+    if not R and not p.get('blk46'):
+        return []
+    by = {}
+    for kind, f, blk in R:
+        by.setdefault(kind, []).append(dict(f, block=blk))
+    L = ['\nR84 (kit r48; numbers *device*; ratios arithmetic on them)']
+    for b in p.get('blk46', []):
+        L.append('  block %(block)s: plugged=%(plugged)s power_save=%(power_save)s gate_timeout=%(gate_timeout)s error=%(error)s hang=%(hang)s lines=%(lines)s' % b)
+    void_blk = {b['block'] for b in p.get('blk46', []) if b['plugged'] or b['power_save'] or b['error'] or b['hang']}
+    c_blocks = [b['block'] for b in p.get('blk46', []) if b['block'].startswith('r46c')] + [k for k in by if k.startswith('c_')]
+    L.append('  block C: ' + ('not run (prereg §5 C)' if not c_blocks else 'PRESENT, not in R84: %s' % sorted(set(c_blocks))))
+    for k in ('therm', 'info', 'a_setup', 'a_v2', 'a_kinfo', 'a_shape', 'b_setup', 'b_alloc', 'b_v2', 'a_hang', 'b_hang', 'b_cap'):
+        for f in by.get(k, []):
+            L.append('  %s: ' % k + ', '.join('%s=%s' % kv_ for kv_ in f.items() if kv_[0] not in ('text',)))
+    badsha = sorted({'%s:%s' % (f.get('kern'), f.get('sha256', '')[:8]) for f in by.get('build', []) if f.get('kern') in R84_SHA and f.get('sha256') != R84_SHA[f['kern']]})
+    built = {f.get('kern') for f in by.get('build', [])}
+    L.append('  kernel source hashes vs §0: %s; built: %s' % ('MISMATCH ' + ', '.join(badsha) if badsha else 'all match', ' '.join(sorted(built)) or '-'))
+    sha_void = {{'strip2': 'strip', 'e62': 'e6', 'strip': 'r83', 'r83m': 'r83m', 'pers2': 'pers'}[x.split(':')[0]] for x in badsha}
+    v2 = (by.get('a_v2') or [{}])[0]
+    kinfo = {f['kern']: f for f in by.get('a_kinfo', [])}
+    L.append('  fp_fma=%s single_fp_config=%s cap_us=%s; private_b: %s' % (v2.get('fp_fma', '-'), v2.get('single_fp_config', '-'), v2.get('cap_us', '-'),
+             ', '.join('%s=%s' % (k, kinfo[k].get('private_b')) for k in ('strip2', 'e62', 'r83', 'r83m') if k in kinfo) or '-'))
+    # A: cells, void per cell (cap line void=1 in any pass), faulty kernels (hw rule), hang
+    a_hang = bool(by.get('a_hang')) or 'r46a' in void_blk
+    capv = {}
+    for f in by.get('a_cap', []):
+        key = (f['m'], f['k'], f['seed'], f['kern'], f['keep'])
+        capv[key] = capv.get(key, False) or f.get('void') == '1' or f.get('trip') == '1' or f.get('hang') == '1'
+    nums = by.get('a_num', [])
+    faulty = {f['kern'] for f in nums if f.get('err') not in (None, '0') or num(f.get('max_err_hw_rms')) is None or num(f['max_err_hw_rms']) > R84_HW} | sha_void
+    cells = {}
+    for f in by.get('a_cell', []):
+        cells.setdefault((f['m'], f['k'], f['seed'], f['kern'], f['keep']), []).append(num(f['dev_us_p50']) if f.get('err') == '0' else None)
+    t = {}
+    for k, v in cells.items():
+        good = [x for x in v if x and x > 0]
+        t[k] = None if capv.get(k) or k[3] in faulty or len(good) < len(v) else med(good)
+    pf = {(f['m'], f['k'], f['seed'], f['kern'], f['keep']): f for f in by.get('a_pf', [])}
+    if by.get('a_pf'):
+        L.append('\nA pre-flight (stage 2 only when stage 1 projects between the cap and 16 x the cap)')
+        table(L, by['a_pf'], ['m', 'k', 'seed', 'kern', 'keep', 'stage', 'pf_cols', 'kept', 'pf_us', 'proj_us', 'cap_us', 'trip', 'hang', 'err'])
+    if by.get('a_cell'):
+        L.append('\nA cells (device time per launch, median of the 200 timed)')
+        table(L, by['a_cell'], ['m', 'k', 'seed', 'pass', 'kern', 'keep', 'kept', 'touched_mb', 'dev_us_p50', 'wall_us', 'gbs', 'err', 'gpu_mhz', 'thermal_pwrlevel'])
+    if by.get('a_cap'):
+        L.append('\nA cap (batch = launches per host wait; void = trip or hang)')
+        table(L, by['a_cap'], ['m', 'k', 'seed', 'pass', 'kern', 'keep', 'proj_us', 'batch', 'max_us', 'trip', 'hang', 'void'])
+    if nums:
+        L.append('\nA numerics (pass 1; faulty = max_err_hw_rms > 1e-4 of the output RMS; max_err_rms is the float64 figure, reported)')
+        table(L, nums, ['m', 'k', 'seed', 'kern', 'keep', 'kept', 'nonempty', 'diff_vs_row', 'diff_vs_strip', 'max_err_rms', 'max_err_hw_rms', 'err'])
+    seeds = {(m_, k_, s_) for (m_, k_, s_, kern, keep) in cells}
+    shapes = sorted({(m_, k_) for m_, k_, s_ in seeds})
+    def kgs(keep, kern='strip'):
+        out = {}
+        for m_, k_, s_ in seeds:
+            r, x = t.get((m_, k_, s_, 'row', '1.0')), t.get((m_, k_, s_, kern, keep))
+            if r and x:
+                out[(m_, k_, s_)] = x / r / float(keep)
+        return out
+    kg6, kg1 = kgs('0.6'), kgs('1.0')
+    per_shape = {sh: [v for (m_, k_, s_), v in kg6.items() if (m_, k_) == sh] for sh in shapes}
+    enough = bool(shapes) and all(len(per_shape[sh]) >= 2 for sh in shapes)
+    KG = med(list(kg6.values())) if enough and not a_hang and 'strip' not in faulty and 'row' not in faulty else None
+    KG1 = med(list(kg1.values()))
+    rowg = med([num(f['gbs']) for f in by.get('a_cell', []) if f['kern'] == 'row'])
+    a2 = [f for f in by.get('a2', []) if 'sum_gbs' in f]
+    a2skip = [f for f in by.get('a2', []) if f.get('skipped') == 'cap']
+    a2s = num(a2[0]['sum_gbs']) if a2 else None
+    L.append('\nR84 A: row GB/s (median) %s; kg at keep 0.6 (median of %d) %s; per shape %s; kg at keep 1.0 %s; A2 sum %s GB/s (gpu %s, cpu %s)%s; 12-line on the bus (memo-25, not a pass line) 42.4 to 44.0' % (
+        fmt(rowg, '%.2f'), len(kg6), fmt(KG), ', '.join('%sx%s %s' % (sh[0], sh[1], fmt(med(per_shape[sh]))) for sh in shapes) or '-', fmt(KG1), fmt(a2s, '%.2f'),
+        a2[0].get('gpu_gbs', '-') if a2 else '-', a2[0].get('cpu_gbs', '-') if a2 else '-', ' (skipped=cap, max_us %s)' % a2skip[0].get('max_us') if a2skip else ''))
+    d1 = [int(f['diff_vs_row']) for f in nums if f['kern'] == 'strip' and f['keep'] == '1.0' and f.get('diff_vs_row', '-1') != '-1']
+    de = [int(f['diff_vs_strip']) for f in nums if f['kern'] == 'e6' and f.get('diff_vs_strip', '-1') != '-1']
+    L.append('  elements strip v2 1.0 vs row: %s; E6 v2 vs strip v2: %s; faulty kernels (void): %s; void cells (cap): %d' % (
+        d1 or '-', de or '-', sorted(faulty) or 'none', sum(1 for v in capv.values() if v)))
+    if KG is None and not a_hang:
+        pj = {}
+        for m_, k_, s_ in seeds:
+            r, f = t.get((m_, k_, s_, 'row', '1.0')), pf.get((m_, k_, s_, 'strip', '0.6'))
+            if r and f and (num(f.get('proj_us')) or 0) > 0:
+                pj[(m_, k_, s_)] = num(f['proj_us']) / r / 0.6
+        L.append('  kg void (fewer than 2 of 3 seeds per shape, or faulty); projected kg from proj_us (unscored): %s' % fmt(med(list(pj.values()))))
+    if a_hang:
+        va = 'VOID (block A: hang, missed deadline or block void)'
+    elif KG is None:
+        va = 'VOID (kg not scorable)'
+    elif KG > 2.0 or (a2s is not None and a2s < 38):
+        va = 'KILL (kg > 2.0 or A2 sum < 38)'
+    elif KG <= 1.30 and a2s is not None:
+        va = 'PASS (kg <= 1.30 and A2 sum >= 38)'
+    elif KG <= 1.30:
+        va = 'kg pass, A2 not measured' + (' (skipped by the cap)' if a2skip else '')
+    else:
+        va = 'OPEN (1.30 < kg <= 2.0; re-price with clyde_r84_z5.py; DeepSeek under 12 at kg >= 1.63, Llama-2 at >= 1.89)'
+    L.append('  A as written: ' + va)
+    # A-E6
+    k6 = []
+    for m_, k_, s_ in seeds:
+        x, e = t.get((m_, k_, s_, 'strip', '0.6')), t.get((m_, k_, s_, 'e6', '0.6'))
+        if x and e:
+            k6.append(e / x / E6_BYTES)
+    K6 = med(k6) if KG is not None and 'e6' not in faulty and not a_hang else None
+    L.append('R84 A-E6: k6 = (t_E6v2 / t_stripv2 at keep 0.6) / %.4f, median of %d: %s' % (E6_BYTES, len(k6), fmt(K6)))
+    ve = ('VOID or not measured' if K6 is None else 'KILL (k6 > 1.10)' if K6 > 1.10 else 'PASS (k6 <= 1.05)' if K6 <= 1.05 else 'OPEN (1.05 < k6 <= 1.10; re-price)')
+    L.append('  A-E6 as written: ' + ve)
+    # A-ATT: same method for both terms: dev_us_p50 when both ran at full size, else proj_us for both
+    def att(num_k, den_k):
+        out = {}
+        for m_, k_, s_ in seeds:
+            a, b = t.get((m_, k_, s_, num_k, '0.6')), t.get((m_, k_, s_, den_k, '0.6'))
+            if a and b:
+                out[(m_, k_, s_)] = (a / b, a, b, 'dev')
+                continue
+            fa, fb = pf.get((m_, k_, s_, num_k, '0.6')), pf.get((m_, k_, s_, den_k, '0.6'))
+            pa, pb = num((fa or {}).get('proj_us')), num((fb or {}).get('proj_us'))
+            if pa and pb and pa > 0 and pb > 0:
+                out[(m_, k_, s_)] = (pa / pb, pa, pb, 'proj')
+        return out
+    rho = att('r83m', 'r83')
+    ran83 = [v for (m_, k_, s_, kern, keep), v in t.items() if kern == 'r83' and v and v <= R84_CAP_US]
+    v83 = med([b for (m_, k_, s_), (r_, a, b, how) in rho.items() if (m_, k_) == ('11008', '4096')])
+    RHO = med([r_ for r_, a, b, how in rho.values()])
+    U = med([r_ for r_, a, b, how in att('strip', 'r83m').values()])
+    L.append('R84 A-ATT: rho = t(r83m) / t(r83) at keep 0.6, median of %d (%s): %s; r83 on 11008x4096 %s us (R83: 97,000; method band 48,500 to 194,000); u = t(strip v2) / t(r83m) %s' % (
+        len(rho), '/'.join(sorted({how for r_, a, b, how in rho.values()})) or '-', fmt(RHO, '%.4f'), fmt(v83, '%.0f'), fmt(U, '%.4f')))
+    if 'r83' in faulty or 'r83m' in faulty or a_hang:
+        vt = 'not read (faulty kernel or block A void)'
+    elif ran83:
+        vt = 'R83 defect did not reproduce (r83 ran inside the cap); rho not read'
+    elif RHO is None or v83 is None:
+        vt = 'not measured'
+    elif not 48500 <= v83 <= 194000:
+        vt = 'method in doubt (rho reported, no conclusion on fma())'
+    elif RHO <= 0.10:
+        vt = 'rho <= 0.10: strict fma() is the main cause' + (' (software fma(), fp_fma=0)' if v2.get('fp_fma') == '0' else ' (slow fma() although the driver reports a fused unit, fp_fma=1)' if v2.get('fp_fma') == '1' else '')
+    elif RHO <= 0.50:
+        vt = '0.10 < rho <= 0.50: fma() a large part, not all (read private_b and u)'
+    else:
+        vt = 'rho > 0.50: fma() not the main cause' + ('; r83 private_b > 0: spills next' if num(kinfo.get('r83', {}).get('private_b')) else '; cause open')
+    L.append('  A-ATT (diagnosis, not scored): ' + vt)
+    # B
+    reps = [f for f in by.get('b', []) if 'rep' in f]
+    bvoidcap = any(f.get('void') == 'cap' for f in by.get('b', []))
+    if by.get('b_pf'):
+        L.append('\nB pre-flight and sizing')
+        table(L, by['b_pf'], ['shape', 'stage', 'pf_cols', 'kept', 'pf_us', 'proj_us', 'launch_us', 'cap_us', 'trip', 'err'])
+    if reps:
+        L.append('\nB repeats')
+        table(L, reps, ['rep', 'order', 'launched_dev_us', 'launched_wall_us', 'pers_dev_us', 'nowait_dev_us', 'jf_us', 'rf', 'join_seen_p50_us', 'diff_pers', 'diff_nowait',
+                        'wd_pers', 'wd_nowait', 'exit_pers', 'exit_nowait', 'err'])
+    ch = [f for k, f, blk in p.get('x4', []) if k == 'child' and f.get('blk') == 'r46b_c']
+    ngr = int(num((by.get('b_v2') or [{}])[0].get('ngroups')) or 0)
+    wd = any(f.get('wd_pers') == '1' or f.get('wd_nowait') == '1' for f in reps)
+    ok = [f for f in reps if f.get('wd_pers') == '0' and f.get('wd_nowait') == '0' and (num(f.get('pers_dev_us')) or 0) > 0 and (num(f.get('nowait_dev_us')) or 0) > 0]
+    JF, RF = med([num(f['jf_us']) for f in ok]), med([num(f['rf']) for f in ok])
+    diff = sum(1 for f in reps if f.get('diff_pers') != '0' or f.get('diff_nowait') != '0')
+    L.append('R84 B: ngroups %d; J_F (median of %d) %s us; r_F %s; watchdog %d; repeats with differing elements %d; cap trips %d; hang lines %d; child %s' % (
+        ngr, len(ok), fmt(JF, '%.2f'), fmt(RF, '%.4f'), int(wd), diff, len(by.get('b_cap', [])), len(by.get('b_hang', [])),
+        ', '.join('rc=%s timeout=%s' % (f.get('rc'), f.get('timeout')) for f in ch) or '-'))
+    if bvoidcap:
+        vb = 'VOID (void=cap: fewer than 2 groups fit the cap)'
+    elif (wd or by.get('b_hang') or by.get('b_cap') or diff or 'r46b' in void_blk or 'pers' in sha_void or 'strip' in sha_void
+          or any(f.get('timeout') == '1' or f.get('rc') == '4' for f in ch) or JF is None):
+        vb = 'VOID (hang, missed deadline, child exit or timeout, cap trip, differing elements, block void or not measured)'
+    elif ngr < 4:
+        vb = 'not scored (ngroups %d < 4); J_F %s us, r_F %s reported' % (ngr, fmt(JF, '%.2f'), fmt(RF, '%.4f'))
+    elif JF > 18 or RF < 0.80:
+        vb = 'KILL (J_F > 18 us or r_F < 0.80; DeepSeek under 12 at J_F >= 32 us or r_F <= 0.69)'
+    elif JF <= 10 and RF >= 0.90:
+        vb = 'PASS (J_F <= 10 us and r_F >= 0.90)'
+    else:
+        vb = 'OPEN (re-price at the measured J_F and r_F)'
+    L.append('  B as written: ' + vb)
+    return L
+
+
 R38_SUBJ = ('yi15-6b', 'llama2-7b', 'deepseek7b')
 
 
@@ -949,6 +1138,7 @@ def selftest():
     x4r37selftest()
     r38selftest()
     r46selftest()
+    r48selftest()
     print('selftest ok')
 
 
@@ -1262,6 +1452,73 @@ def r46selftest():
                  'block r46c2: plugged=True'):
         assert want in r, (want, r)
     print('selftest r46 ok')
+
+
+def r48lines(b_variant='pass'):
+    P = 'c3-probe: r46 '
+    a = [P + 'build kern=%s how=clc sha256=%s' % (k, v) for k, v in R84_SHA.items() if k != 'pers2']
+    a += [P + 'a v2 cap_us=16000 single_fp_config=0x6 fp_fma=0 r83=1 r83m=1'] + [P + 'a kinfo kern=%s wg_max=256 private_b=0 local_b=6144' % k for k in ('strip2', 'e62', 'r83', 'r83m')]
+    # 2 shapes x 3 seeds; row 1000 us; strip v2 0.6 at 840 us (kg 1.4); seed 3 of 4096x11008 trips in pass 2 (void, 2 of 3 seeds stay)
+    for m, k in (('11008', '4096'), ('4096', '11008')):
+        for seed in ('1', '2', '3'):
+            for kern, keep, pf_us, proj in (('strip', '1.0', 40, 1300), ('strip', '0.6', 30, 840), ('e6', '1.0', 40, 1300), ('e6', '0.6', 30, 860),
+                                            ('r83m', '0.6', 300, 4800), ('r83', '0.6', 3000, 97000 if m == '11008' else 90000)):
+                a.append(P + 'a pf m=%s k=%s seed=%s kern=%s keep=%s stage=1 pf_cols=23 kept=2458 pf_us=%d proj_us=%.1f cap_us=16000 trip=%d hang=0 err=0' % (
+                    m, k, seed, kern, keep, pf_us, proj, 1 if proj > 16000 else 0))
+            for kern, keep in (('strip', '1.0'), ('e6', '0.6')):
+                a.append(P + 'a num m=%s k=%s seed=%s kern=%s keep=%s kept=1 nonempty=128 diff_vs_row=%s diff_vs_strip=%s max_err_rms=7e-04 max_err_hw_rms=3e-06 ok=1 err=0' % (
+                    m, k, seed, kern, keep, '0' if kern == 'strip' else '-1', '0' if kern == 'e6' else '-1'))
+            for ps in ('1', '2'):
+                for kern, keep, us in (('row', '1.0', 1000.0), ('strip', '1.0', 1350.0), ('strip', '0.6', 840.0), ('e6', '1.0', 1360.0), ('e6', '0.6', 0.97 * 840 * 1.04),
+                                       ('r83m', '0.6', 4700.0)):
+                    trip = m == '4096' and seed == '3' and ps == '2' and kern == 'strip' and keep == '0.6'
+                    a.append(P + 'a cell m=%s k=%s seed=%s pass=%s kern=%s keep=%s kept=1 touched_mb=1 dev_us_p50=%.2f wall_us=1 gbs=%s err=0' % (
+                        m, k, seed, ps, kern, keep, us, '28.8' if kern == 'row' else '1'))
+                    a.append(P + 'a cap m=%s k=%s seed=%s pass=%s kern=%s keep=%s pf_us=1 proj_us=1 cap_us=16000 batch=10 max_us=%.1f trip=%d hang=0 void=%d' % (
+                        m, k, seed, ps, kern, keep, 17000.0 if trip else us, int(trip), int(trip)))
+                a.append(P + 'a cap m=%s k=%s seed=%s pass=%s kern=r83 keep=0.6 pf_us=3000 proj_us=97000 cap_us=16000 batch=0 max_us=-1 trip=1 hang=0 void=1' % (m, k, seed, ps))
+    a.append(P + 'a2 shape=11008x4096 keep=0.6 secs=10.0 gpu_gbs=20.00 cpu_gbs=20.50 sum_gbs=40.50 err=0')
+    b = [P + 'build kern=strip2 how=clc sha256=' + R84_SHA['strip2'], P + 'build kern=pers2 how=clc sha256=' + R84_SHA['pers2'],
+         P + 'b pf shape=11008x4096 stage=1 pf_cols=23 kept=2458 pf_us=30 proj_us=840 launch_us=850 cap_us=16000 trip=0 err=0',
+         P + 'b v2 cap_us=16000 launch_max_us=1400 ngroups=%d poll_cap=65536 watchdog_s=0.10 trip=0' % (8 if b_variant != 'small' else 2)]
+    if b_variant == 'voidcap':
+        b += [P + 'b void=cap']
+    else:
+        for i, (jf, rf) in enumerate(((4, 0.95), (6, 0.92), (12, 0.85))):
+            b.append(P + 'b rep=%d order=LPN launched_dev_us=1 pers_dev_us=1 nowait_dev_us=1 jf_us=%d rf=%.2f diff_pers=0 diff_nowait=0 wd_pers=0 wd_nowait=0 exit_pers=8 exit_nowait=8 err=0' % (i, jf, rf))
+        if b_variant == 'hang':
+            b.append(P + 'b hang at=pers exit=4')
+    b.append('c3-probe: x4 child blk=r46b_c rc=%d s=9.00 timeout=0 lines=5' % (4 if b_variant == 'hang' else 0))
+    blk = lambda name, lines: {'block': name, 'gate': {'timeout': False, 'series': [[0, 0.3]]}, 'power_before': {'powerSave': False}, 'plugged_before': False, 'ms': 1, 'lines': lines}
+    return {'kit': 'r48', 'blocks': [blk('r46a', a), blk('r46b', b)]}
+
+
+def r48selftest():
+    p = parse(r48lines())
+    assert not p['errors'], p['errors']
+    r = report(p)
+    for want in ('block C: not run (prereg §5 C)', 'kernel source hashes vs §0: all match',
+                 'fp_fma=0 single_fp_config=0x6 cap_us=16000; private_b: strip2=0, e62=0, r83=0, r83m=0',
+                 'kg at keep 0.6 (median of 5) 1.400; per shape 11008x4096 1.400, 4096x11008 1.400; kg at keep 1.0 1.350; A2 sum 40.50 GB/s',
+                 'void cells (cap): 7', 'A as written: OPEN (1.30 < kg <= 2.0',
+                 'median of 5: 1.066', 'A-E6 as written: OPEN',
+                 'rho = t(r83m) / t(r83) at keep 0.6, median of 6 (proj): 0.0514; r83 on 11008x4096 97000 us', 'u = t(strip v2) / t(r83m) 0.1787',
+                 'rho <= 0.10: strict fma() is the main cause (software fma(), fp_fma=0)',
+                 'R84 B: ngroups 8; J_F (median of 3) 6.00 us; r_F 0.9200', 'B as written: PASS'):
+        assert want in r, (want, r)
+    assert 'R83 A' not in r
+    r = report(parse(r48lines('voidcap')))
+    assert 'B as written: VOID (void=cap' in r, r
+    r = report(parse(r48lines('hang')))
+    assert 'hang lines 1; child rc=4' in r and 'B as written: VOID (hang' in r, r
+    r = report(parse(r48lines('small')))
+    assert 'B as written: not scored (ngroups 2 < 4)' in r, r
+    bad = r48lines(); bad['blocks'][0]['lines'] = [l.replace('max_err_hw_rms=3e-06', 'max_err_hw_rms=2e-04') if 'kern=strip ' in l else l for l in bad['blocks'][0]['lines']]
+    r = report(parse(bad))
+    assert "faulty kernels (void): ['strip']" in r and 'A as written: VOID (kg not scorable)' in r and 'A-E6 as written: VOID' in r, r
+    bad = r48lines(); bad['blocks'][0]['lines'].append('c3-probe: r46 a hang block_stopped=1 m=11008 k=4096 seed=1')
+    assert 'A as written: VOID (block A: hang' in report(parse(bad))
+    print('selftest r48 ok')
 
 
 if __name__ == '__main__':

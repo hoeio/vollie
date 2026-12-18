@@ -364,3 +364,12 @@ With `VOLLIE_PROBE=1`, `VOLLIE_C3_R46_PROBE=1` and `VOLLIE_C3_R46_V2=1`, blocks 
 `fma(` replaced by `mad(`), and every strip dispatch sits behind a cap (`VOLLIE_C3_GPU_CAP_MS`, default 16): pre-flight projection, batches
 inside the cap, deadlines on every wait, a tripped cell is void, a stuck child exits. With `VOLLIE_C3_R46_V2` unset the r46 blocks launch
 exactly kit r46's kernels (`num` lines identical to kit r46's host gate, *host*). Not called by any graph; identity: see the memo.
+
+## 0030-r84-preflight-stage2.patch: the two-stage pre-flight of 0029's cap (probe only, off unless `VOLLIE_C3_R46_V2=1`)
+
+Applied after 0029 (kit r48's series: kit r46's + 0029 + 0030). Changes only `src/llama-vollie-probe.cpp` (112 lines). sha256
+`875cb0f331561aa40d73ecc153105be2430c2e0720ff3f8e3721f1ecd989a52a` (2026-12-18). Not new work: the stage-2 pre-flight that
+`memo-25-work/tom-r83-strip-defect.md` §4 and `prereg/R84-probe-lane-v2.md` §2 describe was edited into the work tree after 0029 had been
+written, so committed 0029 carries stage 1 only. 0030 is that delta: stage 1 over the first non-empty strip; if its projection lies between
+the cap and 16 x the cap, stage 2 re-measures over 1/16 of the kept columns; `r46 a pf` and `r46 b pf` lines gain `stage=`. Kernels are
+unchanged (same source hashes). Details: `campaigns/03-dense15-5pct/reports/memo-25-work/tom-kit-r48.md`.

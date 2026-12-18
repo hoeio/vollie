@@ -1,0 +1,112 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -5463,28 +5463,37 @@
+ // ---- 0029: the per-dispatch cap (UI safety). The GPU is not preempted inside a dispatch, so one long dispatch starves the display
+ // compositor (R83: 100 to 160 ms dispatches, screen corruption, "System UI not responding"). In a v2 block no strip dispatch is
+ // launched at full size unless its projected time is inside cap_us() (16 ms unless VOLLIE_C3_GPU_CAP_MS says otherwise):
+-//  - pre-flight: two dispatches over the first non-empty strip of the kept list only (1 / 128 of the columns at K 4096 and keep 1.0),
+-//    timed by profiling events; projection = the faster one x kept columns / its columns (R83: time linear in kept columns, 0.606
+-//    against 0.600, *device*). Projection above the cap: trip, the cell is void and is not launched at full size.
++//  - pre-flight (first_strips / preflight below): two dispatches over a prefix of the kept list, timed by profiling events;
++//    projection = the faster one x kept columns / its columns (R83: time linear in kept columns, 0.606 against 0.600, *device*).
++//    Projection above the cap: trip, the cell is void and is not launched at full size.
+ //  - timed loop: launches in batches whose projected sum is inside the cap; each batch waited with EV_DEADLINE (2 s) on its last event;
+ //    every launch's device time checked. One launch above the cap stops the cell (trip, void); a missed deadline stops the block (hang).
+-KL first_strip(const KL & L) {
+-    KL F; F.keep = L.keep; F.soff.assign(L.soff.size(), 0); size_t s = 0;
+-    while (s + 1 < L.soff.size() && L.soff[s + 1] == L.soff[s]) s++;
+-    if (s + 1 < L.soff.size()) for (int j = L.soff[s]; j < L.soff[s + 1]; j++) { F.col.push_back(L.col[j]); F.xk.push_back(L.xk[j]); }
+-    for (size_t t = s + 1; t < F.soff.size(); t++) F.soff[t] = (int) F.col.size();
+-    F.nonempty = F.col.empty() ? 0 : 1; return F;
++KL first_strips(const KL & L, size_t want) {   // whole strips from the first, until at least `want` kept columns (want 1: the first non-empty strip)
++    KL F; F.keep = L.keep; F.soff.assign(L.soff.size(), 0);
++    for (size_t s = 0; s + 1 < L.soff.size(); s++) {
++        if (F.col.size() < want) for (int j = L.soff[s]; j < L.soff[s + 1]; j++) { F.col.push_back(L.col[j]); F.xk.push_back(L.xk[j]); F.nonempty += j == L.soff[s]; }
++        F.soff[s + 1] = (int) F.col.size();
++    }
++    return F;
+ }
+-struct PF { double us = -1, proj = -1; int trip = 1, hang = 0; cl_int err = 0; };
+-PF preflight(Gpu & g, const std::function<cl_int(H *)> & L1, size_t n_pf, size_t n_full) {
+-    PF r;
+-    for (int k = 0; k < 2 && !r.err; k++) {
+-        H ev = nullptr; r.err = L1(&ev); if (!r.err) r.err = XC.Flush(g.qp);
+-        if (!r.err && ev) { const cl_int s = spin_ev(ev); if (s == EV_DL) { r.hang = 1; return r; } if (s < 0) r.err = s; }
+-        if (ev) { if (!r.err) { const double t = evs(g, ev) * 1e6; r.us = r.us < 0 ? t : std::min(r.us, t); } g.cl.ReleaseEvent(ev); }
++// stage 1: the first non-empty strip. Its projection over-states a latency-bound kernel (a short chain per item), so when it lies
++// between the cap and 16 x the cap, stage 2 re-measures over 1/16 of the kept columns; that dispatch is itself about 1/16 of a full one.
++struct PF { double us = -1, proj = -1; size_t cols = 0; int stage = 0, trip = 1, hang = 0; cl_int err = 0; };
++PF preflight(Gpu & g, const std::function<cl_int(const GL &, H *)> & L1, const KL & L) {
++    const double cap = cap_us(); PF r;
++    for (int st = 1; st <= 2; st++) {
++        const KL P = first_strips(L, st == 1 ? 1 : (L.col.size() + 15) / 16); GL gp; r.err = mkgl(g, gp, P); r.us = -1; r.stage = st;
++        for (int k = 0; k < 2 && !r.err; k++) {
++            H ev = nullptr; r.err = L1(gp, &ev); if (!r.err) r.err = XC.Flush(g.qp);
++            if (!r.err && ev) { const cl_int s = spin_ev(ev); if (s == EV_DL) { r.hang = 1; return r; } if (s < 0) r.err = s; }   // stuck: gp is left
++            if (ev) { if (!r.err) { const double t = evs(g, ev) * 1e6; r.us = r.us < 0 ? t : std::min(r.us, t); } g.cl.ReleaseEvent(ev); }
++        }
++        rel(g, gp);
++        if (r.err || r.us <= 0 || P.col.empty()) { r.proj = -1; break; }
++        r.cols = P.col.size(); r.proj = r.us * (double) L.col.size() / P.col.size();
++        if (r.proj <= cap || r.proj > 16 * cap) break;
+     }
+-    if (!r.err && r.us > 0 && n_pf) r.proj = r.us * (double) n_full / n_pf;
+-    r.trip = !(r.proj > 0 && r.proj <= cap_us());
++    r.trip = !(r.proj > 0 && r.proj <= cap);
+     return r;
+ }
+ struct TC2 { TC t; int trip = 0, hang = 0, nb = 1; double max_us = 0; };
+@@ -5584,17 +5593,13 @@
+             auto L1f = [&](const Kc & c) -> std::function<cl_int(int, H *)> { return [&, c](int i, H * ev) { return LK(c.kern, i, *c.l, ev); }; };
+             auto absent = [&](const Kc & c) { return (!strcmp(c.kern, "row") && !krow) || (!strcmp(c.kern, "e6") && !ke6) || (!strcmp(c.kern, "r83") && !k83) || (!strcmp(c.kern, "r83m") && !k83m); };
+             // 0029 pre-flight (v2 only): every strip-type cell, before any full-size launch of it
+-            std::map<std::string, PF> pfm; std::map<std::string, double> mx; KL P1, P6; GL gp1, gp6;   // mx: measured max device us per cell
+-            if (V2) {
+-                P1 = first_strip(L1); P6 = first_strip(L6); e = mkgl(g, gp1, P1); if (!e) e = mkgl(g, gp6, P6);
+-                for (const Kc & c : cells) {
+-                    if (e || hung || absent(c) || !strcmp(c.kern, "row")) continue;
+-                    const bool k1 = c.keep == 1.0; const GL & gp = k1 ? gp1 : gp6; const size_t npf = (k1 ? P1 : P6).col.size();
+-                    const PF f = preflight(g, [&](H * ev) { return LK(c.kern, 0, gp, ev); }, npf, c.kl->col.size());
+-                    char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); pfm[key] = f; hung |= f.hang != 0;
+-                    o.line("r46 a pf m=%d k=%d seed=%d kern=%s keep=%.1f pf_cols=%zu kept=%zu pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", M, K, seed, c.kern, c.keep,
+-                           npf, c.kl->col.size(), f.us, f.proj, cap_us(), f.trip, f.hang, f.err);
+-                }
++            std::map<std::string, PF> pfm; std::map<std::string, double> mx;   // mx: measured max device us per cell
++            if (V2) for (const Kc & c : cells) {
++                if (hung || absent(c) || !strcmp(c.kern, "row")) continue;
++                const PF f = preflight(g, [&](const GL & l, H * ev) { return LK(c.kern, 0, l, ev); }, *c.kl);
++                char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); pfm[key] = f; hung |= f.hang != 0;
++                o.line("r46 a pf m=%d k=%d seed=%d kern=%s keep=%.1f stage=%d pf_cols=%zu kept=%zu pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", M, K, seed, c.kern, c.keep,
++                       f.stage, f.cols, c.kl->col.size(), f.us, f.proj, cap_us(), f.trip, f.hang, f.err);
+             }
+             auto pfk = [&](const Kc & c) -> const PF * { char key[32]; snprintf(key, sizeof key, "%s%.1f", c.kern, c.keep); auto it = pfm.find(key); return it == pfm.end() ? nullptr : &it->second; };
+             // numerics (once per seed): each kernel's output on copy 0
+@@ -5640,7 +5645,7 @@
+                 else a2(g, o, th, kst, sq, sd, g6, dst2, m, touched(m, L6, false));
+             }
+             if (hung) o.line("r46 a hang block_stopped=1 m=%d k=%d seed=%d", M, K, seed);
+-            rel(g, g1); rel(g, g6); rel(g, gp1); rel(g, gp6); rel(g, xr.img); rel(g, xr.b);
++            rel(g, g1); rel(g, g6); rel(g, xr.img); rel(g, xr.b);
+         }
+         for (auto & r : rg) release(g, r);
+         for (int c = 0; c < NC46; c++) { rel(g, sq[c]); rel(g, sd[c]); rel(g, sx[c]); }
+@@ -5703,14 +5708,14 @@
+     if (V2 && !e) {
+         double pmax = 0; int trip = 0;
+         for (int G = 0; G < 2 && !trip; G++) {
+-            const QM & q = m[G % 2]; const KL P = first_strip(kl[G]); GL gp; PF f; f.err = mkgl(g, gp, P);
+-            if (!f.err) f = preflight(g, [&](H * ev) { return strip(g, kst, sq[G], sd[G], gp, dl[G], q.K, q.M, g.qp, ev); }, P.col.size(), kl[G].col.size());
+-            rel(g, gp); if (f.hang) hang_exit("pf");
++            const QM & q = m[G % 2];
++            const PF f = preflight(g, [&](const GL & l, H * ev) { return strip(g, kst, sq[G], sd[G], l, dl[G], q.K, q.M, g.qp, ev); }, kl[G]);
++            if (f.hang) hang_exit("pf");
+             double t = -1;
+             if (!f.trip) { H ev = nullptr; cl_int x = strip(g, kst, sq[G], sd[G], gl[G], dl[G], q.K, q.M, g.qp, &ev); if (!x) x = XC.Flush(g.qp);
+                            if (!x && ev && spin_ev(ev) == EV_DL) hang_exit("size"); if (ev) { if (!x) t = evs(g, ev) * 1e6; g.cl.ReleaseEvent(ev); } }
+             trip |= f.trip || !(t > 0 && t <= capu); pmax = std::max(pmax, t);
+-            o.line("r46 b pf shape=%dx%d pf_cols=%zu kept=%zu pf_us=%.2f proj_us=%.1f launch_us=%.1f cap_us=%.0f trip=%d err=%d", q.M, q.K, P.col.size(), kl[G].col.size(), f.us, f.proj, t, capu,
++            o.line("r46 b pf shape=%dx%d stage=%d pf_cols=%zu kept=%zu pf_us=%.2f proj_us=%.1f launch_us=%.1f cap_us=%.0f trip=%d err=%d", q.M, q.K, f.stage, f.cols, kl[G].col.size(), f.us, f.proj, t, capu,
+                    f.trip || !(t > 0 && t <= capu) ? 1 : 0, f.err);
+         }
+         ngr = trip || pmax <= 0 ? 0 : std::min(NG46, (int) (0.75 * capu / pmax)) & ~1;

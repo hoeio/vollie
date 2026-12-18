@@ -206,3 +206,20 @@ Kit r46 (version 1.46.0+46), applied after 0015 (146 lines); same package and ce
 `pubspec.yaml`, `test/kit_lines_test.dart`. R83's model-free probe: the c3 probe runs blocks r46a, r46b, r46c0 to r46c9 with `VOLLIE_PROBE=1` and
 `VOLLIE_C3_R46_PROBE=1` set only around each native call, deletes block C's `r46-scratch.bin` at the end, and gets back its kit-page button
 "Run c3 probe r46 (R83: strip kernel, F, start state)". Details: `memo-24-work/tom-kit-r46.md`.
+
+## 0017-kit-r47-autoupload.patch
+
+*Added 2026-12-18 (Tom): this section was missing.* Kit r47 (version 1.47.0+47), applied after 0016 (296 lines); same package and certificate. sha256
+`33f20cc6cf64fc21530db80fc36abe4b7670da469f4e0a7b0bddc2334107fec2` (2026-12-15). Kit r46's measurement unchanged plus the automatic upload of the c3
+probe report to the private HF repo `HoeioUser/vollie-results` as `r83/<report name>` after the last block (`lib/hf_upload.dart`; token compiled in
+only from `HF_RESULTS_TOKEN`, never in a file). Details: `campaigns/03-dense15-5pct/reports/memo-24-work/tom-kit-r47.md`.
+
+## 0018-kit-r48-r84.patch
+
+Kit r48 (version 1.48.0+48), applied after 0017 (168 lines); same package and certificate. sha256
+`8c59dc4d82057c67718b52f8dddc2c476514c83db5fef5aa773dc3fe51e2cc05` (2026-12-18). Changes `lib/research.dart`, `lib/settings_screen.dart`, `pubspec.yaml`,
+`test/kit_lines_test.dart`. R84's model-free probe (`prereg/R84-probe-lane-v2.md`): the c3 probe runs blocks r46a and r46b only (block C dropped,
+owner 2026-12-18) with `VOLLIE_PROBE=1`, `VOLLIE_C3_R46_PROBE=1`, `VOLLIE_C3_R46_V2=1` and `VOLLIE_C3_GPU_CAP_MS=16` set only around each native call
+(r46b's child inherits the last two through c3 0029); the report is `vollie-c3probe-r48-<time>.json` (kit field r48) and uploads to `r84/<name>`;
+kit-page button "Run c3 probe r48 (R84: strip v2, attribution, F under the cap)". Native side: c3 0029 + 0030. Details:
+`campaigns/03-dense15-5pct/reports/memo-25-work/tom-kit-r48.md`.
