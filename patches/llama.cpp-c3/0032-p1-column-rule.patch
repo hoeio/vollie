@@ -1,0 +1,450 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 830ad5fd3..07fdaf275 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -3519,6 +3519,126 @@ static bool ggml_c2_head2(const struct ggml_compute_params * params, struct ggml
+ #undef GGML_C2_REALLOC
+ 
+ 
++// Vollie c3 0032 (memo-25 P1): the column rule on the CPU path. Off unless libllama tags a MUL_MAT (VOLLIE_C3_COL set,
++// src/llama-vollie-c3col.cpp): op_params[12] = VOLLIE_C3COL_TAG, [13] = threshold t (f32 bits), [14..15] = the weight's
++// strip copy or 0. A tagged op computes the stock op on its input with every |x| < t set to 0 (tools/c3_colskip.py's
++// element rule: a declared numerics change). Two forms, the same values:
++//   masked: the threads write the masked input to a scratch buffer and run the stock op (extra buffers included) on it;
++//   strip:  one column (ne11 == 1) with a strip copy: memo-05's K1 kernel (TR 128, bias-form nibbles, int16 lanes,
++//           one float step per block) over the columns whose Q8_0 value is not 0. K1 sums each row's block in the
++//           4x4 repacked gemv's order (ggml_gemv_q4_0_4x4_q8_0), so it equals the stock repacked op on the masked
++//           input bit for bit; a zero column adds 0 to the int sums and a block without kept columns adds exactly 0.
++// Strip copy layout (built by libllama): per tile of 128 rows and per 32-input block, 128 fp16 scales, then 32 columns
++// of 64 bytes; byte 16L+k of a column = row 32L+k (low nibble) | row 32L+16+k (high nibble), nibbles unsigned.
++// VOLLIE_C3COL_TAG_E6 (VOLLIE_C3_E6=1): the copy starts with a 2048-entry fp16 table and each tile-block stores its 128
++// scales as 11-bit indices (176 bytes) before the columns; the kernel reads table[index], the same fp16.
++#define VOLLIE_C3COL_TAG 0x4C4F4333
++#define VOLLIE_C3COL_TAG_E6 0x4C4F4336
++#define VOLLIE_C3COL_TR  128
++#define VOLLIE_C3COL_MAXK 16384
++static float * vollie_c3col_buf = NULL; // ponytail: one scratch for the masked form, grown by thread 0; one graph at a time
++static size_t  vollie_c3col_cap = 0;
++
++#if defined(__aarch64__) && defined(__ARM_NEON)
++static void vollie_c3col_strip(const struct ggml_compute_params * params, struct ggml_tensor * dst, float thr, const uint8_t * w, bool e6) {
++    const struct ggml_tensor * src1 = dst->src[1];
++    const int K = (int) dst->src[0]->ne[0], M = (int) dst->src[0]->ne[1], nb = K / QK8_0;
++    const float * x = (const float *) src1->data;
++    block_q8_0 q[VOLLIE_C3COL_MAXK / QK8_0];   // every thread quantises the masked column itself (no barrier)
++    uint8_t kc[VOLLIE_C3COL_MAXK / QK8_0][32];
++    int16_t nk[VOLLIE_C3COL_MAXK / QK8_0];
++    int     sx[VOLLIE_C3COL_MAXK / QK8_0];
++    float tmp[256];
++    ggml_from_float_t const qf = type_traits_cpu[GGML_TYPE_Q8_0].from_float;
++    for (int i0 = 0; i0 < K; i0 += 256) {
++        const int n = K - i0 < 256 ? K - i0 : 256;
++        for (int i = 0; i < n; i++) tmp[i] = fabsf(x[i0 + i]) < thr ? 0.0f : x[i0 + i];
++        qf(tmp, q + i0 / QK8_0, n);
++    }
++    for (int b = 0; b < nb; b++) {
++        int n = 0, s = 0;
++        for (int j = 0; j < 32; j++) if (q[b].qs[j]) { kc[b][n++] = (uint8_t) j; s += q[b].qs[j]; }
++        nk[b] = (int16_t) n; sx[b] = s;
++    }
++    const int TR = VOLLIE_C3COL_TR, KB = e6 ? 176 + VOLLIE_C3COL_TR * 16 : VOLLIE_C3COL_TR * 18, nt = M / TR;
++    const uint16_t * e6tab = (const uint16_t *) w;
++    if (e6) w += 4096;
++    uint16_t e6d[VOLLIE_C3COL_TR];
++    const int t0 = params->ith * nt / params->nth, t1 = (params->ith + 1) * nt / params->nth;
++    const uint8x16_t m4 = vdupq_n_u8(15);
++    for (int t = t0; t < t1; t++) {
++        float * af = (float *) dst->data + (size_t) t * TR;
++        for (int i = 0; i < TR; i += 4) vst1q_f32(af + i, vdupq_n_f32(0));
++        for (int b = 0; b < nb; b++) {
++            const int n = nk[b]; if (!n) continue;
++            const uint8_t * p = w + ((size_t) t * nb + b) * KB; const __fp16 * d = (const __fp16 *) p; const uint8_t * col = p + TR * 2;
++            if (e6) {
++                for (int r = 0; r < TR; r++) { uint32_t v; memcpy(&v, p + 11 * r / 8, 4); e6d[r] = e6tab[(v >> (11 * r % 8)) & 2047]; }
++                d = (const __fp16 *) e6d; col = p + 176;
++            }
++            const int16x8_t corr = vdupq_n_s16((int16_t)(8 * sx[b]));
++            const float32x4_t vdx = vdupq_n_f32(GGML_CPU_FP16_TO_FP32(q[b].d));
++            int16x8_t a[16];
++            for (int i = 0; i < 16; i++) a[i] = vdupq_n_s16(0);
++            for (int k = 0; k < n; k++) {
++                const int j = kc[b][k]; const int8x16_t xv = vdupq_n_s8(q[b].qs[j]); const int8x8_t xh = vget_low_s8(xv);
++                const uint8_t * c = col + j * 64;
++                for (int L = 0; L < 4; L++) {
++                    const uint8x16_t v = vld1q_u8(c + 16 * L);
++                    const int8x16_t lo = vreinterpretq_s8_u8(vandq_u8(v, m4)), hi = vreinterpretq_s8_u8(vshrq_n_u8(v, 4));
++                    a[4*L + 0] = vmlal_s8(a[4*L + 0], vget_low_s8(lo), xh); a[4*L + 1] = vmlal_high_s8(a[4*L + 1], lo, xv);
++                    a[4*L + 2] = vmlal_s8(a[4*L + 2], vget_low_s8(hi), xh); a[4*L + 3] = vmlal_high_s8(a[4*L + 3], hi, xv);
++                }
++            }
++            // sum (q - 8) x = sum q x - 8 sum x, exact mod 2^16 and in range (|.| <= 32 * 8 * 127); then the 4x4 gemv's float step
++            for (int i = 0; i < 16; i++) {
++                const int16x8_t v = vsubq_s16(a[i], corr); const float16x8_t dw = vld1q_f16(d + 8 * i);
++                vst1q_f32(af + 8*i,     vfmaq_f32(vld1q_f32(af + 8*i),     vcvtq_f32_s32(vmovl_s16(vget_low_s16(v))), vmulq_f32(vdx, vcvt_f32_f16(vget_low_f16(dw)))));
++                vst1q_f32(af + 8*i + 4, vfmaq_f32(vld1q_f32(af + 8*i + 4), vcvtq_f32_s32(vmovl_high_s16(v)),           vmulq_f32(vdx, vcvt_high_f32_f16(dw))));
++            }
++        }
++    }
++}
++#endif
++
++static bool vollie_c3col_forward(struct ggml_compute_params * params, struct ggml_tensor * dst) {
++    if (dst->op_params[12] != VOLLIE_C3COL_TAG && dst->op_params[12] != VOLLIE_C3COL_TAG_E6) {
++        return false;
++    }
++    float thr; memcpy(&thr, &dst->op_params[13], sizeof(float));
++    uint64_t wp; memcpy(&wp, &dst->op_params[14], sizeof(wp));
++    const struct ggml_tensor * src0 = dst->src[0], * src1 = dst->src[1];
++    GGML_ASSERT(src1->type == GGML_TYPE_F32 && ggml_is_contiguous(src1) && "VOLLIE_C3_COL: the rule needs a contiguous f32 input");
++#if defined(__aarch64__) && defined(__ARM_NEON)
++    if (wp && src0->type == GGML_TYPE_Q4_0 && ggml_nrows(src1) == 1 && src0->ne[2] == 1 && src0->ne[3] == 1 &&
++        src0->ne[0] % QK8_0 == 0 && src0->ne[0] <= VOLLIE_C3COL_MAXK && src0->ne[1] % VOLLIE_C3COL_TR == 0) {
++        vollie_c3col_strip(params, dst, thr, (const uint8_t *)(uintptr_t) wp, dst->op_params[12] == VOLLIE_C3COL_TAG_E6);
++        return true;
++    }
++#endif
++    const int64_t n = ggml_nelements(src1), nr = ggml_nrows(src1), ne0 = src1->ne[0];
++    if (params->ith == 0 && vollie_c3col_cap < (size_t) n) {
++        free(vollie_c3col_buf);
++        vollie_c3col_buf = (float *) malloc(n * sizeof(float));
++        GGML_ASSERT(vollie_c3col_buf);
++        vollie_c3col_cap = n;
++    }
++    ggml_barrier(params->threadpool);
++    for (int64_t r = params->ith; r < nr; r += params->nth) {
++        const float * x = (const float *) src1->data + r * ne0; float * y = vollie_c3col_buf + r * ne0;
++        for (int64_t i = 0; i < ne0; i++) y[i] = fabsf(x[i]) < thr ? 0.0f : x[i];
++    }
++    ggml_barrier(params->threadpool);
++    struct ggml_tensor s1 = *src1, d = *dst;
++    s1.data = vollie_c3col_buf;
++    d.src[1] = &s1;
++    d.op_params[12] = 0;
++    if (!ggml_cpu_extra_compute_forward(params, &d)) {
++        ggml_compute_forward_mul_mat(params, &d);
++    }
++    return true;
++}
++
+ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggml_tensor * tensor) {
+     GGML_ASSERT(params);
+ 
+@@ -3535,6 +3655,10 @@ static void ggml_compute_forward(struct ggml_compute_params * params, struct ggm
+         return;
+     }
+ 
++    if (tensor->op == GGML_OP_MUL_MAT && vollie_c3col_forward(params, tensor)) { // Vollie c3 0032, off unless tagged
++        return;
++    }
++
+     // extra_buffer op?
+     if (ggml_cpu_extra_compute_forward(params, tensor)) {
+         return;
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 117dc3c84..4c9f5971a 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -35,6 +35,8 @@ set(LLAMA_CORE_SOURCES
+     llama-memory-recurrent.cpp
+     llama-mmap.cpp
+     llama-vollie-probe.cpp
++    llama-vollie-c3col.cpp
++    ../vendor/hash/sha256/sha256.c
+     llama-model-loader.cpp
+     llama-model-saver.cpp
+     llama-model.cpp
+@@ -71,6 +73,9 @@ else()
+     set_source_files_properties(llama-vollie-probe.cpp PROPERTIES COMPILE_DEFINITIONS "VOLLIE_PROBE_STUB")
+ endif()
+ 
++# Vollie c3 0032: the vendored sha256 (public domain) for VOLLIE_C3_COL's model check
++set_source_files_properties(../vendor/hash/sha256/sha256.c PROPERTIES INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/hash)
++
+ configure_file(llama-version.h.in ${CMAKE_CURRENT_BINARY_DIR}/llama-version.h @ONLY)
+ 
+ target_include_directories(llama PRIVATE . ${CMAKE_CURRENT_BINARY_DIR})
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index ca16bd91a..9d68e4fb9 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -9,6 +9,7 @@
+ #include "llama-memory.h"
+ #include "llama-mmap.h"
+ #include "llama-model.h"
++#include "llama-vollie-c3col.h"
+ #include "llama-moe-cache.h"
+ #include "llama-ext.h"
+ #include "llama-sampler.h"
+@@ -1539,6 +1540,7 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         //const auto t_start_us = ggml_time_us();
+ 
+         gf = model.build_graph(gparams);
++        llama_vollie_c3col_tag(gf); // Vollie c3 0032: VOLLIE_C3_COL (no-op when unset)
+ 
+         //LLAMA_LOG_INFO("graph build time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
+ 
+diff --git a/src/llama-vollie-c3col.cpp b/src/llama-vollie-c3col.cpp
+new file mode 100644
+index 000000000..f527b450f
+--- /dev/null
++++ b/src/llama-vollie-c3col.cpp
+@@ -0,0 +1,223 @@
++// Vollie c3 0032 (campaign 3 memo-25 P1): the column rule on the CPU path. A DECLARED NUMERICS CHANGE, off unless set.
++//
++// VOLLIE_C3_COL=<table>  the threshold table, a sidecar made by tools/c3_col_table.py from the served file and a
++//                        calibration table of tools/c3_colskip.py. Lines "w <weight name> <f32 bits hex> <decimal>"; the
++//                        file names the served file's sha256 and ends with its own sha256 ("table_sha256 <hex>" over every
++//                        byte before that line). The load fails (model refused) when the table's own sha256, the model's
++//                        sha256, a weight name or a weight type does not match.
++// VOLLIE_C3_STRIP=<file> (with VOLLIE_C3_COL) the strip copy of every weight in the table, built once from the served
++//                        file into <file> (a disk file, mmap'd read-only; rebuilt when its header does not match the model
++//                        file's size and mtime and the table's sha256). Its header caches the model's sha256 for those.
++// After each graph build every MUL_MAT whose weight is in the table is tagged (ggml-cpu.c, vollie_c3col_forward): its
++// input gets |x| < t set to 0 (tools/c3_colskip.py's element rule; weights not in the table, e.g. attn_k and attn_v
++// when the table was made with --dense, read the unmasked input), and with a strip copy a one-column op runs memo-05's
++// K1 kernel, which equals the stock repacked Q4_0 gemv on the masked input bit for bit.
++// VOLLIE_C3_E6=1         (with VOLLIE_C3_STRIP) the strip file stores each block's 128 scales as 11-bit indices into a
++//                        per-weight table of its distinct fp16 scales (memo-20 E6, patch 0025's table in strip form);
++//                        the kernel reads table[index], the same fp16, so the values do not change. Its own magic, so a
++//                        strip file of the other form is rebuilt.
++#include "llama-vollie-c3col.h"
++#include "llama-impl.h"
++#include "llama-model-loader.h"
++
++extern "C" {
++#include "../vendor/hash/sha256/sha256.h"
++}
++
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <fcntl.h>
++#include <unistd.h>
++
++#include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <stdexcept>
++#include <string>
++#include <unordered_map>
++#include <vector>
++
++namespace {
++constexpr int32_t TAG = 0x4C4F4333, TAG_E6 = 0x4C4F4336; // VOLLIE_C3COL_TAG(_E6) in ggml-cpu.c
++constexpr int TR = 128, KB = TR * 18, KB6 = 176 + TR * 16; // E6: 128 x 11-bit indices (176 bytes), then the columns
++constexpr char SHARD_MAGIC[16] = "vollie-c3strip1", SHARD_MAGIC_E6[16] = "vollie-c3stripE"; // layout version in the magic
++bool g_e6 = false;
++
++struct ent { float thr; uint64_t strip; };
++std::unordered_map<std::string, ent> g_tab; // ponytail: one model per process (the app and llama-perplexity load one)
++void * g_map = nullptr; size_t g_map_len = 0;
++
++std::string hex(const unsigned char * d, size_t n) {
++    std::string s; char b[3];
++    for (size_t i = 0; i < n; i++) { snprintf(b, sizeof(b), "%02x", d[i]); s += b; }
++    return s;
++}
++
++std::string sha256_file(const std::string & path) {
++    FILE * f = fopen(path.c_str(), "rb");
++    if (!f) throw std::runtime_error("VOLLIE_C3_COL: cannot open " + path);
++    sha256_t c; sha256_init(&c);
++    std::vector<unsigned char> buf(1 << 22); size_t n;
++    while ((n = fread(buf.data(), 1, buf.size(), f)) > 0) sha256_update(&c, buf.data(), n);
++    fclose(f);
++    unsigned char d[32]; sha256_final(&c, d);
++    return hex(d, 32);
++}
++
++struct shard_hdr { // first 4096 bytes of the strip file
++    char magic[16]; uint64_t model_size; int64_t model_mtime_ns; char model_sha[65]; char table_sha[65]; uint32_t n; uint32_t tr;
++};
++
++// K1 layout of one Q4_0 matrix (rows M, inputs K): see ggml-cpu.c, vollie_c3col_strip
++void to_strip(const uint8_t * src, int64_t M, int64_t K, uint8_t * out) {
++    const int64_t nb = K / 32; const size_t rb = nb * 18; // Q4_0 block: fp16 d, 16 bytes of nibbles
++    auto blk = [&](int64_t r, int64_t b) { return src + r * rb + b * 18; };
++    for (int64_t t = 0; t < M / TR; t++) for (int64_t b = 0; b < nb; b++) {
++        uint8_t * p = out + ((size_t) t * nb + b) * KB; uint8_t * col = p + TR * 2;
++        for (int r = 0; r < TR; r++) memcpy(p + 2 * r, blk(t * TR + r, b), 2);
++        for (int j = 0; j < 32; j++) for (int k = 0; k < 64; k++) {
++            const int64_t r0 = t * TR + (k / 16) * 32 + k % 16;
++            const uint8_t * lo = blk(r0, b) + 2, * hi = blk(r0 + 16, b) + 2;
++            const uint8_t ql = j < 16 ? (lo[j] & 15) : (lo[j - 16] >> 4), qh = j < 16 ? (hi[j] & 15) : (hi[j - 16] >> 4);
++            col[j * 64 + k] = (uint8_t)(ql | (qh << 4));
++        }
++    }
++}
++// E6 form of a K1 strip copy: [2048 x u16 sorted distinct scales][per tile-block: 176 bytes of 11-bit indices, 2048 column bytes]
++size_t e6_bytes(int64_t M, int64_t K) { return 4096 + (size_t)(M / TR) * (K / 32) * KB6; }
++void to_e6(const uint8_t * k1, int64_t M, int64_t K, uint8_t * out, const std::string & name) {
++    const size_t nblk = (size_t)(M / TR) * (K / 32);
++    std::vector<uint16_t> tab;
++    for (size_t i = 0; i < nblk; i++) for (int r = 0; r < TR; r++) { uint16_t v; memcpy(&v, k1 + i * KB + 2 * r, 2); tab.push_back(v); }
++    std::sort(tab.begin(), tab.end()); tab.erase(std::unique(tab.begin(), tab.end()), tab.end());
++    if (tab.size() > 2048) throw std::runtime_error("VOLLIE_C3_E6: more than 2048 distinct scales in " + name);
++    memset(out, 0, e6_bytes(M, K)); memcpy(out, tab.data(), tab.size() * 2);
++    for (size_t i = 0; i < nblk; i++) {
++        uint8_t * p = out + 4096 + i * KB6;
++        for (int r = 0; r < TR; r++) {
++            uint16_t v; memcpy(&v, k1 + i * KB + 2 * r, 2);
++            const uint32_t ix = (uint32_t)(std::lower_bound(tab.begin(), tab.end(), v) - tab.begin());
++            for (int bit = 0; bit < 11; bit++) if (ix >> bit & 1) p[(11 * r + bit) / 8] |= (uint8_t)(1u << ((11 * r + bit) % 8));
++        }
++        memcpy(p + 176, k1 + i * KB + 2 * TR, TR * 16);
++    }
++}
++} // namespace
++
++void llama_vollie_c3col_load(const std::string & fname, const llama_model_loader & ml) {
++    const char * tp = getenv("VOLLIE_C3_COL");
++    if (!tp || !*tp) return;
++    if (fname.empty()) throw std::runtime_error("VOLLIE_C3_COL: needs a model loaded from a file path");
++    // the table and its own sha256
++    std::string txt;
++    { FILE * f = fopen(tp, "rb"); if (!f) throw std::runtime_error(std::string("VOLLIE_C3_COL: cannot open ") + tp);
++      char b[65536]; size_t n; while ((n = fread(b, 1, sizeof(b), f)) > 0) txt.append(b, n); fclose(f); }
++    const size_t tl = txt.rfind("table_sha256 ");
++    if (tl == std::string::npos || (tl > 0 && txt[tl - 1] != '\n')) throw std::runtime_error("VOLLIE_C3_COL: no table_sha256 line");
++    unsigned char d[32]; sha256_hash(d, (const unsigned char *) txt.data(), tl);
++    std::string tsha = txt.substr(tl + 13, 64);
++    if (hex(d, 32) != tsha) throw std::runtime_error("VOLLIE_C3_COL: the table's sha256 does not match its content (" + hex(d, 32) + " vs " + tsha + ")");
++    std::string msha_want; std::vector<std::pair<std::string, ent>> rows;
++    { size_t p = 0;
++      while (p < tl) { size_t e = txt.find('\n', p); std::string ln = txt.substr(p, e - p); p = e + 1;
++        char name[256]; unsigned bits; float dec;
++        if (ln.rfind("model_sha256 ", 0) == 0) msha_want = ln.substr(13, 64);
++        else if (ln.rfind("w ", 0) == 0) {
++            if (sscanf(ln.c_str(), "w %255s %x %f", name, &bits, &dec) != 3) throw std::runtime_error("VOLLIE_C3_COL: bad line: " + ln);
++            ent x; memcpy(&x.thr, &bits, 4); x.strip = 0; rows.push_back({name, x});
++        } } }
++    if (msha_want.size() != 64 || rows.empty()) throw std::runtime_error("VOLLIE_C3_COL: table has no model_sha256 or no weights");
++    // the weights: present, plain Q4_0 matrices in this one file
++    size_t total = 0;
++    for (auto & r : rows) {
++        auto it = ml.weights_map.find(r.first);
++        if (it == ml.weights_map.end()) throw std::runtime_error("VOLLIE_C3_COL: weight not in the model: " + r.first);
++        const ggml_tensor * t = it->second.tensor;
++        if (it->second.idx != 0 || t->type != GGML_TYPE_Q4_0 || t->ne[2] != 1 || t->ne[3] != 1)
++            throw std::runtime_error("VOLLIE_C3_COL: not a single-file Q4_0 matrix: " + r.first);
++        total += ggml_nbytes(t);
++    }
++    struct stat st; if (stat(fname.c_str(), &st) != 0) throw std::runtime_error("VOLLIE_C3_COL: cannot stat " + fname);
++    #if defined(__APPLE__)
++    const int64_t mt = (int64_t) st.st_mtimespec.tv_sec * 1000000000 + st.st_mtimespec.tv_nsec;
++#else
++    const int64_t mt = (int64_t) st.st_mtim.tv_sec * 1000000000 + st.st_mtim.tv_nsec;
++#endif
++    const char * sp = getenv("VOLLIE_C3_STRIP");
++    { const char * e = getenv("VOLLIE_C3_E6"); g_e6 = sp && *sp && e && !strcmp(e, "1"); }
++    const char * magic = g_e6 ? SHARD_MAGIC_E6 : SHARD_MAGIC;
++    std::string msha;
++    shard_hdr h{};
++    if (sp && *sp) { // a valid strip file caches the model's sha256
++        FILE * f = fopen(sp, "rb");
++        if (f) {
++            if (fread(&h, sizeof(h), 1, f) == 1 && !memcmp(h.magic, magic, 16) && h.model_size == (uint64_t) st.st_size &&
++                h.model_mtime_ns == mt && tsha == h.table_sha && h.n == rows.size() && h.tr == TR) msha = h.model_sha;
++            fclose(f);
++        }
++    }
++    const bool shard_ok = !msha.empty();
++    if (msha.empty()) {
++        const int64_t t0 = ggml_time_us();
++        msha = sha256_file(fname);
++        LLAMA_LOG_INFO("%s: model sha256 %s (%.1f s)\n", __func__, msha.c_str(), (ggml_time_us() - t0) / 1e6);
++    }
++    if (msha != msha_want) throw std::runtime_error("VOLLIE_C3_COL: table is for model sha256 " + msha_want + ", this file is " + msha);
++    if (sp && *sp) {
++        std::vector<size_t> off(rows.size());
++        size_t o = 4096;
++        for (size_t i = 0; i < rows.size(); i++) {
++            const ggml_tensor * t = ml.weights_map.find(rows[i].first)->second.tensor;
++            off[i] = o; o += ((g_e6 ? e6_bytes(t->ne[1], t->ne[0]) : ggml_nbytes(t)) + 4095) & ~(size_t) 4095;
++        }
++        if (!shard_ok) {
++            const int64_t t0 = ggml_time_us();
++            const std::string tmp = std::string(sp) + ".tmp";
++            FILE * in = fopen(fname.c_str(), "rb"), * out = fopen(tmp.c_str(), "wb");
++            if (!in || !out) throw std::runtime_error("VOLLIE_C3_STRIP: cannot open the model or " + tmp);
++            shard_hdr nh{}; memcpy(nh.magic, magic, 16); nh.model_size = st.st_size; nh.model_mtime_ns = mt;
++            snprintf(nh.model_sha, sizeof(nh.model_sha), "%s", msha.c_str()); snprintf(nh.table_sha, sizeof(nh.table_sha), "%s", tsha.c_str());
++            nh.n = (uint32_t) rows.size(); nh.tr = TR;
++            std::vector<uint8_t> page(4096, 0); memcpy(page.data(), &nh, sizeof(nh));
++            bool ok = fwrite(page.data(), 1, 4096, out) == 4096;
++            std::vector<uint8_t> a, b;
++            for (size_t i = 0; i < rows.size() && ok; i++) {
++                const auto & w = ml.weights_map.find(rows[i].first)->second; const ggml_tensor * t = w.tensor; const size_t nbt = ggml_nbytes(t);
++                if (t->ne[0] % 32 || t->ne[1] % TR) throw std::runtime_error("VOLLIE_C3_STRIP: rows not a multiple of 128: " + rows[i].first);
++                a.resize(nbt); b.assign((nbt + 4095) & ~(size_t) 4095, 0);
++                ok = fseeko(in, (off_t) w.offs, SEEK_SET) == 0 && fread(a.data(), 1, nbt, in) == nbt;
++                to_strip(a.data(), t->ne[1], t->ne[0], b.data());
++                if (g_e6) { a.assign((e6_bytes(t->ne[1], t->ne[0]) + 4095) & ~(size_t) 4095, 0); to_e6(b.data(), t->ne[1], t->ne[0], a.data(), rows[i].first); a.swap(b); }
++                ok = ok && fwrite(b.data(), 1, b.size(), out) == b.size();
++            }
++            fclose(in); ok = (fclose(out) == 0) && ok;
++            if (!ok || rename(tmp.c_str(), sp) != 0) throw std::runtime_error(std::string("VOLLIE_C3_STRIP: cannot write ") + sp);
++            LLAMA_LOG_INFO("%s: built strip file %s (%.2f GiB, %.1f s)\n", __func__, sp, o / 1073741824.0, (ggml_time_us() - t0) / 1e6);
++        }
++        if (g_map) { munmap(g_map, g_map_len); g_map = nullptr; } // a second model load in this process
++        const int fd = open(sp, O_RDONLY);
++        if (fd < 0) throw std::runtime_error(std::string("VOLLIE_C3_STRIP: cannot open ") + sp);
++        g_map = mmap(nullptr, o, PROT_READ, MAP_SHARED, fd, 0); close(fd);
++        if (g_map == MAP_FAILED) { g_map = nullptr; throw std::runtime_error(std::string("VOLLIE_C3_STRIP: mmap failed: ") + sp); }
++        g_map_len = o;
++        for (size_t i = 0; i < rows.size(); i++) rows[i].second.strip = (uint64_t)(uintptr_t)((const uint8_t *) g_map + off[i]);
++    }
++    g_tab.clear();
++    for (auto & r : rows) g_tab[r.first] = r.second;
++    LLAMA_LOG_INFO("%s: column rule on: %zu weights (%.2f GiB) from %s, table sha256 %s, strip %s%s\n", __func__, rows.size(),
++                   total / 1073741824.0, tp, tsha.c_str(), sp && *sp ? sp : "off", g_e6 ? " (E6 scales)" : "");
++}
++
++void llama_vollie_c3col_tag(ggml_cgraph * gf) {
++    if (g_tab.empty()) return;
++    for (int i = 0; i < ggml_graph_n_nodes(gf); i++) {
++        ggml_tensor * n = ggml_graph_node(gf, i);
++        if (n->op != GGML_OP_MUL_MAT) continue;
++        auto it = g_tab.find(n->src[0]->name);
++        if (it == g_tab.end()) continue;
++        n->op_params[12] = g_e6 ? TAG_E6 : TAG;
++        memcpy(&n->op_params[13], &it->second.thr, 4);
++        memcpy(&n->op_params[14], &it->second.strip, 8);
++    }
++}
+diff --git a/src/llama-vollie-c3col.h b/src/llama-vollie-c3col.h
+new file mode 100644
+index 000000000..81f3ae5d0
+--- /dev/null
++++ b/src/llama-vollie-c3col.h
+@@ -0,0 +1,7 @@
++#pragma once
++// Vollie c3 0032: the column rule (VOLLIE_C3_COL, VOLLIE_C3_STRIP); see llama-vollie-c3col.cpp
++#include <string>
++struct llama_model_loader;
++struct ggml_cgraph;
++void llama_vollie_c3col_load(const std::string & fname, const llama_model_loader & ml); // throws when the table is refused
++void llama_vollie_c3col_tag(ggml_cgraph * gf);
+diff --git a/src/llama.cpp b/src/llama.cpp
+index 9beb14841..5e6d027c1 100644
+--- a/src/llama.cpp
++++ b/src/llama.cpp
+@@ -8,6 +8,7 @@
+ #include "llama-mmap.h"
+ #include "llama-vocab.h"
+ #include "llama-model-loader.h"
++#include "llama-vollie-c3col.h"
+ #include "llama-model-saver.h"
+ #include "llama-model.h"
+ 
+@@ -370,6 +371,10 @@ static std::pair<int, llama_model *> llama_model_load(struct gguf_context * meta
+             return {-2, nullptr};
+         }
+ 
++        if (!params.no_alloc) {
++            llama_vollie_c3col_load(fname, ml); // Vollie c3 0032: VOLLIE_C3_COL (off when unset; not on the no-alloc probe load)
++        }
++
+         return {0, model_ptr.release()};
+     } catch (const std::exception & err) {
+         LLAMA_LOG_ERROR("%s: error loading model: %s\n", __func__, err.what());

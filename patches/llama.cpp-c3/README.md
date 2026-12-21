@@ -385,3 +385,20 @@ in float64. The cell runs under 0029's cap (pre-flight, batches, deadlines) and 
 change is that r46's `build()` gets an optional option string (default `OPT46`, so the r46 blocks are unchanged). With the knob unset, `r84c`
 returns -1 and nothing else changes (*host*: r46a/r46b lines identical to kit r48's). Details:
 `campaigns/03-dense15-5pct/reports/memo-26-work/tom-kit-r50.md`.
+
+## 0032-p1-column-rule.patch: P1, the column rule on the CPU path (declared numerics change, off unless `VOLLIE_C3_COL=<table>`)
+
+Applied after 0031 (kit r50's series; also applies after 0028). Changes `ggml/src/ggml-cpu/ggml-cpu.c`, `src/llama.cpp`, `src/llama-context.cpp`,
+`src/CMakeLists.txt` (adds the vendored public-domain sha256) and adds `src/llama-vollie-c3col.cpp` / `.h` (366 lines). sha256
+`9586bcee72a42b3bd24f0fa76fe506513bf5480e2bfe9318cbb63f8da78b50cb` (2026-12-22). memo-25 P1 (B16's CPU half).
+
+| knob | meaning |
+|---|---|
+| `VOLLIE_C3_COL=<table>` | the threshold sidecar made by `tools/c3_col_table.py`. The load fails if the table's own sha256, the served file's sha256, a weight name or type does not match. Every `MUL_MAT` on a listed weight gets its input with \|x\| < t set to 0 (`tools/c3_colskip.py`'s element rule; weights left out, e.g. `--dense attn_k,attn_v`, read the unmasked input), at every batch size, through the stock op (masked scratch input, no added graph node) |
+| `VOLLIE_C3_STRIP=<file>` | with the rule: a strip copy of the listed weights, built once into the disk file (mmap'd read-only; rebuilt when its header does not match model size, mtime, table sha256); one-column ops on them run memo-05's K1 kernel over the non-zero Q8_0 columns, bit-identical to the stock repacked 4x4 gemv on the masked input |
+| `VOLLIE_C3_E6=1` | with the strip copy: scales as 11-bit indices into a per-weight table of distinct fp16 scales (E6 in strip form), same values |
+
+Host checks (*host*, `campaigns/03-dense15-5pct/reports/memo-26-work/tom-p1.md`): knobs unset identical to the build without 0032 at
+`-b 512`, `-ub 32`, `-ub 1` (Llama-2); the masked form equals the tool on the same build; gate (a) strip = stock kernel on masked inputs, 40
+chunks at `-ub 1`; gate (c) E6 on = off, 40 chunks; gate (b) Llama-2 40 % (k, v dense) on the phone's path (`--no-repack`): ratio to same-build
+stock 1.0323 at `-ub 1` (120 chunks) and 1.0335 at `-b 512` (full set). DeepSeek and Yi gates not yet run. Compiles with the NDK. Not in any kit.
