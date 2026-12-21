@@ -373,3 +373,15 @@ Applied after 0029 (kit r48's series: kit r46's + 0029 + 0030). Changes only `sr
 written, so committed 0029 carries stage 1 only. 0030 is that delta: stage 1 over the first non-empty strip; if its projection lies between
 the cap and 16 x the cap, stage 2 re-measures over 1/16 of the kept columns; `r46 a pf` and `r46 b pf` lines gain `stage=`. Kernels are
 unchanged (same source hashes). Details: `campaigns/03-dense15-5pct/reports/memo-25-work/tom-kit-r48.md`.
+
+## 0031-r84-q6k-head.patch: block r84c, the Q6_K output head on the GPU (probe only, off unless `VOLLIE_C3_R84_Q6K=1`)
+
+Applied after 0030 (kit r50's series: kit r48's + 0031). Changes only `src/llama-vollie-probe.cpp` (1,080 lines). sha256
+`5108d1eb5b1f91778fc83a4bcc84858977f2422f0a46c68645fb0887b74b7117` (2026-12-21). It adds the block `r84c` (R84 amendment 2's block C, memo-19's
+D2 cell, memo-26 §5). Upstream's `gemv_noshuffle_q6_k_f32.cl` (two-row) and `gemv_noshuffle_q6_k_f32_o4.cl` (built with `-DQ6K_O4_GLOBAL`) at
+620d2225c are embedded verbatim, with upstream's options and launch sizes. They run on synthetic ggml Q6_K heads of 4096 x 64,000 / 32,000 /
+102,400 (full rows and the 0.58 GPU share), converted as upstream's `set_tensor` does. Numerics are checked against ggml's `dequantize_row_q6_K`
+in float64. The cell runs under 0029's cap (pre-flight, batches, deadlines) and runs beside four CPU K1 threads at the share. The only other
+change is that r46's `build()` gets an optional option string (default `OPT46`, so the r46 blocks are unchanged). With the knob unset, `r84c`
+returns -1 and nothing else changes (*host*: r46a/r46b lines identical to kit r48's). Details:
+`campaigns/03-dense15-5pct/reports/memo-26-work/tom-kit-r50.md`.

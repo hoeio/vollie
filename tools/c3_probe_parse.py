@@ -9,6 +9,8 @@
 # kit r38, 0012-r38-cells: the R77 blocks udk1 / udr1 / y1bd (the 'ud' lines and their 'x4 <blk> can' canaries) under "R77", see r38report.
 # kit r46, 0027-r46-lane-probe: the R83 blocks r46a / r46b / r46c0-9 (the 'r46' lines) under "R83", see r46report.
 # kit r48, 0029-r84-strip-fix + 0030: R84 (v2 kernels, r83 / r83m attribution, per-dispatch cap; no block C) under "R84", see r48report.
+# kit r50, 0031-r84-q6k-head: R84 amendment 2's block C (block r84c, the 'r84' lines, the Q6_K output head) under "R84 C", see r84report;
+# a report without block r84c prints exactly what it printed before.
 # usage: python3 -I tools/c3_probe_parse.py <vollie-c3probe-r29-*.json>      python3 -I tools/c3_probe_parse.py --selftest
 # Every number it prints is *device* (from the phone's lines); the ratios are arithmetic on them. A cell whose workers did
 # not all stay on their cpu (cpu_ok < n) is marked '*' and should not be used for a claim.
@@ -30,7 +32,7 @@ def num(v):
 
 def parse(rep):
     out = {'p2': [], 'p2hot': [], 'p2col': [], 'p2col_id': None, 'x1': [], 'x2': [], 'x1gpu': [], 'p1': [], 'p1_info': {},
-           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [],
+           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [],
            'gates': [], 'errors': [], 'meta': {k: rep.get(k) for k in ('kit', 'app', 'started', 'label', 'session_label',
                                                                           'deep_sleeping_list', 'stopped_early', 'model_unloaded')}}
     for b in rep.get('blocks', []):
@@ -44,6 +46,10 @@ def parse(rep):
             pw = b.get('power_before') or {}
             out['blk46'].append({'block': b.get('block'), 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
                                  'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
+        if b.get('block') == 'r84c':   # kit r50: block C of R84 amendment 2
+            pw = b.get('power_before') or {}
+            out['blk84'].append({'block': 'r84c', 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
+                                 'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
         for line in b.get('lines', []):
             if 'c3-probe:' not in line:
                 continue
@@ -52,6 +58,9 @@ def parse(rep):
                 out['meta']['%s_s' % tag] = f.get('s')
             elif 'error' in f:
                 out['errors'].append(' '.join(line.split('c3-probe:', 1)[1].split()))
+            elif tag == 'r84' or (tag == 'r46' and b.get('block') == 'r84c'):   # kit r50: 'r84 c cell ...' -> 'cell'; r46 build / therm lines of r84c
+                w = line.split('c3-probe:', 1)[1].split()
+                out['r84'].append((w[2] if tag == 'r84' and len(w) > 2 and w[1] == 'c' and '=' not in w[2] else w[1], f))
             elif tag == 'r46':   # kit r46: 'r46 a cell ...' -> ('a_cell', f, block); 'r46 b rep=0 ...' -> ('b', ...)
                 w = line.split('c3-probe:', 1)[1].split()
                 out['r46'].append((w[1] + ('_' + w[2] if len(w) > 2 and '=' not in w[2] else ''), f, b.get('block')))
@@ -327,6 +336,7 @@ def report(p):
     L += r37report(p['x4'])
     L += r38report(p['ud'])
     L += r48report(p) if p['meta'].get('kit') == 'r48' or any(k in ('a_v2', 'b_v2') for k, f, b in p.get('r46', [])) else r46report(p)
+    L += r84report(p)
     L += header(p['hdr'])
     return '\n'.join(L)
 
@@ -1023,6 +1033,67 @@ def r48report(p):
     return L
 
 
+R84C_SHA = {'q6k2': '359d4fe434287a7fda550100335a1a178a32a64d5562df5c8f306519f2187b0f',    # upstream gemv_noshuffle_q6_k_f32.cl at 620d2225c
+            'q6k4g': 'b3d9b60f6673072ff5bbe9c5dfa5b1232bb33beb4ae714d5e89d34755cf12c43'}   # gemv_noshuffle_q6_k_f32_o4.cl (built with -DQ6K_O4_GLOBAL)
+
+
+def r84report(p):
+    """R84 amendment 2, block C (kit r50, block r84c): the Q6_K output head per cell. Data only; the pass / kill lines are the
+    amendment's. A cell is void on: its kernel not built or a source hash other than upstream's, a pre-flight or in-run cap trip,
+    a hang, the block void (charger, power saving, error, app timeout); 'wrong' when the numerics line is not ok (nbad > 0 or a
+    launch error). Every number is *device* on a phone report."""
+    R = p.get('r84') or []
+    if not R and not p.get('blk84'):
+        return []
+    by = {}
+    for kind, f in R:
+        by.setdefault(kind, []).append(f)
+    L = ['\nR84 C: Q6_K output head (kit r50, block r84c; numbers *device*; GB/s = Q6_K bytes of the rows read / device time)']
+    for b in p.get('blk84', []):
+        L.append('  block %(block)s: plugged=%(plugged)s power_save=%(power_save)s gate_timeout=%(gate_timeout)s error=%(error)s hang=%(hang)s lines=%(lines)s' % b)
+    bvoid = any(b['plugged'] or b['power_save'] or b['error'] or b['hang'] for b in p.get('blk84', []))
+    for k in ('info', 'setup'):
+        for f in by.get(k, []):
+            L.append('  %s: ' % k + ', '.join('%s=%s' % kv_ for kv_ in f.items()))
+    src = {f.get('kern'): f.get('sha256') for f in by.get('src', [])}
+    bsha = {f.get('kern'): f.get('sha256') for f in by.get('build', [])}
+    built = {f.get('kern'): f.get('built') == '1' for f in by.get('kinfo', [])}
+    badk = {k for k in R84C_SHA if src.get(k) != R84C_SHA[k] or bsha.get(k) != R84C_SHA[k] or not built.get(k)}
+    for k in sorted(R84C_SHA):
+        ki = next((f for f in by.get('kinfo', []) if f.get('kern') == k), {})
+        L.append('  kernel %s: source hash %s, built=%s, private_b=%s, wg_max=%s%s' % (k, 'upstream' if src.get(k) == R84C_SHA[k] == bsha.get(k) else 'MISMATCH or missing',
+                 ki.get('built', '-'), ki.get('private_b', '-'), ki.get('wg_max', '-'), '; VOID' if k in badk else ''))
+    hang = bool(by.get('hang')) or bvoid
+    key = lambda f: (f.get('v'), f.get('rows'), f.get('kern'))
+    pf = {key(f): f for f in by.get('pf', [])}
+    nm = {key(f): f for f in by.get('num', [])}
+    sd = {key(f): f for f in by.get('side', [])}
+    share = {(f.get('v'), f.get('rows')): f.get('share') for f in by.get('rows', [])}
+    rows = []
+    for f in by.get('cell', []):
+        k = key(f); n = nm.get(k, {}); s_ = sd.get(k, {})
+        st = ('VOID (block)' if bvoid else 'VOID (kernel)' if k[2] in badk else 'VOID (cap)' if f.get('void') == '1' or f.get('trip') == '1'
+              else 'VOID (hang)' if f.get('hang') == '1' else 'WRONG (numerics)' if n.get('ok') != '1' else 'ok')
+        rows.append({'v': k[0], 'rows': k[1], 'share': share.get(k[:2], ''), 'kern': k[2], 'route': f.get('route'), 'proj_us': pf.get(k, {}).get('proj_us', ''),
+                     'nbad': n.get('nbad', ''), 'max_rel_rms': n.get('max_rel_rms', ''), 'dev_us_p50': f.get('dev_us_p50'), 'gbs': f.get('gbs') if st == 'ok' else '-',
+                     'batch': f.get('batch'), 'max_us': f.get('max_us'), 'side_gpu_gbs': s_.get('gpu_gbs', s_.get('skipped', '')), 'side_gpu_dev_gbs': s_.get('gpu_dev_gbs', ''),
+                     'side_cpu_gbs': s_.get('cpu_gbs', ''), 'side_sum_gbs': s_.get('sum_gbs', ''), 'side_void': s_.get('void', ''), 'status': st})
+    if rows:
+        L.append('\nR84 C cells (route=1: the kernel upstream would pick for this many rows; side_* = beside four CPU K1 threads, 10 s)')
+        table(L, rows, ['v', 'rows', 'share', 'kern', 'route', 'proj_us', 'nbad', 'max_rel_rms', 'dev_us_p50', 'gbs', 'batch', 'max_us',
+                        'side_gpu_gbs', 'side_gpu_dev_gbs', 'side_cpu_gbs', 'side_sum_gbs', 'side_void', 'status'])
+    for v in ('yi', 'llama2', 'deepseek'):
+        sh = [r for r in rows if r['v'] == v and r['share'] not in ('', '1.0000') and r['status'] == 'ok' and r['route'] == '1']
+        if sh:
+            r = sh[0]
+            L.append('  %s at the GPU share (rows %s, upstream route %s): alone %s GB/s, beside the CPU %s GB/s (device time %s GB/s), CPU %s, sum %s' % (
+                v, r['rows'], r['kern'], r['gbs'], r['side_gpu_gbs'] or '-', r['side_gpu_dev_gbs'] or '-', r['side_cpu_gbs'] or '-', r['side_sum_gbs'] or '-'))
+        else:
+            L.append('  %s at the GPU share: no valid cell on the upstream route' % v)
+    L.append('  block C: ' + ('STOPPED (hang or block void); lines before it are reported, unscored' if hang else 'returned'))
+    return L
+
+
 R38_SUBJ = ('yi15-6b', 'llama2-7b', 'deepseek7b')
 
 
@@ -1139,6 +1210,7 @@ def selftest():
     r38selftest()
     r46selftest()
     r48selftest()
+    r50selftest()
     print('selftest ok')
 
 
@@ -1519,6 +1591,59 @@ def r48selftest():
     bad = r48lines(); bad['blocks'][0]['lines'].append('c3-probe: r46 a hang block_stopped=1 m=11008 k=4096 seed=1')
     assert 'A as written: VOID (block A: hang' in report(parse(bad))
     print('selftest r48 ok')
+
+
+def r50lines(variant='pass'):
+    """r48lines() plus a block r84c: Llama-2 and DeepSeek cells; the DeepSeek full head trips at pre-flight"""
+    rep = r48lines()
+    P = 'c3-probe: r84 c '
+    c = ['c3-probe: r46 therm blk=r84c when=before status=0 thermal_pwrlevel=0 gpu_max_mhz=840 max_mhz=p0:1804/1804',
+         'c3-probe: r84 info device=QUALCOMM,Adreno(TM) cstd=CL2.0 vsgb=0',
+         P + 'src kern=q6k2 file=gemv_noshuffle_q6_k_f32.cl bytes=31082 sha256=' + R84C_SHA['q6k2'],
+         P + 'src kern=q6k4g file=gemv_noshuffle_q6_k_f32_o4.cl bytes=27042 sha256=' + R84C_SHA['q6k4g'],
+         'c3-probe: r46 build kern=q6k2 how=clc sha256=' + R84C_SHA['q6k2'], 'c3-probe: r46 build kern=q6k4g how=clc sha256=' + R84C_SHA['q6k4g'],
+         P + 'kinfo kern=q6k2 built=1 wg_max=256 private_b=0 local_b=1536', P + 'kinfo kern=q6k4g built=1 wg_max=256 private_b=0 local_b=3072',
+         P + 'setup cap_us=16000 share=0.58 warm=20 timed=200 side_s=10 seed=1 tol_rms=4.883e-04 kernels=2']
+    for v, V, R in (('llama2', 32000, 18560), ('deepseek', 102400, 59392)):
+        for rows in (V, R):
+            c.append(P + 'rows v=%s rows=%d share=%.4f q6_mb=1 setup_s=1 err=0' % (v, rows, rows / V))
+            for kern in ('q6k2', 'q6k4g'):
+                route = int((kern == 'q6k4g') == (rows >= 32768))
+                i = 'v=%s rows=%d kern=%s route=%d' % (v, rows, kern, route)
+                trip = rows == 102400
+                c.append(P + 'pf %s stage=2 pf_k=256 pf_us=1000 proj_us=%d cap_us=16000 trip=%d hang=0 err=0' % (i, 17000 if trip else 8000, int(trip)))
+                if trip:
+                    c.append(P + 'cell %s q6_mb=328 dev_us_p50=-1 batch=0 max_us=-1 trip=1 hang=0 void=1 err=0' % i)
+                    continue
+                bad = variant == 'wrong' and kern == 'q6k4g'
+                c.append(P + 'num %s ref_rms=87 max_abs=1e-4 max_rel_rms=1.2e-06 tol_rms=4.883e-04 nbad=%d nnan=0 diff_vs_q6k2=0 ok=%d err=0' % (i, 7 if bad else 0, 0 if bad else 1))
+                c.append(P + 'cell %s q6_mb=190 dev_us_p50=8000 dev_us_mean=8010 wall_us=8100 gbs=24.94 batch=2 max_us=8100 trip=0 hang=0 void=0 err=0' % i)
+                if rows == R:
+                    c.append(P + 'side %s secs=10.00 batch=2 gpu_launches=1200 gpu_gbs=22.10 gpu_dev_us_p50=8800 gpu_dev_gbs=22.68 cpu_gbs=19.00 sum_gbs=41.10 max_us=9000 trip=0 hang=0 void=0 err=0' % i)
+    if variant == 'hang':
+        c.append(P + 'hang at=side v=deepseek rows=59392 kern=q6k4g route=1')
+    rep['kit'] = 'r50'
+    rep['blocks'].append({'block': 'r84c', 'gate': {'timeout': False, 'series': [[0, 0.3]]}, 'power_before': {'powerSave': False}, 'plugged_before': False, 'ms': 1, 'lines': c})
+    return rep
+
+
+def r50selftest():
+    base = report(parse(r48lines()))
+    assert 'R84 C' not in base
+    r = report(parse(r50lines()))
+    c0 = r.index('\n\nR84 C:'); e0 = r.find('\n', r.index('  block C: ', c0) + 1); c1 = e0 if e0 >= 0 else len(r)
+    keep = lambda t: [l for l in t.split('\n') if not l.startswith(('meta:', 'gate '))]
+    assert keep(r[:c0] + r[c1:]) == keep(base), 'block r84c must not change any other line of the report'
+    for want in ('kernel q6k2: source hash upstream, built=1', 'kernel q6k4g: source hash upstream, built=1',
+                 '| deepseek | 102400 | 1.0000 | q6k4g | 1 | 17000 |', 'VOID (cap)',
+                 'deepseek at the GPU share (rows 59392, upstream route q6k4g): alone 24.94 GB/s, beside the CPU 22.10 GB/s (device time 22.68 GB/s), CPU 19.00, sum 41.10',
+                 'llama2 at the GPU share (rows 18560, upstream route q6k2): alone 24.94', 'yi at the GPU share: no valid cell', 'block C: returned'):
+        assert want in r, (want, r)
+    r = report(parse(r50lines('wrong')))
+    assert 'WRONG (numerics)' in r and 'deepseek at the GPU share: no valid cell' in r, r
+    r = report(parse(r50lines('hang')))
+    assert 'block C: STOPPED' in r, r
+    print('selftest r50 ok')
 
 
 if __name__ == '__main__':

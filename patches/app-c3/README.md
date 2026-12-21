@@ -223,3 +223,12 @@ owner 2026-12-18) with `VOLLIE_PROBE=1`, `VOLLIE_C3_R46_PROBE=1`, `VOLLIE_C3_R46
 (r46b's child inherits the last two through c3 0029); the report is `vollie-c3probe-r48-<time>.json` (kit field r48) and uploads to `r84/<name>`;
 kit-page button "Run c3 probe r48 (R84: strip v2, attribution, F under the cap)". Native side: c3 0029 + 0030. Details:
 `campaigns/03-dense15-5pct/reports/memo-25-work/tom-kit-r48.md`.
+
+## 0020-kit-r50.patch: kit r50 (R84 amendment 2: block C, the Q6_K output head)
+
+On top of 0019 (kit r49, which has no README entry of its own: kit r48 + the upload token; version 1.49.0+49). sha256
+`6741294107b04684383f476e3307086f8d8f17bacce943b45d5dc2711312857a` (2026-12-21). Changes `pubspec.yaml` (1.50.0+50), `lib/research.dart`,
+`lib/settings_screen.dart`, `test/kit_lines_test.dart`, `tool/hf_selftest.dart`. Blocks `r46a`, `r46b`, `r84c`; `VOLLIE_C3_R84_Q6K=1` is set and
+unset with the other knobs around each native call; report `vollie-c3probe-r50-<time>.json` (kit field r50), uploaded to `r84/<name>`; kit-page
+button "Run c3 probe r50 (R84: strip v2, attribution, F under the cap, Q6_K head)". Native side: c3 0031. Details:
+`campaigns/03-dense15-5pct/reports/memo-26-work/tom-kit-r50.md`.

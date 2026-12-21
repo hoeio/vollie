@@ -1,0 +1,169 @@
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.49.0+49
++version: 1.50.0+50
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,14 +46,15 @@
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r49';
+-  static const app = '1.49.0+49';
++  static const kit = 'r50';
++  static const app = '1.50.0+50';
+   /// r47: kit r46's measurement unchanged (same native libraries) plus the HF upload; the c3 probe report keeps r46's
+   /// name and 'kit' field so R83's parser and pre-registration stay valid ('app' says 1.47.0+47).
+   /// r48 (R84): the report is the r48 probe's (`vollie-c3probe-r48-<time>.json`, 'kit' r48).
+-  static const c3ProbeKit = 'r49';
++  static const c3ProbeKit = 'r50';
+   /// r47: the HF path prefix of the c3 probe report (HoeioUser/vollie-results, `r83/<file>`).
+   /// r48: R84's reports go to `r84/<file>`. r49: the same dir, now uploaded (built with the token); report 'kit' r49.
++  /// r50 (R84 amendment 2): the same dir; report 'kit' r50.
+   static const c3UploadDir = 'r84';
+   static bool c3Uploading = false;
+ 
+@@ -1163,7 +1164,10 @@
+   /// Kit r48 (R84, prereg/R84-probe-lane-v2.md, patches/llama.cpp-c3/0029): r46a and r46b only, with the v2 kernels and the
+   /// per-dispatch cap (VOLLIE_C3_R46_V2=1, VOLLIE_C3_GPU_CAP_MS=[c3CapMs], set with VOLLIE_PROBE around each native call and
+   /// passed on to r46b's child). Block C (r46c0-9) is not run (owner, 2026-12-18).
+-  static const c3Blocks = ['r46a', 'r46b'];
++  /// Kit r50 (R84 amendment 2, patches/llama.cpp-c3/0031; owner, 2026-12-21): block C is r84c, the model-free Q6_K output head
++  /// cell (upstream's two-row and o4_global Q6_K gemv, Yi / Llama-2 / DeepSeek head shapes, under the same cap; needs
++  /// VOLLIE_C3_R84_Q6K=1, set with the other knobs around each native call).
++  static const c3Blocks = ['r46a', 'r46b', 'r84c'];
+   /// r48: the per-dispatch cap in ms (owner, 2026-12-18: 16).
+   static const c3CapMs = '16';
+   /// r36: a block that has not returned after this long is recorded as hung (`hang`, the lines it wrote to
+@@ -1218,11 +1222,11 @@
+           'battery_c_start': b0.tempC, 'plugged_start': b0.plugged, 'model_unloaded': unloaded,
+           'kernel_release': DeviceProfile.unameRelease(), 'probe_dir': dir,
+           'free_start': st['internalFree'],
+-          'design': 'campaign 3 R84 lane probe v2 (prereg/R84-probe-lane-v2.md, memo-25-work/tom-kit-r48.md): blocks '
++          'design': 'campaign 3 R84 lane probe v2 (prereg/R84-probe-lane-v2.md, R84-amendment-2.md, memo-25-work/tom-kit-r48.md, memo-26-work/tom-kit-r50.md): blocks '
+               '${Research.c3Blocks.join(' ')}; VOLLIE_C3_R46_V2=1, VOLLIE_C3_GPU_CAP_MS=${Research.c3CapMs}; r16 gate before each block (up to 180 s); no model; '
+               'A: row, strip v2 and E6 v2 at keep 1.0 and 0.6, r83m and r83 at 0.6 (attribution), 11008x4096 and 4096x11008, 20 copies, 20 warm-up + 200 timed launches, pre-flight and batches inside the cap, A2 beside four CPU K1 threads if 8 launches fit the cap; '
+               'B: persistent strip kernel v2 (ngroups sized to 0.75 x cap, SVM flags, joiner on cpu 7, 0.1 s watchdog, deadline on every wait) vs launches vs no-wait, 10 repeats, child process; '
+-              'C: not run; '
++              'C (r84c, VOLLIE_C3_R84_Q6K=1): Q6_K output head, upstream two-row and o4_global gemv, 4096 x 64000 / 32000 / 102400 synthetic, full rows and the 0.58 GPU share, pre-flight and batches inside the cap, numerics against ggml dequantize in float64, 20 warm-up + 200 timed, beside four CPU K1 threads at the share for 10 s; '
+               'a block not done after '
+               '${Research.c3BlockLimit.inSeconds} s is recorded as hung and the run goes on; report saved before and after every block',
+           'blocks': blocks,
+@@ -1263,6 +1267,7 @@
+           setNativeEnv('VOLLIE_C3_R46_PROBE', '1'); // r46: the R83 blocks need their own knob as well
+           setNativeEnv('VOLLIE_C3_R46_V2', '1'); // r48 (R84): v2 kernels + per-dispatch cap (c3 0029)
+           setNativeEnv('VOLLIE_C3_GPU_CAP_MS', Research.c3CapMs);
++          setNativeEnv('VOLLIE_C3_R84_Q6K', '1'); // r50 (R84 amendment 2): block r84c (c3 0031)
+           final t0 = DateTime.now();
+           Map<String, Object?> r;
+           try {
+@@ -1280,6 +1285,7 @@
+             unsetNativeEnv('VOLLIE_C3_R46_PROBE');
+             unsetNativeEnv('VOLLIE_C3_R46_V2');
+             unsetNativeEnv('VOLLIE_C3_GPU_CAP_MS');
++            unsetNativeEnv('VOLLIE_C3_R84_Q6K');
+           }
+           blocks.add({
+             'block': blk, 'gate': {'below': Assistant.coolHeadroom, 'timeout': timeout, 'max_s': Research.c3GateWait.inSeconds, 'series': series},
+@@ -1299,6 +1305,7 @@
+       unsetNativeEnv('VOLLIE_C3_R46_PROBE');
+       unsetNativeEnv('VOLLIE_C3_R46_V2');
+       unsetNativeEnv('VOLLIE_C3_GPU_CAP_MS');
++      unsetNativeEnv('VOLLIE_C3_R84_Q6K');
+       try {
+         File('$dir/r46-scratch.bin').deleteSync(); // r46: block C's 2.2 GB scratch file (R83 §1)
+       } catch (_) {}
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -466,7 +466,7 @@
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r49 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r50 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -482,31 +482,31 @@
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.researchRun,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run research kit r49: choose the session label first' : 'Run research kit r49 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
++                    label: Text(v == null ? 'Run research kit r50: choose the session label first' : 'Run research kit r50 (R73, r16 gate: stock decode, Yi, Llama-2, DeepSeek; ~50-80 min)'),
+                   ),
+                   // r41 (R78): the residency probe, a separate action
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r78: true),
+                     icon: const Icon(Icons.memory_rounded),
+-                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r49: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 residency R78: choose the session label first' : 'Run c3 residency R78 (kit r50: Yi, Llama-2, DeepSeek; ~55-85 min; no charger)'),
+                   ),
+                   // r42 (R73 amendment 2): R73's run list with 60 s rests, touch and the chunked hold + touch pass
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r73b: true),
+                     icon: const Icon(Icons.timer_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r49: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R73b: choose the session label first' : 'Run c3 decode R73b (kit r50: R73 amendment 2, 60 s rests, touch + hold; ~65-80 min; no charger)'),
+                   ),
+                   // r45 (R81): base (no-sub) vs m17 (+ c3 0019, 0020, 0021) in real decode, R80's design
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : () => assistant.researchRun(r81: true),
+                     icon: const Icon(Icons.compare_arrows_rounded),
+-                    label: Text(v == null ? 'Run c3 decode R81: choose the session label first' : 'Run c3 decode R81 (kit r49: base vs m17, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
++                    label: Text(v == null ? 'Run c3 decode R81: choose the session label first' : 'Run c3 decode R81 (kit r50: base vs m17, ABBA, 60 s rests, touch + hold; ~60-75 min; no charger)'),
+                   ),
+-                  // r48/r49 (R84): model-free lane probe v2, blocks r46a and r46b (no C)
++                  // r48/r49 (R84): model-free lane probe v2, blocks r46a and r46b; r50 (R84 amendment 2): + r84c, the Q6_K head
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.c3Probe,
+                     icon: const Icon(Icons.grid_on_rounded),
+-                    label: Text(v == null ? 'Run c3 probe r49: choose the session label first' : 'Run c3 probe r49 (R84: strip v2, attribution, F under the cap)'),
++                    label: Text(v == null ? 'Run c3 probe r50: choose the session label first' : 'Run c3 probe r50 (R84: strip v2, attribution, F under the cap, Q6_K head)'),
+                   ),
+                 ]),
+               ),
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -213,10 +213,10 @@
+       }
+     }
+     // r46: the c3 probe runs R83's blocks (kit r43's ['t1'] is gone)
+-    expect(Research.c3Blocks, ['r46a', 'r46b']); // r48 (R84): no block C
++    expect(Research.c3Blocks, ['r46a', 'r46b', 'r84c']); // r48 (R84): no r46c; r50 (R84 amendment 2): + r84c, the Q6_K head
+     expect(Research.c3CapMs, '16');
+-    expect(Research.c3ProbeKit, 'r49'); // r49: kit r48 + upload token
+-    expect([Research.kit, Research.app], ['r49', '1.49.0+49']);
++    expect(Research.c3ProbeKit, 'r50'); // r49: kit r48 + upload token; r50: + block r84c
++    expect([Research.kit, Research.app], ['r50', '1.50.0+50']);
+     expect(Research.c3UploadDir, 'r84');
+   });
+   test('kit r44: R80 run list (R79 design, stock / no-sub, profiled, R1 off)', () {
+diff --git a/tool/hf_selftest.dart b/tool/hf_selftest.dart
+--- a/tool/hf_selftest.dart
++++ b/tool/hf_selftest.dart
+@@ -1,4 +1,4 @@
+-// Kit r47 host check (r49: dir r84): the app's own request (lib/hf_upload.dart) uploads a small dummy JSON to
++// Kit r47 host check (r49, r50: dir r84): the app's own request (lib/hf_upload.dart) uploads a small dummy JSON to
+ // HoeioUser/vollie-results as r84/selftest-<time>.json, then deletes it with a second commit.
+ // usage: dart run tool/hf_selftest.dart   (token from the env var HF_RESULTS_TOKEN; never written to a file)
+ import 'dart:convert';
+@@ -9,7 +9,7 @@
+ Future<void> main() async {
+   final tok = Platform.environment['HF_RESULTS_TOKEN'] ?? '';
+   final name = 'selftest-${DateTime.now().toUtc().toIso8601String().replaceAll(':', '').substring(0, 15)}.json';
+-  final up = await HfUpload.upload('r84', name, utf8.encode('{"kind":"selftest","kit":"r49"}\n'), tok: tok);
++  final up = await HfUpload.upload('r84', name, utf8.encode('{"kind":"selftest","kit":"r50"}\n'), tok: tok);
+   print('upload r84/$name: ${up ?? 'ok'}');
+   if (up != null) exit(1);
+   final del = await HfUpload.post(HfUpload.body('delete r84/$name', {}, delete: ['r84/$name']), tok: tok);
