@@ -1124,3 +1124,9 @@ Source `reports/memo-25-work/tom-r83-strip-defect.md` (Tom, *host* checks; phone
 
 | 2026-12-18 | 97 (lead) | R84 prereg final (owner: C dropped, cap 16 ms); kit r48 built (0029 + 0030 + app 0018), host gates pass; waits for tag `prereg-R84` and the kit upload. |
 | 2026-12-18 | 98 (lead) | Laptop disk (owner): campaign 1 model files moved to private HF `HoeioUser/vollie-c1-models` (laptop `vollie-granite-4.0-h-tiny-q4_0.gguf` sha `49829612…`, which differs from the served `a454ea66…` in `HoeioUser/vollie-qwen3.5-4b`; `granite4-tiny-abl-q4_0.gguf`; `var/` d6-q3k-e6 sidecars; hashes checked) and `vollie/lab/models` deleted (26 GB). Huihui f16 and LiquidAI LFM2.5 Q4_0 not uploaded (re-download; sources and hashes in the HF README). Free disk 78 GB. |
+
+## Update 2026-12-21 (kit r49: R84 amendment 1, automatic upload)
+
+Owner gave a fine-grained token (write to `HoeioUser/vollie-results` only, checked with `whoami-v2`; not stored in any file) so that R84's report uploads itself. Kit r49 = kit r48 built with the token + `patches/app-c3/0019-kit-r49.patch` (labels r49, report `kit` r49, upload dir `r84`). Native libraries byte-identical to r48 (only `libapp.so`, manifest, `kit_build.json` differ); `flutter test` 47 passed; `hf_selftest` upload/delete to `r84/` ok. APK sha256 `30b552b5…26db83`. `prereg/R84-amendment-1.md` records the change; no cell, band or line changed. Files in `lab/dist-c3/r49/` (not tracked). Next: owner tags `prereg-R84` on `faec45e` and `prereg-R84-a1` on this commit; `r49/` is uploaded to `HoeioUser/vollie-kits` (the results token cannot write there: the owner uploads, or gives a `vollie-kits` token); then the owner runs R84 with r49.
+
+| 2026-12-21 | 99 (lead) | R84 amendment 1: kit r49 (r48 + auto-upload of the report to `vollie-results` `r84/`; native libs identical to r48; selftest ok). Waits for tags, the `r49/` kit upload and the owner's run. |
