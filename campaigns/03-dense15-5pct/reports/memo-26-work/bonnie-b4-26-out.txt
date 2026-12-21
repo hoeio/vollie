@@ -1,0 +1,50 @@
+All outputs *estimated*. Yi / Llama-2 / DeepSeek.
+
+== 1. head bytes and the CPU head term ==
+  Yi        64000 x 4096 x 6.5625 bit =  215.0 MB | CPU head ms, stock dot (R81 base, no H1): 1,555 11.90, 2,150  9.35 | with H1: ops-in-coupling  8.83, R81 ratio floored at the bus  7.19 | bus floor  7.19 | CPU Q6_K arithmetic 22.4 GB/s at 1,555
+  Llama-2   32000 x 4096 x 6.5625 bit =  107.5 MB | CPU head ms, stock dot (R81 base, no H1): 1,555  5.90, 2,150  4.68 | with H1: ops-in-coupling  4.42, R81 ratio floored at the bus  3.61 | bus floor  3.61 | CPU Q6_K arithmetic 22.8 GB/s at 1,555
+  DeepSeek  102400 x 4096 x 6.5625 bit =  344.1 MB | CPU head ms, stock dot (R81 base, no H1): 1,555 19.00, 2,150 14.96 | with H1: ops-in-coupling 14.12, R81 ratio floored at the bus 11.51 | bus floor 11.51 | CPU Q6_K arithmetic 22.5 GB/s at 1,555
+
+== 2. head ms at 2,150 as a lane stage (F joins), by GPU Q6_K arithmetic Ag6 (GB/s at 840 MHz) ==
+  Ag6   5.0: head 7.34 / 3.70 / 11.73 ms | GPU share of rows 0.17 / 0.17 / 0.17 | GPU 5.0 + CPU 24.5 GB/s
+  Ag6  10.0: head 6.27 / 3.16 / 10.01 ms | GPU share of rows 0.29 / 0.29 / 0.29 | GPU 10.0 + CPU 24.5 GB/s
+  Ag6  15.0: head 5.48 / 2.77 / 8.75 ms | GPU share of rows 0.38 / 0.38 / 0.38 | GPU 15.0 + CPU 24.5 GB/s
+  Ag6  20.0: head 5.28 / 2.66 / 8.42 ms | GPU share of rows 0.48 / 0.48 / 0.48 | GPU 20.0 + CPU 21.1 GB/s
+  Ag6  24.5: head 5.13 / 2.59 / 8.19 ms | GPU share of rows 0.58 / 0.58 / 0.58 | GPU 24.5 + CPU 17.7 GB/s
+  Ag6  27.4: head 5.13 / 2.59 / 8.19 ms | GPU share of rows 0.58 / 0.58 / 0.58 | GPU 24.5 + CPU 17.7 GB/s
+  Ag6  30.1: head 5.13 / 2.59 / 8.19 ms | GPU share of rows 0.58 / 0.58 / 0.58 | GPU 24.5 + CPU 17.7 GB/s
+  memo-25's B4 term at 2,150 (head at the body's rates, its section 2 table): 5.1 / 2.6 / 8.2
+
+== 3. Z5 at 2,150, tok/s and margin to 83.33 ms (memo-25 cells 42 / 35 / 38 %) ==
+  memo-25 Z5 (B4 at the body's rates)                        16.22 / 12.26 / 12.50   margin 21.68 / 1.75 / 3.32
+  head on the CPU, stock dot (memo-25 'without B4')          15.15 / 11.94 / 11.50   margin 17.32 / -0.42 / -3.65
+  head on the CPU + H1, ops in the coupling                  15.27 / 11.98 / 11.61   margin 17.86 / -0.15 / -2.78
+  head on the CPU + H1, R81 ratio floored at the bus         15.68 / 12.10 / 11.99   margin 19.55 / 0.68 / -0.09
+  B4, Ag6 floor case 8.6 (R75 `_mc3` class)                  15.85 / 12.15 / 12.15   margin 20.23 / 1.01 / 1.02
+  B4, Ag6 low 15                                             16.13 / 12.23 / 12.41   margin 21.32 / 1.55 / 2.76
+  B4, Ag6 centre 27.4                                        16.22 / 12.25 / 12.50   margin 21.67 / 1.73 / 3.33
+  B4, Ag6 high 30.1                                          16.22 / 12.25 / 12.50   margin 21.67 / 1.73 / 3.33
+  B4 centre + H1 on the CPU's rows                           16.23 / 12.26 / 12.51   margin 21.73 / 1.76 / 3.42
+  -- the same with Llama-2 at 40 % skipped (T-B) --
+  memo-25 form (lead's 12.78 was by slope)                   16.22 / 12.78 / 12.50   margin 21.68 / 5.08 / 3.32
+  head on the CPU, stock dot                                 15.15 / 12.43 / 11.50   margin 17.32 / 2.90 / -3.65
+  head on the CPU + H1, ops in the coupling                  15.27 / 12.47 / 11.61   margin 17.86 / 3.17 / -2.78
+  B4, Ag6 floor case 8.6 (R75 `_mc3` class)                  15.85 / 12.66 / 12.15   margin 20.23 / 4.33 / 1.02
+  B4, Ag6 low 15                                             16.13 / 12.75 / 12.41   margin 21.32 / 4.88 / 2.76
+  B4, Ag6 centre 27.4                                        16.22 / 12.78 / 12.50   margin 21.67 / 5.06 / 3.33
+  B4, Ag6 high 30.1                                          16.22 / 12.78 / 12.50   margin 21.67 / 5.06 / 3.33
+  -- other states, memo-25 cells: cool | cap --
+  head on the CPU                                            15.22 / 12.01 / 11.60 | 13.95 / 11.26 / 10.59
+  CPU + H1 (ops)                                             15.31 / 12.05 / 11.71 | 14.44 / 11.41 / 11.04
+  B4 low 15                                                  16.10 / 12.29 / 12.47 | 15.19 / 11.64 / 11.75
+  B4 centre                                                  16.19 / 12.31 / 12.55 | 15.44 / 11.71 / 11.99
+  -- launched lane without F (NOF: C1 + KS + PD, `o` cold), memo-25 cells --
+  head on the CPU                                            12.84 / 10.46 / 10.19   margin 5.45 / -12.30 / -14.76
+  B4 centre, the head's launch cold                          13.56 / 10.67 / 10.95   margin 9.57 / -10.37 / -8.01
+
+== 4. break-even Ag6 (GB/s at 840 MHz), 2,150 ==
+  Yi        (lane CPU at alpha 0.32) B4 beats the CPU head: F joins 1.2, launched cold join 1.7 | beats CPU + H1 (ops): 2.6 | beats CPU + H1 at the bus floor: 8.1 | head at Ag6 27.4, alpha 0.32: 5.30 ms
+  Llama-2   (lane CPU at alpha 0.32) B4 beats the CPU head: F joins 1.3, launched cold join 2.4 | beats CPU + H1 (ops): 2.6 | beats CPU + H1 at the bus floor: 8.1 | head at Ag6 27.4, alpha 0.32: 2.68 ms
+  DeepSeek  (lane CPU at alpha 0.32) B4 beats the CPU head: F joins 1.2, launched cold join 1.5 | beats CPU + H1 (ops): 2.4 | beats CPU + H1 at the bus floor: 8.1 | head at Ag6 27.4, alpha 0.32: 8.46 ms
+  Ag6 needed for 12.0 at 2,150, memo-25 cells: Yi none (12 without B4) | Llama-2 1.0 | DeepSeek 5.7
+  Ag6 needed for 12.0 at 2,150, Llama-2 at 40 %: Yi none (12 without B4) | Llama-2 none (12 without B4) | DeepSeek 5.7
