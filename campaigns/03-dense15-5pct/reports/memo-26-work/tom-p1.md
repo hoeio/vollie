@@ -168,3 +168,19 @@ against 1.0366, inside 1.3 SE). Stock on this build: 7.7451 full set (KleidiAI b
 6. Done: README section for 0032 appended.
 7. If the lead wants the rule's batched prefill on the 4x4 order as well (so `-b 512` and `-ub 1` share one kernel order),
    that is a separate change; with P0 (PD) on, the phone never runs the batched path.
+
+## 7. Update 2026-12-23 (lead): gate (b) on DeepSeek and Yi
+
+Runs finished 2026-12-22 17:29 (*host*, `tom_p1_stage2.sh`, same builds and sidecars as above, no memory void). Replaces "not run" in the
+status line and §6 item 1.
+
+| subject | setting | stock | rule | ratio (SE) | line 1.045 |
+|---|---|---|---|---|---|
+| DeepSeek 38 %, k v dense | `-ub 1`, 40 chunks | 8.2211 | 8.4402 | **1.0267** (0.0052) | pass |
+| DeepSeek 38 %, k v dense | `-b 512`, full set (596) | 8.7305 | 9.0679 | **1.0386** (0.0070) | pass |
+| Yi 42 %, all inputs | `-ub 1`, 40 chunks | 7.6854 | 7.9851 | **1.0390** (0.0072) | pass |
+| Yi 42 %, all inputs | `-b 512`, full set (656) | 8.3854 | 8.5426 | **1.0187** (0.0018) | pass |
+
+At `-b 512` both are under the served budgets of `results.csv` rows S3 (DeepSeek 9.1677, Yi 8.8069). The `-ub 1` cells are 40-chunk samples,
+so they have no absolute check against the full-set budget. Gates (a) and (c) on both: `tom_p1_stage3.sh` (new; stage 1's cells per
+subject), started on DeepSeek 2026-12-23 08:28, Yi next.

@@ -1192,3 +1192,12 @@ Source `reports/memo-27-work/tom-b-exit4.md`. **Certain:** R84 B's hang line com
 | 2026-12-22 | 109 (lead) | Kit r51 uploaded to HF `HoeioUser/vollie-kits` `r51/` (APK sha `28db682e…4020` checked on the hub, `BUILD-r51.txt`, `SHA256SUMS`) with the owner's token (not stored). R85 waits for tag `prereg-R85` at `5b90d50` and the owner's run. |
 
 | 2026-12-23 | 110 (lead) | Kit r51's probe button and report `design` text say "R84": stale label (built as R84 amendment 3 before the block became R85). r51 is the right kit for R85 and is not rebuilt (APK hash pinned in the prereg §6). Owner: from the next kit on, only the button(s) needed for the round are shown (CLAUDE.md). |
+
+## Update 2026-12-23 (P1 gate (b) passes on DeepSeek and Yi)
+
+*Host*, `reports/memo-26-work/tom-p1.md` section 7; column rule against same-build stock, line 1.045. DeepSeek 38 %: `-b 512` full set 9.0679 / 8.7305 =
+1.0386 (budget 9.1677), `-ub 1` 40 chunks 1.0267. Yi 42 %: 8.5426 / 8.3854 = 1.0187 (budget 8.8069), `-ub 1` 40 chunks 1.0390. With Llama-2,
+gate (b) passes on all three subjects; rows added to `results.csv` (Llama-2's was missing). Gates (a) strip = masked stock and (c) E6 on = off are running on
+DeepSeek; Yi follows (`tom_p1_stage3.sh`). This is a quality result only: B16's speed is still below 12 on two subjects at R84's kg.
+
+| 2026-12-23 | 111 (lead) | P1 gate (b) passes on DeepSeek (1.0386) and Yi (1.0187) at `-b 512`, and at `-ub 1` on 40 chunks (*host*); recorded in results.csv; gates (a), (c) started on DeepSeek, then Yi. |
