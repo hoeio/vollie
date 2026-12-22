@@ -11,6 +11,8 @@
 # kit r48, 0029-r84-strip-fix + 0030: R84 (v2 kernels, r83 / r83m attribution, per-dispatch cap; no block C) under "R84", see r48report.
 # kit r50, 0031-r84-q6k-head: R84 amendment 2's block C (block r84c, the 'r84' lines, the Q6_K output head) under "R84 C", see r84report;
 # a report without block r84c prints exactly what it printed before.
+# kit r51, 0033-r84d-b1s: R84 amendment 3's block D (block r84d, the 'r84d' lines, the CPU b1s microbench: D-ID, D-HOT, D-COLD) under
+# "R84 D", see r84dreport; a report without block r84d prints exactly what it printed before.
 # usage: python3 -I tools/c3_probe_parse.py <vollie-c3probe-r29-*.json>      python3 -I tools/c3_probe_parse.py --selftest
 # Every number it prints is *device* (from the phone's lines); the ratios are arithmetic on them. A cell whose workers did
 # not all stay on their cpu (cpu_ok < n) is marked '*' and should not be used for a claim.
@@ -32,7 +34,7 @@ def num(v):
 
 def parse(rep):
     out = {'p2': [], 'p2hot': [], 'p2col': [], 'p2col_id': None, 'x1': [], 'x2': [], 'x1gpu': [], 'p1': [], 'p1_info': {},
-           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [],
+           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [], 'r84d': [], 'blk84d': [],
            'gates': [], 'errors': [], 'meta': {k: rep.get(k) for k in ('kit', 'app', 'started', 'label', 'session_label',
                                                                           'deep_sleeping_list', 'stopped_early', 'model_unloaded')}}
     for b in rep.get('blocks', []):
@@ -50,12 +52,21 @@ def parse(rep):
             pw = b.get('power_before') or {}
             out['blk84'].append({'block': 'r84c', 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
                                  'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
+        if b.get('block') == 'r84d':   # kit r51: block D of R84 amendment 3
+            pw = b.get('power_before') or {}
+            out['blk84d'].append({'block': 'r84d', 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
+                                  'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
         for line in b.get('lines', []):
             if 'c3-probe:' not in line:
                 continue
             tag, f = kv(line)
             if line.split('c3-probe:', 1)[1].split()[1:2] == ['end']:
                 out['meta']['%s_s' % tag] = f.get('s')
+            elif b.get('block') == 'r84d' and tag != 'hdr':   # kit r51: 'r84d hot sum ...' -> 'hot_sum'; 'r46 therm' -> 'therm'
+                w = line.split('c3-probe:', 1)[1].split()
+                out['r84d'].append((w[1] + ('_' + w[2] if len(w) > 2 and '=' not in w[2] else ''), f))
+                if 'error' in f:
+                    out['errors'].append(' '.join(w))
             elif 'error' in f:
                 out['errors'].append(' '.join(line.split('c3-probe:', 1)[1].split()))
             elif tag == 'r84' or (tag == 'r46' and b.get('block') == 'r84c'):   # kit r50: 'r84 c cell ...' -> 'cell'; r46 build / therm lines of r84c
@@ -337,6 +348,7 @@ def report(p):
     L += r38report(p['ud'])
     L += r48report(p) if p['meta'].get('kit') == 'r48' or any(k in ('a_v2', 'b_v2') for k, f, b in p.get('r46', [])) else r46report(p)
     L += r84report(p)
+    L += r84dreport(p)
     L += header(p['hdr'])
     return '\n'.join(L)
 
@@ -1094,6 +1106,84 @@ def r84report(p):
     return L
 
 
+def r84dreport(p):
+    """R84 amendment 3, block D (kit r51, block r84d): the CPU plain Q4_0 dot, stock / nosub / b1s. Data only; the pass / kill lines are the
+    amendment's. Field names are the probe's (d_id_*, d_hot_ns_blk, d_cold_gbs, d_thr). A D-HOT position is 'off-core' when its thread was
+    not on its cpu at the start or the end (d_thr) or at any timed rep (off_reps > 0); a D-COLD cell when any thread i was not on cpu 4 + i
+    at the start or the end. The block is void on charger, power saving, an error line or a hang. Every number is *device* on a phone
+    report; cyc_blk = ns x MHz / 1000 is arithmetic on them (the mean of the cpu's cur freq before / after both positions)."""
+    R = p.get('r84d') or []
+    if not R and not p.get('blk84d'):
+        return []
+    by = {}
+    for kind, f in R:
+        by.setdefault(kind, []).append(f)
+    L = ['\nR84 D: CPU plain Q4_0 dot, stock / nosub / b1s (kit r51, block r84d; numbers *device*)']
+    for b in p.get('blk84d', []):
+        L.append('  block %(block)s: plugged=%(plugged)s power_save=%(power_save)s gate_timeout=%(gate_timeout)s error=%(error)s hang=%(hang)s lines=%(lines)s' % b)
+    bvoid = any(b['plugged'] or b['power_save'] or b['error'] or b['hang'] for b in p.get('blk84d', [])) or any('error' in f for k, f in R)
+    for f in by.get('id', []):
+        L.append('  D-ID: d_id_rows=%s d_id_mis_nosub=%s d_id_mis_b1s=%s (controls bad_m %s, bad_o %s, must be > 0; max_lane %s; magic_mis %s; '
+                 'rows at 4096 %s, at 11008 %s; d_thr %s; ok=%s) -> %s' % (f.get('d_id_rows'), f.get('d_id_mis_nosub'), f.get('d_id_mis_b1s'), f.get('mis_bad_m'),
+                 f.get('mis_bad_o'), f.get('max_lane'), f.get('magic_mis'), f.get('rows_4096'), f.get('rows_11008'), f.get('d_thr'), f.get('ok'),
+                 'IDENTICAL' if f.get('ok') == '1' and f.get('d_id_mis_nosub') == '0' and f.get('d_id_mis_b1s') == '0' and (num(f.get('d_id_rows')) or 0) >= 100000 else 'NOT SHOWN'))
+    if not by.get('id'):
+        L.append('  D-ID: no line')
+    def oncpu(thr, cpus):   # 'a>b,c>d' against the cpu each thread should be on
+        try:
+            ps = [t.split('>') for t in thr.split(',')]
+            return len(ps) == len(cpus) and all(int(a) == c and int(b) == c for (a, b), c in zip(ps, cpus))
+        except (AttributeError, ValueError):
+            return False
+    rows = []
+    for cpu in ('4', '7'):
+        pos = [f for f in by.get('hot', []) if f.get('cpu') == cpu]
+        for k in ('stock', 'nosub', 'b1s'):
+            ps = [f for f in pos if f.get('kern') == k]
+            if not ps:
+                continue
+            reps = [num(v) for f in ps for v in f.get('ns_reps', '').split('/') if num(v) is not None]
+            mh = [num(f.get(x)) for f in ps for x in ('mhz_before', 'mhz_after') if num(f.get(x)) is not None]
+            off = [f for f in ps if not oncpu(f.get('d_thr'), [int(cpu)]) or f.get('off_reps') != '0']
+            ns = statistics.median(reps) if reps else None; mhz = sum(mh) / len(mh) if mh else None
+            rows.append({'cpu': cpu, 'kern': k, 'positions': '/'.join(f.get('pos', '') for f in ps), 'd_hot_ns_blk': fmt(ns, '%.4f'),
+                         'pos_medians': '/'.join(f.get('d_hot_ns_blk', '') for f in ps), 'reps': len(reps), 'mhz_before_after': ' '.join('%s>%s' % (f.get('mhz_before'), f.get('mhz_after')) for f in ps), 'mhz_range': ' '.join(f.get('mhz_range', '-') for f in ps),
+                         'cell_s': '/'.join(f.get('cell_s', '-') for f in ps),
+                         'cap': ' '.join('%s>%s' % (f.get('cap_before'), f.get('cap_after')) for f in ps), 'cyc_blk': fmt(ns * mhz / 1000 if ns and mhz and mhz > 0 else None),
+                         'd_thr': ' '.join(f.get('d_thr', '') for f in ps), 'status': 'VOID (block)' if bvoid else 'VOID (off-core)' if off else 'ok', '_ns': ns})
+    if rows:
+        L.append('\nR84 D-HOT (one thread, 64 x 4096 L2-resident; d_hot_ns_blk = median of every timed rep of both ABBA positions, ns per 32-weight block)')
+        table(L, rows, ['cpu', 'kern', 'positions', 'd_hot_ns_blk', 'pos_medians', 'reps', 'cell_s', 'mhz_before_after', 'mhz_range', 'cap', 'cyc_blk', 'd_thr', 'status'])
+        for cpu in ('4', '7'):
+            r = {x['kern']: x for x in rows if x['cpu'] == cpu}
+            okr = lambda a, b: a in r and b in r and r[a]['status'] == r[b]['status'] == 'ok' and r[a]['_ns'] and r[b]['_ns']
+            L.append('  cpu %s ratios (time): b1s / nosub %s, b1s / stock %s, nosub / stock %s; outputs identical across kernels: %s' % (cpu,
+                     fmt(r['b1s']['_ns'] / r['nosub']['_ns']) if okr('b1s', 'nosub') else '-', fmt(r['b1s']['_ns'] / r['stock']['_ns']) if okr('b1s', 'stock') else '-',
+                     fmt(r['nosub']['_ns'] / r['stock']['_ns']) if okr('nosub', 'stock') else '-',
+                     ','.join(f.get('id', '?') for f in by.get('hot_sum', []) if f.get('cpu') == cpu) or '-'))
+    for f in by.get('cold_image', []):
+        L.append('\nR84 D-COLD image: ' + ', '.join('%s=%s' % kv_ for kv_ in f.items()))
+    for f in by.get('cold_first', []):
+        L.append('  cold-ish first pass (read, page cache dropped after the write): d_cold_first_gbs=%s secs=%s majflt=%s d_thr=%s' % (f.get('d_cold_first_gbs'), f.get('secs'), f.get('majflt'), f.get('d_thr')))
+    cells = []
+    for f in by.get('cold', []):
+        off = not oncpu(f.get('d_thr'), [4, 5, 6, 7])
+        cells.append({'pos': f.get('pos'), 'kern': f.get('kern'), 'd_cold_gbs': f.get('d_cold_gbs'), 'passes': f.get('passes'), 'cap4_s': f.get('cap4_s'), 'cap7_s': f.get('cap7_s'),
+                      'cur4_s': f.get('cur4_s'), 'cur7_s': f.get('cur7_s'), 'ddr_cur_freq': f.get('ddr_cur_freq'), 'majflt': f.get('majflt'), 'id_vs_stock': f.get('id_vs_stock'),
+                      'd_thr': f.get('d_thr'), 'status': 'VOID (block)' if bvoid else 'VOID (off-core)' if off else 'WRONG (identity)' if f.get('id_vs_stock') == '0' else 'ok'})
+    if cells:
+        L.append('R84 D-COLD cells (threads on cpus 4-7, ABBA read / stock / nosub / b1s; GB/s = Q4_0 bytes read / wall; caps and cur in MHz once a second)')
+        table(L, cells, ['pos', 'kern', 'd_cold_gbs', 'passes', 'cap4_s', 'cap7_s', 'cur4_s', 'cur7_s', 'ddr_cur_freq', 'majflt', 'id_vs_stock', 'd_thr', 'status'])
+        g = {}
+        for c in cells:
+            if c['status'] == 'ok' and num(c['d_cold_gbs']) is not None:
+                g.setdefault(c['kern'], []).append(num(c['d_cold_gbs']))
+        L.append('  d_cold_gbs, mean of the valid ABBA cells: ' + ', '.join('%s %s (n=%d)' % (k, fmt(sum(g[k]) / len(g[k])), len(g[k])) if k in g else '%s -' % k
+                                                                     for k in ('read', 'stock', 'nosub', 'b1s')))
+    L.append('  block D: ' + ('VOID (charger, power saving, error or hang); lines are reported, unscored' if bvoid else 'returned'))
+    return L
+
+
 R38_SUBJ = ('yi15-6b', 'llama2-7b', 'deepseek7b')
 
 
@@ -1211,6 +1301,7 @@ def selftest():
     r46selftest()
     r48selftest()
     r50selftest()
+    r51selftest()
     print('selftest ok')
 
 
@@ -1644,6 +1735,54 @@ def r50selftest():
     r = report(parse(r50lines('hang')))
     assert 'block C: STOPPED' in r, r
     print('selftest r50 ok')
+
+
+def r51lines(variant='pass'):
+    """r50lines() plus a block r84d (D-ID, D-HOT on 4 and 7, D-COLD 8 cells); variants: off-core (cpu 7 nosub pos 4), wrong (b1s mismatch)"""
+    rep = r50lines()
+    P = 'c3-probe: r84d '
+    mis = 3 if variant == 'wrong' else 0
+    c = ['c3-probe: r46 therm blk=r84d when=before status=0 thermal_pwrlevel=0 gpu_max_mhz=840 max_mhz=p0:1804/1804',
+         P + 'id cpu=4 pinned=1 d_thr=4>4 d_id_rows=100000 d_id_mis_nosub=0 d_id_mis_b1s=%d mis_bad_m=42902 mis_bad_o=30488 rows_4096=2167 rows_11008=2196 max_lane=8192 '
+             'magic_mis=0 magic_edge_fails=1 ok=%d secs=9.0' % (mis, int(not mis))]
+    ns = {'stock': 2.7, 'nosub': 2.0, 'b1s': 1.5}
+    for cpu in (4, 7):
+        c.append(P + 'hot setup cpu=%d pinned=1 at=%d rows=64 k=4096 passes=200 warm=2 reps=11 l2_kb=148.2 ramp_s=0.50 ramp_ok=1 max_mhz=p4:2419/2419' % (cpu, cpu))
+        for pos, k in enumerate(('stock', 'nosub', 'b1s', 'b1s', 'nosub', 'stock')):
+            v = ns[k] * (1 if cpu == 4 else 0.8); thr = '%d>%d' % (cpu, 4 if variant == 'offcore' and cpu == 7 and pos == 4 else cpu)
+            c.append(P + 'hot cpu=%d pos=%d kern=%s d_hot_ns_blk=%.4f ns_min=%.4f ns_max=%.4f mhz_before=2400 mhz_after=2400 mhz_range=2400..2400,n=30 cap_before=2419 cap_after=2419 cell_s=1.50 passes=9000 d_thr=%s off_reps=0 ns_reps=%s'
+                     % (cpu, pos, k, v, v, v, thr, '/'.join(['%.4f' % v] * 11)))
+        for k in ('stock', 'nosub', 'b1s'):
+            c.append(P + 'hot sum cpu=%d kern=%s d_hot_ns_blk=1 mhz_mean=2400 cyc_blk=1 reps=22 id=1' % (cpu, k))
+    c.append(P + 'cold image bytes=557973504 copies=22 rows=242176 k=4096 chunk=16 threads=4-7 write_s=2.0 fsync=0 fadvise_dontneed=0 free_gb=40 ddr_node=none')
+    c.append(P + 'cold first kern=read d_cold_first_gbs=0.900 secs=0.62 majflt=4000 minflt=1 d_thr=4>4,5>5,6>6,7>7 mhz=1804/2419/2841')
+    gb = {'read': 14.0, 'stock': 9.0, 'nosub': 10.0, 'b1s': 11.0}
+    for pos, k in enumerate(('read', 'stock', 'nosub', 'b1s', 'b1s', 'nosub', 'stock', 'read')):
+        c.append(P + 'cold pos=%d kern=%s d_cold_gbs=%.3f passes=50 secs=3.0 bytes_per_pass=557973504 cap4_s=2419/2419/2419/2419 cap7_s=2841/2841/2841/2841 cur4_s=2419/2419/2419/2419 '
+                     'cur7_s=2841/2841/2841/2841 ddr_cur_freq=null mhz_range=1/2/3..1/2/3,n=50 majflt=0 minflt=0 d_thr=4>4,5>5,6>6,7>7 id_vs_stock=%d' % (pos, k, gb[k], -1 if k == 'read' else 1))
+    c.append('c3-probe: r84d end s=80.0')
+    rep['kit'] = 'r51'
+    rep['blocks'].append({'block': 'r84d', 'gate': {'timeout': False, 'series': [[0, 0.3]]}, 'power_before': {'powerSave': False}, 'plugged_before': False, 'ms': 1, 'lines': c})
+    return rep
+
+
+def r51selftest():
+    base = report(parse(r50lines()))
+    assert 'R84 D' not in base
+    r = report(parse(r51lines()))
+    c0 = r.index('\n\nR84 D:'); e0 = r.find('\n', r.index('  block D: ', c0) + 1); c1 = e0 if e0 >= 0 else len(r)
+    keep = lambda t: [l for l in t.split('\n') if not l.startswith(('meta:', 'gate '))]
+    assert keep(r[:c0] + r[c1:]) == keep(base), 'block r84d must not change any other line of the report'
+    for want in ('d_id_rows=100000 d_id_mis_nosub=0 d_id_mis_b1s=0', '-> IDENTICAL', '| 4 | stock | 0/5 | 2.7000 |', '| 7 | b1s | 2/3 | 1.2000 |',
+                 'cpu 4 ratios (time): b1s / nosub 0.750, b1s / stock 0.556, nosub / stock 0.741', 'd_cold_first_gbs=0.900',
+                 'd_cold_gbs, mean of the valid ABBA cells: read 14.000 (n=2), stock 9.000 (n=2), nosub 10.000 (n=2), b1s 11.000 (n=2)', 'block D: returned',
+                 '| 4 | stock | 0/5 | 2.7000 | 2.7000/2.7000 | 22 | 1.50/1.50 | 2400>2400 2400>2400 | 2400..2400,n=30 2400..2400,n=30 | 2419>2419 2419>2419 | 6.480 |'):
+        assert want in r, (want, r[c0:])
+    r = report(parse(r51lines('offcore')))
+    assert '| 7 | nosub | 1/4 |' in r and 'VOID (off-core)' in r and 'cpu 7 ratios (time): b1s / nosub -' in r, r
+    r = report(parse(r51lines('wrong')))
+    assert '-> NOT SHOWN' in r, r
+    print('selftest r51 ok')
 
 
 if __name__ == '__main__':

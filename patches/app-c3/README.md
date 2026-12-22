@@ -232,3 +232,12 @@ On top of 0019 (kit r49, which has no README entry of its own: kit r48 + the upl
 unset with the other knobs around each native call; report `vollie-c3probe-r50-<time>.json` (kit field r50), uploaded to `r84/<name>`; kit-page
 button "Run c3 probe r50 (R84: strip v2, attribution, F under the cap, Q6_K head)". Native side: c3 0031. Details:
 `campaigns/03-dense15-5pct/reports/memo-26-work/tom-kit-r50.md`.
+
+## 0021-kit-r51.patch: kit r51 (R84 amendment 3: block D, the CPU b1s microbench)
+
+On top of 0020. sha256 `9644ea344fb0227e5fac520fe62123ecf52c84e04d7dc8826be89203bbeab416` (2026-12-22). Changes `pubspec.yaml` (1.51.0+51),
+`lib/research.dart`, `lib/settings_screen.dart`, `test/kit_lines_test.dart`, `tool/hf_selftest.dart`. Blocks `r46a`, `r46b`, `r84c`, `r84d`;
+`VOLLIE_C3_R84_B1S=1` is set and unset with the other knobs around each native call; the probe dir's `r84d-image.bin` is deleted in `finally`
+(the block unlinks it itself); report `vollie-c3probe-r51-<time>.json` (kit field r51), uploaded to `r84/<name>` when the build carries the
+results token; kit-page button "Run c3 probe r51 (R84: strip v2, attribution, F under the cap, Q6_K head, b1s CPU)". Native side: c3 0033.
+Details: `campaigns/03-dense15-5pct/reports/memo-27-work/tom-kit-r51.md`.

@@ -402,3 +402,12 @@ Host checks (*host*, `campaigns/03-dense15-5pct/reports/memo-26-work/tom-p1.md`)
 `-b 512`, `-ub 32`, `-ub 1` (Llama-2); the masked form equals the tool on the same build; gate (a) strip = stock kernel on masked inputs, 40
 chunks at `-ub 1`; gate (c) E6 on = off, 40 chunks; gate (b) Llama-2 40 % (k, v dense) on the phone's path (`--no-repack`): ratio to same-build
 stock 1.0323 at `-ub 1` (120 chunks) and 1.0335 at `-b 512` (full set). DeepSeek and Yi gates not yet run. Compiles with the NDK. Not in any kit.
+
+## 0033-r84d-b1s.patch: block r84d, the CPU b1s microbench (probe only, off unless `VOLLIE_C3_R84_B1S=1`)
+
+Applied after 0031 (kit r51's series: kit r50's + 0033; 0032 is not in it). Changes only `src/llama-vollie-probe.cpp` (431 lines, all added
+except the `known` list line). sha256 `2ea149dfe014b62d769257af429c5773376b1e8ef220a3e8b235256c36dc0625` (2026-12-22). It adds block `r84d`
+(R84 amendment 3's block D, memo-27 §6): the plain one-row Q4_0 x Q8_0 dot as stock (`ggml_vec_dot_q4_0_q8_0`'s NEON + dotprod branch), no-sub
+(0017's kernel and prep) and b1s (memo-27 §3), copied from `tools/c3_b1s_bench.c`; cells D-ID (100,000 rows, memcmp), D-HOT (cpu 4 then 7,
+ABBA) and D-COLD (cpus 4-7 over a 558 MB file-backed image, ABBA with a read cell). With the knob unset `r84d` returns -1; no other block
+changes (*host*: r46a `num` lines identical to kit r46's host gate). Details: `campaigns/03-dense15-5pct/reports/memo-27-work/tom-kit-r51.md`.
