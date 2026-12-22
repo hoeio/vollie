@@ -1190,3 +1190,5 @@ Source `reports/memo-27-work/tom-b-exit4.md`. **Certain:** R84 B's hang line com
 | 2026-12-22 | 108 (lead) | B's exit 4 traced to the persistent dispatch never completing (likely); 0034 (pers3 + wait-by-wait lines, off by default), host identity pass; next B run proposed as diagnostic. |
 
 | 2026-12-22 | 109 (lead) | Kit r51 uploaded to HF `HoeioUser/vollie-kits` `r51/` (APK sha `28db682e…4020` checked on the hub, `BUILD-r51.txt`, `SHA256SUMS`) with the owner's token (not stored). R85 waits for tag `prereg-R85` at `5b90d50` and the owner's run. |
+
+| 2026-12-23 | 110 (lead) | Kit r51's probe button and report `design` text say "R84": stale label (built as R84 amendment 3 before the block became R85). r51 is the right kit for R85 and is not rebuilt (APK hash pinned in the prereg §6). Owner: from the next kit on, only the button(s) needed for the round are shown (CLAUDE.md). |

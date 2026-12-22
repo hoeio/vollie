@@ -78,6 +78,8 @@ Vollie runs a sparse (mixture-of-experts) LLM on a 2021 phone CPU (Samsung Galax
 - **Kit APKs (owner, 2026-11-16):** upload each kit to the private Hugging Face repo `HoeioUser/vollie-kits` as
   `r<n>/<apk>`, `r<n>/BUILD-r<n>.txt`, `r<n>/SHA256SUMS`, after the pre-registration is pushed; the owner
   downloads it there. The write token is given by the owner per session; never write it into a file.
+- **Kit buttons (owner, 2026-12-23):** from the kit after r51, the research page shows only the button(s) the owner must
+  press for that round (old rounds' run buttons are removed), and the label carries the round's final R-number.
 - **You** do research, plans, pre-registrations, patch and kernel code, scripts, parsers, analysis, and keep the
   repository current. You cannot measure speed yourself.
 - The owner writes to you in Korean; reply in Korean. Repository documents are in English.
