@@ -411,3 +411,13 @@ except the `known` list line). sha256 `2ea149dfe014b62d769257af429c5773376b1e8ef
 (0017's kernel and prep) and b1s (memo-27 §3), copied from `tools/c3_b1s_bench.c`; cells D-ID (100,000 rows, memcmp), D-HOT (cpu 4 then 7,
 ABBA) and D-COLD (cpus 4-7 over a 558 MB file-backed image, ABBA with a read cell). With the knob unset `r84d` returns -1; no other block
 changes (*host*: r46a `num` lines identical to kit r46's host gate). Details: `campaigns/03-dense15-5pct/reports/memo-27-work/tom-kit-r51.md`.
+
+## 0034-r46b-b3.patch: block B diagnostic form (probe only, off unless `VOLLIE_C3_R46_B3=1` with `VOLLIE_C3_R46_V2=1`)
+
+Applied after 0033 (kit r51's tree). Changes only `src/llama-vollie-probe.cpp` (227 lines). sha256
+`29179e3843d0bd00ee6d2118f9f1e8b69fac0b67de7b4f265175e99ef10b55c6` (2026-12-22). R84's block B ended `r46 b hang at=pers exit=4`
+(*device*). With the knob, block B uses the persistent kernel pers3 (pers2 + abort read at every tile, started work-group count, tile
+progress in SVM), checks the kernel's `wg_max` (`r46 b void=wg` below 256), prints `r46 b ph rep= ph= step= t_ms=` before every wait,
+and its hang line carries the event status and the flags. Unset, block B is 0029's (*host*: r46a, r46b_c, r84c, r84d deterministic lines
+identical to the unpatched r51 tree). Not in any kit; the parser does not read the new lines yet. Details:
+`campaigns/03-dense15-5pct/reports/memo-27-work/tom-b-exit4.md`.

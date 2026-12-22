@@ -1,0 +1,227 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -3449,6 +3449,7 @@ void child(Out & o, const char * blk, const std::string & dir, double timeout) {
+     if (!strncmp(blk, "r46", 3)) env.push_back("VOLLIE_C3_R46_PROBE=1");   // r46 (0027): the child of block r46b
+     if (!strncmp(blk, "r46", 3) && getenv("VOLLIE_C3_R46_V2") && !strcmp(getenv("VOLLIE_C3_R46_V2"), "1")) env.push_back("VOLLIE_C3_R46_V2=1");   // 0029
+     if (!strncmp(blk, "r46", 3) && getenv("VOLLIE_C3_GPU_CAP_MS")) env.push_back(std::string("VOLLIE_C3_GPU_CAP_MS=") + getenv("VOLLIE_C3_GPU_CAP_MS"));   // 0029
++    if (!strncmp(blk, "r46", 3) && getenv("VOLLIE_C3_R46_B3") && !strcmp(getenv("VOLLIE_C3_R46_B3"), "1")) env.push_back("VOLLIE_C3_R46_B3=1");   // 0034
+ #if defined(__ANDROID__)
+     env.push_back("LD_LIBRARY_PATH=" + self_dir() + ":/vendor/lib64:/system/lib64");
+ #else
+@@ -5317,6 +5318,85 @@ __kernel void kernel_strip2_persistent(
+ // attribution kernel: R83's strip source with fma( replaced by mad( (nothing else), so that R84 can split the fault between (1) and (2)
+ const std::string SRC_R83M = [] { std::string s = SRC_STRIP; for (size_t k; (k = s.find("fma(")) != std::string::npos;) s.replace(k, 4, "mad("); return s; }();
+ 
++// ======== 0034-r46b-b3 (memo-27-work/tom-b-exit4.md). R84 (*device*): block B ended `r46 b hang at=pers exit=4`: a persistent dispatch
++// of 6 groups (about 12 ms of work) was not complete 4 s after its launch, and the file cannot say which form (P or N), which step, or
++// whether the kernel ever started. With VOLLIE_C3_R46_B3=1 (and VOLLIE_C3_R46_V2=1) block B uses pers3 and prints a line before every
++// wait; unset, block B is 0029's, byte for byte in what it launches and prints.
++bool b3() { const char * k = getenv("VOLLIE_C3_R46_B3"); return v2() && k && !strcmp(k, "1"); }
++// pers3 = pers2 with three additions, nothing else: (1) the abort flag fl[32] is read at every tile grab, so every form (N too, which
++// never enters the go-wait) stops at the next tile; (2) fl[64] counts work-groups that started; (3) fl[65] = (group << 8) | tiles done,
++// the last completed tile, so a stuck dispatch says how far it got. Column loop, work split, reduction and order are pers2's.
++const std::string SRC_PERS3 = std::string(HDR2) + R"r86cl(
++#ifdef HOST_FLAGS
++#define FL_T volatile global int
++#define CT_T volatile global int
++#define LDF(p) atomic_add((p), 0)
++#define STF(p, v) atomic_xchg((p), (v))
++#define INC(p) atomic_inc(p)
++#define INCS(p) atomic_inc(p)
++#else
++#define FL_T global atomic_int
++#define CT_T global atomic_int
++#define LDF(p) atomic_load_explicit((p), memory_order_acquire, memory_scope_all_svm_devices)
++#define STF(p, v) atomic_store_explicit((p), (v), memory_order_release, memory_scope_all_svm_devices)
++#define INC(p) atomic_fetch_add_explicit((p), 1, memory_order_acq_rel, memory_scope_device)
++#define INCS(p) atomic_fetch_add_explicit((p), 1, memory_order_acq_rel, memory_scope_all_svm_devices)
++#endif
++__kernel void kernel_strip3_persistent(
++        global const uint * qa, global const SCALE_T * da, global const uint * qb, global const SCALE_T * db,
++        global const float * xk, global const int * col, global const int * soff, global const int * gp, global float * dst,
++        CT_T * ctr, FL_T * fl, int ngroups, int selfgo, int cap)
++{
++    const uint g = get_local_id(1), lid = get_local_id(0);
++    __local int tile, stop;
++    __local float8 red[64 * 3];
++    if (g == 0 && lid == 0) INCS(&fl[64]);
++    for (int G = 0; G < ngroups; G++) {
++        global const int * P = gp + 8 * G;
++        global const uint * q = (P[0] ? qb : qa) + P[1];
++        global const SCALE_T * d = (P[0] ? db : da) + P[2];
++        const int K = P[3], M = P[4];
++        global const float * xg = xk + P[5]; global const int * cg = col + P[5];
++        global const int * so = soff + P[6];
++        global float * out = dst + P[7];
++        const uint NP = (uint) M / 8;
++        const int ntiles = (int)((NP + 63) / 64);
++        for (;;) {
++            if (g == 0 && lid == 0) tile = LDF(&fl[32]) != 0 ? ntiles : INC(&ctr[G]);
++            barrier(CLK_LOCAL_MEM_FENCE);
++            const int t = tile;
++            barrier(CLK_LOCAL_MEM_FENCE);
++            if (t >= ntiles) break;
++            const uint gid = (uint) t * 64 + lid;
++            const uint p = min(gid, NP - 1);
++            float8 acc = (float8)(0.0f);
++            for (uint s = g; s < (uint) K / 32; s += 4) {
++                const int a = so[s], b = so[s + 1];
++                if (a == b) continue;
++                const SC8_T sc = load_sc(d, s * (uint) M + 8 * p);
++                COLS(q, cg, xg, NP, p, a, b)
++            }
++            REDUCE_STORE(out, gid, NP)
++            barrier(CLK_LOCAL_MEM_FENCE | CLK_GLOBAL_MEM_FENCE);
++            if (g == 0 && lid == 0) {
++                const int dn = INC(&ctr[64 + G]) + 1;
++                STF(&fl[65], (G << 8) | dn);
++                if (dn == ntiles) { if (selfgo) STF(&fl[16], G + 1); else STF(&fl[0], G + 1); }
++            }
++        }
++        if (g == 0 && lid == 0) {
++            int it = 0; stop = 0;
++            while (LDF(&fl[16]) < G + 1) { if (LDF(&fl[32]) != 0 || ++it > cap) { stop = 1; break; } }
++            if (LDF(&fl[32]) != 0) stop = 1;
++            if (stop) STF(&fl[48], -(G + 1));
++        }
++        barrier(CLK_LOCAL_MEM_FENCE | CLK_GLOBAL_MEM_FENCE);
++        if (stop) return;
++    }
++    if (g == 0 && lid == 0) STF(&fl[48], ngroups);
++}
++)r86cl";
++
+ // ---- deterministic inputs: xorshift64 + Box-Muller (the same numbers on every phone)
+ struct Rng { uint64_t s; explicit Rng(uint64_t seed) : s(seed * 0x9E3779B97F4A7C15ull + 1) {}
+     uint64_t u() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s; }
+@@ -5664,12 +5744,19 @@ H (*CreateSubBuffer)(H, cl_bitfield, cl_uint, const void *, cl_int *) = nullptr;
+ void blockB(Gpu & g, Out & o, const std::string & dir) {
+     Therm th; *(void **) &CreateSubBuffer = dlsym(g.cl.lib, "clCreateSubBuffer");
+     const bool V2 = v2();   // 0029: v2 kernels; persistent dispatch sized inside the cap; every wait has a deadline, a missed one ends the child
+-    P46 ps = V2 ? build(g, o, dir, "strip2", SRC_STRIP2.c_str()) : build(g, o, dir, "strip", SRC_STRIP), pp = V2 ? build(g, o, dir, "pers2", SRC_PERS2.c_str()) : build(g, o, dir, "pers", SRC_PERS);
+-    H kst = kern(g, ps, V2 ? "kernel_gemv_strip2_q4_0_f32" : "kernel_gemv_strip_q4_0_f32"), kp = kern(g, pp, V2 ? "kernel_strip2_persistent" : "kernel_strip_persistent");
++    const bool B3 = b3(); const auto tb0 = clk::now();   // 0034: pers3, a line before every wait, a snapshot at a hang
++    P46 ps = V2 ? build(g, o, dir, "strip2", SRC_STRIP2.c_str()) : build(g, o, dir, "strip", SRC_STRIP), pp = B3 ? build(g, o, dir, "pers3", SRC_PERS3.c_str()) : V2 ? build(g, o, dir, "pers2", SRC_PERS2.c_str()) : build(g, o, dir, "pers", SRC_PERS);
++    H kst = kern(g, ps, V2 ? "kernel_gemv_strip2_q4_0_f32" : "kernel_gemv_strip_q4_0_f32"), kp = kern(g, pp, B3 ? "kernel_strip3_persistent" : V2 ? "kernel_strip2_persistent" : "kernel_strip_persistent");
+     uint64_t caps = 0; g.cl.GetDeviceInfo(g.dev, 0x1053, sizeof caps, &caps, nullptr); cl_uint cu = 0; g.cl.GetDeviceInfo(g.dev, 0x1002, sizeof cu, &cu, nullptr);
+     o.line("r46 b setup groups=%d wg=%d reps=%d keep=0.6 strip=%d pers=%d svm_caps=0x%llx compute_units=%u subbuf=%d cap=%d", NG46, NWG46, NREP46, kst ? 1 : 0, kp ? 1 : 0,
+            (unsigned long long) caps, cu, CreateSubBuffer ? 1 : 0, CAP46);
+     if (!kst || !kp || !CreateSubBuffer) { o.line("r46 b error=setup"); return; }
++    if (B3) {   // 0034: the persistent kernel's own limits; a work-group of 256 above its wg_max is not launched
++        size_t wg = 0; uint64_t pm = 0, lm = 0; g.cl.GetKernelWorkGroupInfo(kp, g.dev, 0x11B0, sizeof wg, &wg, nullptr);
++        g.cl.GetKernelWorkGroupInfo(kp, g.dev, 0x11B4, sizeof pm, &pm, nullptr); g.cl.GetKernelWorkGroupInfo(kp, g.dev, 0x11B2, sizeof lm, &lm, nullptr);
++        o.line("r46 b kinfo kern=pers3 wg_max=%zu private_b=%llu local_b=%llu need=256 t_ms=%.1f", wg, (unsigned long long) pm, (unsigned long long) lm, us(tb0, clk::now()) / 1e3);
++        if (wg < 256) { o.line("r46 b void=wg wg_max=%zu", wg); return; }
++    }
+     // two big buffers per shape (q, d), 16 copies each; one kept list per group (seed G + 1); per-group sub-buffers for the launched form
+     QM m[2]; make_qm(m[0], 11008, 4096, 4600, false, false); make_qm(m[1], 4096, 11008, 4601, false, false);
+     const int NCP = NG46 / 2; cl_int e = 0; H bq[2] = {}, bd[2] = {};
+@@ -5704,7 +5791,28 @@ void blockB(Gpu & g, Out & o, const std::string & dir) {
+     // 0029: v2 sizing. Pre-flight per shape, then one full launch per shape; the persistent dispatch gets as many groups (even, at
+     // most 32) as fit in 0.75 x cap at the slower launch; fewer than 2: block void (cap). Poll cap 2^16, joiner watchdog 0.1 s.
+     int ngr = NG46; const int capp = V2 ? CAP46V2 : CAP46; const double wds = V2 ? 0.1 : 2.0; const double capu = cap_us();
+-    auto hang_exit = [&](const char * at) { o.line("r46 b hang at=%s exit=4", at); fflush(nullptr); _exit(4); };   // a stuck queue: the child ends, the driver frees it
++    // 0034: where block B is (repeat, phase L/P/N, step) and what a stuck dispatch looks like: the event's status (3 queued, 2 submitted,
++    // 1 running, 0 complete), the kernel's flags (fl0 done signal, fl16 go, fl32 abort, fl48 exit, fl64 work-groups started, fl65 progress)
++    int b_rep = -1; char b_ph = '-'; H b_ev = nullptr; std::atomic<int> b_seen{0};
++    auto tms = [&] { return us(tb0, clk::now()) / 1e3; };
++    auto ph = [&](const char * step) { if (B3) o.line("r46 b ph rep=%d ph=%c step=%s t_ms=%.1f", b_rep, b_ph, step, tms()); };
++#if defined(VOLLIE_R46_HOST_TEST)
++    int hb[256] = {}; bool hbv = false;   // the host's flags are a cl_mem buffer: read back after the dispatch only (step=done)
++    auto fv = [&](int i) { return hbv ? hb[i] : -1; };
++#else
++    auto fv = [&](int i) { return fl ? ld(fl + i) : -1; };
++#endif
++    auto snap = [&]() {
++        cl_int es = -99; if (b_ev) XC.GetEventInfo(b_ev, 0x11D3, sizeof es, &es, nullptr);
++        char b[256]; const int pg = fv(65);
++        snprintf(b, sizeof b, "ev_status=%d fl0=%d fl16=%d fl32=%d fl48=%d wg_started=%d prog_group=%d prog_tiles=%d joiner_seen=%d", es, fv(0), fv(16), fv(32), fv(48), fv(64),
++                 pg < 0 ? -1 : pg >> 8, pg < 0 ? -1 : pg & 255, b_seen.load());
++        return std::string(b);
++    };
++    auto hang_exit = [&](const char * at) {   // a stuck queue: the child ends, the driver frees it
++        if (B3) o.line("r46 b hang at=%s rep=%d ph=%c t_ms=%.1f %s exit=4", at, b_rep, b_ph, tms(), snap().c_str());
++        else o.line("r46 b hang at=%s exit=4", at);
++        fflush(nullptr); _exit(4); };
+     if (V2 && !e) {
+         double pmax = 0; int trip = 0;
+         for (int G = 0; G < 2 && !trip; G++) {
+@@ -5724,20 +5832,20 @@ void blockB(Gpu & g, Out & o, const std::string & dir) {
+     }
+     // launched form: 32 launches, each waited by clFlush + event spin, on the profiling queue, from cpu 4
+     auto launched = [&](double & dev, double & wall, cl_int & err) {
+-        Aff aff; prep(L4, true); std::vector<H> ev(NG46, nullptr); err = 0; const auto t0 = clk::now();
+-        for (int G = 0; G < ngr && !err; G++) { err = strip(g, kst, sq[G], sd[G], gl[G], dl[G], m[G % 2].K, m[G % 2].M, g.qp, &ev[G]); if (!err) err = XC.Flush(g.qp); if (!err) err = spin_ev(ev[G]); }
++        ph("ramp"); Aff aff; prep(L4, true); std::vector<H> ev(NG46, nullptr); err = 0; ph("launch"); const auto t0 = clk::now();
++        for (int G = 0; G < ngr && !err; G++) { err = strip(g, kst, sq[G], sd[G], gl[G], dl[G], m[G % 2].K, m[G % 2].M, g.qp, &ev[G]); if (!err) err = XC.Flush(g.qp); b_ev = ev[G]; if (!err) err = spin_ev(ev[G]); }
+         if (V2 && err == EV_DL) hang_exit("launched");
+-        wall = secs(t0, clk::now()) * 1e6; g.cl.Finish(g.qp); dev = 0;
++        wall = secs(t0, clk::now()) * 1e6; ph("finish"); g.cl.Finish(g.qp); dev = 0; b_ev = nullptr;
+         for (H x : ev) if (x) { dev += evs(g, x) * 1e6; g.cl.ReleaseEvent(x); }
+     };
+     // persistent form: join (a joiner on cpu 7 answers each done signal) or no-wait (go flag pre-set)
+     auto pers = [&](bool join, H dst, double & dev, double & wall, int & wd, int & ex, double & jp50, cl_int & err) {
+-        std::vector<int> z(128, 0); err = XC.EnqueueWriteBuffer(g.q, ctr, 1, 0, 512, z.data(), 0, nullptr, nullptr); wd = 0; ex = 0; jp50 = -1;
++        ph("zero"); std::vector<int> z(128, 0); err = XC.EnqueueWriteBuffer(g.q, ctr, 1, 0, 512, z.data(), 0, nullptr, nullptr); wd = 0; ex = 0; jp50 = -1; b_seen = 0;
+ #if defined(VOLLIE_R46_HOST_TEST)
+         int init[256] = {}; init[16] = join ? 0 : (1 << 30); if (!err) err = XC.EnqueueWriteBuffer(g.q, hfl, 1, 0, sizeof init, init, 0, nullptr, nullptr);
+         const int selfgo = join ? 1 : 0;
+ #else
+-        for (int i = 0; i < 64; i++) st(fl + i, 0);
++        for (int i = 0; i < (B3 ? 128 : 64); i++) st(fl + i, 0);
+         st(fl + 16, join ? 0 : (1 << 30)); const int selfgo = 0;
+ #endif
+         const int ng = ngr, cap = capp; cl_int a = 0; cl_uint i = 0;
+@@ -5758,17 +5866,28 @@ void blockB(Gpu & g, Out & o, const std::string & dir) {
+             for (int G = 0; G < ng; G++) {
+                 unsigned it = 0;
+                 while (ld(fl) < G + 1) if (!(++it & 255) && secs(t0, clk::now()) > wds) { st(fl + 32, 1); wd = 1; return; }
+-                seen.push_back(us(t0, clk::now())); st(fl + 16, G + 1);
++                seen.push_back(us(t0, clk::now())); st(fl + 16, G + 1); if (B3) b_seen++;
+             }
+         });
++        if (cpu_join) ph("ramp");
+         while (cpu_join && !ready.load()) sleep_s(0.001);
+-        const size_t gws[2] = { (size_t) NWG46 * 64, 4 }, lws[2] = { 64, 4 }; H ev = nullptr; const auto t0 = clk::now();
++        const size_t gws[2] = { (size_t) NWG46 * 64, 4 }, lws[2] = { 64, 4 }; H ev = nullptr; ph("enqueue"); const auto t0 = clk::now();
+         err = g.cl.EnqueueNDRangeKernel(g.qp, kp, 2, nullptr, gws, lws, 0, nullptr, &ev); if (!err) err = XC.Flush(g.qp);
+-        go = 1;
+-        if (jt.joinable()) jt.join();
+-        if (!err && ev) { const cl_int s = spin_ev(ev); if (s == EV_DL) { wd = 1; st(fl + 32, 1); if (V2 && spin_ev(ev) == EV_DL) hang_exit("pers"); } }
+-        g.cl.Finish(g.qp); wall = secs(t0, clk::now()) * 1e6;
+-        dev = ev ? evs(g, ev) * 1e6 : -1; if (ev) g.cl.ReleaseEvent(ev);
++        go = 1; b_ev = ev;
++        if (jt.joinable()) { ph("join"); jt.join(); }
++        if (B3 && wd) o.line("r46 b ph rep=%d ph=%c step=joiner_watchdog t_ms=%.1f %s", b_rep, b_ph, tms(), snap().c_str());
++        if (!err && ev) { ph("wait"); const cl_int s = spin_ev(ev); if (s == EV_DL) { wd = 1; st(fl + 32, 1);
++            if (B3) o.line("r46 b ph rep=%d ph=%c step=abort_wait t_ms=%.1f %s", b_rep, b_ph, tms(), snap().c_str());
++            if (V2 && spin_ev(ev) == EV_DL) hang_exit("pers"); } }
++        ph("finish"); g.cl.Finish(g.qp); wall = secs(t0, clk::now()) * 1e6;
++#if defined(VOLLIE_R46_HOST_TEST)
++        if (B3) hbv = !g.cl.EnqueueReadBuffer(g.q, hfl, 1, 0, sizeof hb, hb, 0, nullptr, nullptr);
++#endif
++        if (B3) o.line("r46 b ph rep=%d ph=%c step=done t_ms=%.1f err=%d wd=%d %s", b_rep, b_ph, tms(), err, wd, snap().c_str());
++#if defined(VOLLIE_R46_HOST_TEST)
++        hbv = false;
++#endif
++        b_ev = nullptr; dev = ev ? evs(g, ev) * 1e6 : -1; if (ev) g.cl.ReleaseEvent(ev);
+ #if defined(VOLLIE_R46_HOST_TEST)
+         int back[256] = {}; g.cl.EnqueueReadBuffer(g.q, hfl, 1, 0, sizeof back, back, 0, nullptr, nullptr); ex = back[48];
+ #else
+@@ -5784,12 +5903,15 @@ void blockB(Gpu & g, Out & o, const std::string & dir) {
+         double ld_ = -1, lw = -1, pd = -1, pw = -1, nd = -1, nw = -1, jp = -1, jn = -1; int wdp = 0, wdn = 0, exp_ = 0, exn = 0; cl_int el = 0, ep = 0, en = 0;
+         Samp s; s.start();
+         static const char * ORD[3] = { "LPN", "NPL", "PLN" }; const char * ord = ORD[r % 3];
++        b_rep = r; b_ph = '-'; ph(ord);
+         for (const char * c = ord; *c; c++) {
++            b_ph = *c;
+             if (*c == 'L') launched(ld_, lw, el);
+             else if (*c == 'P') pers(true, dP, pd, pw, wdp, exp_, jp, ep);
+             else pers(false, dN, nd, nw, wdn, exn, jn, en);
+         }
+         s.end();
++        b_ph = '-'; ph("cmp");
+         const long dp = el || ep ? -1 : cmp(dP), dn = el || en ? -1 : cmp(dN);
+         const double j = pd > 0 && nd > 0 ? (pd - nd) / (ngr - 1) : -1, f = nd > 0 ? ld_ / nd : -1;
+         if (!wdp && !wdn && pd > 0 && nd > 0) { jf.push_back(j); rf.push_back(f); }
