@@ -1176,3 +1176,9 @@ Source `reports/R84-result.md` (Clyde; *device* unless marked). **A kill:** kg a
 **Open for the owner:** whether B16 continues (needs a step-change strip kernel, S1, and a new device cell) or is reported as a below-goal stack; R85 (b1s, CPU-only, independent of B16) still ready.
 
 | 2026-12-22 | 106 (lead) | R84 scored: A kill (kg 3.16, A2 25.2 GB/s), A-E6 kill, B void, C kill (q6k4g wg_max 128); fma() was R83's cause; Z5 at measured kg 12.99 / 10.32 / 10.17 (*estimated*): main line below 12 on two subjects. |
+
+## Update 2026-12-22 (owner: R85 and B next)
+
+Owner (2026-12-22, after the R84 result and the duration check): proceed with R85 (b1s microbench) and with B (fix R84 B's exit 4, then re-measure; B was void, so a re-run is a new measurement, not a re-score). A is not re-run (complete, kill). R84's short run (7.5 min against 8 to 19) is explained: A's v2 launches about 1.5 ms (74 s), B exited early (26 s), C lost its `q6k4g` cells (54 s). R85 §6 filled with kit r51 as built (no results upload token; the owner sends the report by hand). Next: owner tags `prereg-R85` on this commit and gives the `vollie-kits` write token for `r51/`; Tom diagnoses B's exit 4 on the host.
+
+| 2026-12-22 | 107 (lead) | Owner: R85 and B. R85 §6 filled (kit r51 sha `28db682e…4020`, no upload token); waits for tag `prereg-R85` and the r51 upload. Tom on B's exit 4. |

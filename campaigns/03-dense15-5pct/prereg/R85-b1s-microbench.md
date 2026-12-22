@@ -158,8 +158,8 @@ Reasons, in short:
 
 | file | sha256 |
 |---|---|
-| `vollie-c3-probe-r51.apk` (versionCode 51) | *to fill* |
-| `BUILD-r51.txt` / `SHA256SUMS` | *to fill* |
+| `vollie-c3-probe-r51.apk` (versionCode 51, built without the results upload token: the owner sends the report by hand) | `28db682e63e3fe56e157ea5854ca368fa76a9a633757b3e0c1794f579fe64020` |
+| `BUILD-r51.txt` / `SHA256SUMS` | `dc53280a44eab7da5a9ee8a45fe0f3f103c6ed812f8e85765bd86313dc7c5fd7` / `ad85698168b833576934edbc4ee1e7a8c6c530580a947a463ed9e91a94dd1464` |
 | block D source patch `patches/llama.cpp-c3/0033-r84d-b1s.patch` | `2ea149dfe014b62d769257af429c5773376b1e8ef220a3e8b235256c36dc0625` |
 | app patch `patches/app-c3/0021-kit-r51.patch` | `9644ea344fb0227e5fac520fe62123ecf52c84e04d7dc8826be89203bbeab416` |
 | `tools/c3_b1s_bench.c` (the kernels block D copies) | `2fdb48e42d480fc83c7ea5cfc1c0617e9f965cfc15492b6420469002c24c6d41` |
