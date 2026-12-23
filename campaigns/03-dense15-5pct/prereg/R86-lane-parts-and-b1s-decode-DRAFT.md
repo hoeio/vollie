@@ -61,11 +61,29 @@ A part 1 fault does not void part 2, and the reverse. Fewer than 2 complete quad
 
 ## 5. The run, for the owner
 
-To be completed with the kit. One run button and one save button; the saved file is named by its own kit number.
+1. Create the tag `prereg-R86` on the commit the lead names (the one that takes "DRAFT" out of this file's name).
+2. Download `r52/vollie-c3-probe-r52.apk` from `HoeioUser/vollie-kits`; `shasum -a 256` must print the value in section 6. Install it over r51 without uninstalling; the models stay.
+3. Restart the phone. Charger out, power saving off, other apps closed. Leave it alone for 60 minutes with the screen off.
+4. Open the kit page, choose the session label (deep-sleeping list on or off) and check that the three models are listed.
+5. Press **Run R86** once and do not touch the phone. Part 1 takes about 5 to 15 min, then a cool-down gate of at most 10 min, then part 2, about 65 min.
+6. Both parts are saved to Downloads when they end. If something stopped, press **Save R86 results (kit r52) to Downloads**, then **Run R86** again; a finished part 1 is not repeated.
+7. Send every `vollie-c3probe-r52-*.json` and `vollie-research-r52-*.json`, void or cut ones too.
 
 ## 6. Build under test
 
-To be filled from Tom's build record.
+Tom's build record: `reports/memo-28-work/tom-kit-r52.md` section 5 (built 2026-12-24, 01:33 to 02:15). The lead checked the APK, the two libraries, the button labels and the absence of 0037 on the finished file.
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r52.apk` (1.52.0+52, 16,930,390 B) | `90ee99664b42d80ec73ffbf894b5f0b9d12351e46e7aa20eafca292a21925803` |
+| `BUILD-r52.txt` | `7110f865e3c1b60db2a3870e9b156a8777e3f4fc16163bb7c4397762a08f45fb` |
+| `libllama.so` | `448054f1884440e04a6d9a73c896e7516a25516efd6e5e39083d07eb20b6410f` |
+| `libggml-cpu-android_armv8.2_2.so` | `e8271f67937c4e81559937027b4a0c3632c0dac788acee6f61d2abe0769c429f` |
+| patch 0035 (b1s) | `9dbce4abe66a77ad3ab35aecca00f487b358d16d69e1c716149ff5ee7677b2cd` |
+| patch 0036 (r86 probe) | `7094e0589ef9ab990d1b5034de90b9940d748932af1a16ef14341381aa01dd5d` |
+| app patch 0022 | `8f5a30ae1abc3e749868de8ed05c697e243d261331c7ad5cd6bd26e9020c27c2` |
+
+`BUILD-r52.txt` calls the kit provisional until the b1s gates pass. This file stays a draft until `reports/memo-27-work/tom-b1s-runtime.md` records that pass.
 
 ## 7. Definitions fixed after the probe code was built (2026-12-23, no device data exists)
 

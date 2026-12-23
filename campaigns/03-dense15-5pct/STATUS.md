@@ -1370,3 +1370,9 @@ Owner, 2026-12-23: "네, HS 품질 검사를 먼저 돌려주세요". The chain 
 b1s gates: Tom left out one optional arm for time, DeepSeek `-ub 1` no-sub (its log says NOT RUN). The arms the b1s verdict needs (base, unset, b1s, broken control) all stay.
 
 | 2026-12-23 | 134 (lead) | Owner put E30-3 before T53; night chain restarted; one optional b1s arm not run. |
+
+## Update 2026-12-24 02:30 (kit r52 built, provisional)
+
+Kit r52 (R86) is built and checked on the host (`reports/memo-28-work/tom-kit-r52.md` section 5); APK sha256 `90ee9966…5803`. Not uploaded. The R86 draft now has sections 5 and 6. It becomes the pre-registration when the last b1s gate passes (DeepSeek `-ub 1`, running). Then: owner's token, upload, tag `prereg-R86`, run.
+
+| 2026-12-24 | 135 (lead) | Kit r52 built (provisional until the b1s gates pass); R86 draft sections 5 and 6 filled. |

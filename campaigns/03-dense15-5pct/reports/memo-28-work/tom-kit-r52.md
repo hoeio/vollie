@@ -120,3 +120,47 @@ below is *host*.
 - `tools/c3_decode_parse.py` `d87e319efac77599a244e417ad0beaf52df3602a5d398f2bb070589e32cc35c1`
 - `patches/llama.cpp-c3/0036-r86-lane-parts.patch` `7094e0589ef9ab990d1b5034de90b9940d748932af1a16ef14341381aa01dd5d` (unchanged)
 - `tools/c3_probe_parse.py` `ded2b328cd134744ff7b9caacbc87763241e5448dc27e5f55209f07a282989dd` (unchanged since the probe hand-off)
+
+## 5. Build record (2026-12-24, PROVISIONAL)
+
+The kit is provisional until `memo-27-work/tom-b1s-runtime.md` says the b1s gates (0035) passed. If a gate fails, it is withdrawn.
+
+**Inputs.** Hashes were checked before the build:
+- 0035 `9dbce4ab…`
+- 0036 `7094e058…`
+- app 0022 `8f5a30ae…`
+
+0037 is not in the kit.
+
+**Tree.** `lab/llama.cpp-c3r52` is a copy of `lab/llama.cpp-c3r84` with 0035 and 0036 applied.
+- The first attempt stopped at the script's step 1 (the tree check), because my rsync exclude `/build-*` had also dropped the tracked
+  `build-xcframework.sh`. I restored it with `git checkout`, and step 1 then passed.
+
+**Build.** `tools/c2_build_kit.sh` ran with the documented arguments under `taskpolicy -b nice -n 19`:
+- `CMAKE_BUILD_PARALLEL_LEVEL=2` and `GRADLE_OPTS=-Dorg.gradle.workers.max=2`.
+- It started once free memory was at least 40 %, at 01:33, and finished at 02:15 with rc 0.
+- The log is `lab/c3/r52-kit-build.log`.
+- I stopped the Gradle and Kotlin daemons that the build had started (my PIDs only).
+
+| file | sha256 |
+|---|---|
+| `lab/dist-c3/r52/vollie-c3-probe-r52.apk` (versionCode 52, versionName 1.52.0, 16,930,390 B, package `com.insaneutils.vollie.c2`) | `90ee99664b42d80ec73ffbf894b5f0b9d12351e46e7aa20eafca292a21925803` |
+| `lab/dist-c3/r52/BUILD-r52.txt` (the script's record, plus the provisional and no-token lines) | `7110f865e3c1b60db2a3870e9b156a8777e3f4fc16163bb7c4397762a08f45fb` |
+| `lab/dist-c3/r52/SHA256SUMS` | `5d5e8b19b9108dd10f26df51396c934c5bd0687870750634ceade087f4406822` |
+| `libllama.so` | `448054f1884440e04a6d9a73c896e7516a25516efd6e5e39083d07eb20b6410f` |
+| `libggml-cpu-android_armv8.2_2.so` | `e8271f67937c4e81559937027b4a0c3632c0dac788acee6f61d2abe0769c429f` |
+
+**APK checks (*host*).**
+- CPU module:
+  - It carries `VOLLIE_Q4_B1S` and the 0035 symbol.
+  - It has no r86 strings, by design: R86 lives in the probe.
+- `libllama.so`:
+  - It carries the r86 probe strings (`VOLLIE_C3_R86`, `r86 z cold`, `r86 j cell`) and r84d's b1s strings.
+- 0037 strings (`VOLLIE_C3_LANE*`, `c3 0037`) are absent from both libraries.
+- Signature: apksigner verifies it (v2). The certificate SHA-256 is `c49dde85…1716`, the same Android Debug certificate as r51, so the
+  kit installs over r51.
+- `libapp.so`:
+  - The one run button is "Run R86 (kit r52: …)", and the one save button is "Save R86 results (kit r52) to Downloads".
+  - None of the older run or save labels remain.
+  - The app's own "Run phone test" stays, as before.
+- Tests: `flutter test -j 1` passed 49 tests.
