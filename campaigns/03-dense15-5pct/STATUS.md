@@ -1257,3 +1257,11 @@ the pinned `claude-opus-5-5`.
 - Nothing is decided. The lead writes the joint memo when lane A's report and Tom's gates are in.
 
 | 2026-12-23 | 119 (lead) | memo-28 lanes C and D in: pins refused by core control (one A78 isolated), decode gain 1 to 4 % (*estimated*); goal judged P 0.01; k1zm proposed. Waiting for lane A and Tom. |
+
+## Update 2026-12-23 (memo-28 joint memo)
+
+Source `reports/memo-28-after-r84-r85.md` (all tok/s *estimated*). From measured parts nothing reaches 12 on all three: CPU only about 5.6 to 6.9; lane without a GPU column kernel 10.23 / 9.03 / 8.90 at 2,150. The lead priced the new parts
+together: 12 on all three needs S2 at kg 1.1, K1 at 20.8 GB/s and 34 µs joins (15.60 / 12.60 / 12.06), or S2 at 1.5 with F (12.16 on DeepSeek), only at 2,150; P about 0.01 (judgement). Middling values give 10 to 12. The CPU-only column rule is worth nothing
+beside dense b1s; P1 matters only on a lane. T43 (k1zm) and T44 (S2, M) handed to Tom instances on the host, lines in memo section 5. **Owner decisions open:** the goal (keep, lower, close); the next device kit (b1s decode arm T46, GPU block T47 if T44 passes).
+
+| 2026-12-23 | 120 (lead) | memo-28 joint memo: no measured stack reaches 12 on all three; combined unbuilt parts reach it only at 2,150, P 0.01; T43, T44 started on the host; owner to decide the goal and the next kit. |
