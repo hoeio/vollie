@@ -1,0 +1,88 @@
+All outputs *estimated*; inputs *device* unless said. Triples Yi / Llama-2 / DeepSeek. PD start (token-1 excess 0).
+pass budget at 12 = (83.33 - spread) x 32 / 33 (the app's unused 33rd graph is in the metric): 79.4 / 76.6 / 77.5 ms
+
+== 1a. where the token goes, ms per metric token (pass terms x 33 / 32 are shown as 'pass'; unused graph and spread outside) ==
+  AS + KS, K1 16.6, measured joins (best from measured parts); state 2,150
+              FFN mv attn mv KV attn  head  joins  wait other   pass unused spread  token  tok/s  joins  GB read GPU+CPU  joint GB/s  need
+  Yi            50.9    15.5     0.0   6.8   12.5   4.7   3.0   93.4    2.9    1.4   97.7  10.23    128  1.39+1.08=2.47        37.2  47.1 GB/s at this overhead 27.0
+  Llama-2       51.7    27.7     0.2   3.4   12.5   4.0   3.7  103.2    3.2    4.3  110.8   9.03    128  1.70+1.30=2.99        37.7  56.7 GB/s at this overhead 23.8
+  DeepSeek      49.8    26.2     0.0  10.9   11.7   3.3   3.8  105.7    3.3    3.4  112.4   8.90    120  1.59+1.25=2.83        37.3  59.4 GB/s at this overhead 29.8
+  AS + KS, K1 16.6, measured joins (best from measured parts); state 1,555
+              FFN mv attn mv KV attn  head  joins  wait other   pass unused spread  token  tok/s  joins  GB read GPU+CPU  joint GB/s  need
+  Yi            50.9    16.5     0.0   8.7   12.5   4.7   4.1   97.3    3.0    1.4  101.8   9.83    128  1.41+1.07=2.48        36.8  50.1 GB/s at this overhead 30.0
+  Llama-2       51.7    29.2     0.0   4.3   12.5   4.0   5.1  106.8    3.3    4.3  114.4   8.74    128  1.73+1.26=2.99        37.0  59.0 GB/s at this overhead 25.9
+  DeepSeek      49.8    26.9     0.3  13.9   11.7   3.3   5.3  111.1    3.5    3.4  118.0   8.48    120  1.61+1.23=2.83        37.0  65.9 GB/s at this overhead 34.5
+  AS + KS, k1zm 20.8, chain 68 us (R86 Z and J pass, K killed); state 2,150
+              FFN mv attn mv KV attn  head  joins  wait other   pass unused spread  token  tok/s  joins  GB read GPU+CPU  joint GB/s  need
+  Yi            43.8    14.7     0.1   6.8    8.7   0.0   3.0   77.1    2.4    1.4   80.9  12.36    128  1.43+1.06=2.49        42.5  40.9 GB/s at this overhead 18.6
+  Llama-2       44.9    26.3     0.3   3.4    8.7   0.0   3.7   87.3    2.7    4.3   94.3  10.60    128  1.71+1.28=2.99        42.0  49.4 GB/s at this overhead 16.1
+  DeepSeek      42.9    24.7     0.0  10.9    8.2   0.0   3.8   90.5    2.8    3.4   96.7  10.34    120  1.66+1.20=2.85        42.2  52.2 GB/s at this overhead 22.9
+  AS + KS, k1zm 20.8, chain 68 us (R86 Z and J pass, K killed); state 1,555
+              FFN mv attn mv KV attn  head  joins  wait other   pass unused spread  token  tok/s  joins  GB read GPU+CPU  joint GB/s  need
+  Yi            43.8    15.9     0.0   8.7    8.7   0.0   4.1   81.2    2.5    1.4   85.1  11.75    128  1.46+1.04=2.50        41.9  43.1 GB/s at this overhead 21.5
+  Llama-2       44.9    27.8     0.0   4.3    8.7   0.0   5.1   90.8    2.8    4.3   98.0  10.21    128  1.75+1.24=2.99        41.1  51.1 GB/s at this overhead 18.1
+  DeepSeek      42.9    25.4     0.3  13.9    8.2   0.0   5.3   95.9    3.0    3.4  102.3   9.78    120  1.67+1.18=2.85        41.8  57.1 GB/s at this overhead 27.6
+  S2 kg 1.1, k1zm 20.8, chain 34 us (memo-28's passing row); state 2,150
+              FFN mv attn mv KV attn  head  joins  wait other   pass unused spread  token  tok/s  joins  GB read GPU+CPU  joint GB/s  need
+  Yi            34.9    11.7     0.1   6.8    4.4   0.0   3.0   60.8    1.9    1.4   64.1  15.60    128  1.14+0.81=1.95        41.9  29.9 GB/s at this overhead 14.2
+  Llama-2       35.9    25.2     0.3   3.4    4.4   0.0   3.7   72.8    2.3    4.3   79.4  12.60    128  1.50+1.07=2.56        42.0  39.5 GB/s at this overhead 11.7
+  DeepSeek      34.6    23.7     0.0  10.9    4.1   0.0   3.8   77.1    2.4    3.4   82.9  12.06    120  1.43+1.03=2.45        42.1  41.8 GB/s at this overhead 18.8
+  S2 kg 1.1, k1zm 20.8, chain 34 us (memo-28's passing row); state 1,555
+              FFN mv attn mv KV attn  head  joins  wait other   pass unused spread  token  tok/s  joins  GB read GPU+CPU  joint GB/s  need
+  Yi            34.9    12.6     0.0   8.7    4.4   0.0   4.1   64.7    2.0    1.4   68.1  14.68    128  1.16+0.79=1.95        41.1  31.3 GB/s at this overhead 17.2
+  Llama-2       35.9    26.6     0.0   4.3    4.4   0.0   5.1   76.3    2.4    4.3   83.0  12.05    128  1.53+1.03=2.56        41.0  40.8 GB/s at this overhead 13.8
+  DeepSeek      34.6    24.4     0.3  13.9    4.1   0.0   5.3   82.5    2.6    3.4   88.4  11.31    120  1.44+1.01=2.45        41.6  45.4 GB/s at this overhead 23.5
+  CPU only at the 1,555 cap, S1 (no-sub + b1s c 1.125 + H1 + KV1 on Yi), token-1 excess as R81 measured:
+  Yi            95.0    26.5     2.7   8.7    0.0   0.0   3.8  136.7    4.3    5.0  146.0   6.85      0  3.11 at 25.6 GB/s; 12 needs the body in 60.7 ms = 51.3 GB/s (CPU reads 29.9)
+  Llama-2       94.7    47.0     8.1   4.3    0.0   0.0   4.8  158.9    5.0   11.0  174.9   5.72      0  3.64 at 25.7 GB/s; 12 needs the body in 52.9 ms = 68.9 GB/s (CPU reads 29.9)
+  DeepSeek      88.5    43.9     6.6  13.9    0.0   0.0   5.0  157.8    4.9   10.4  173.2   5.77      0  3.42 at 25.8 GB/s; 12 needs the body in 45.2 ms = 75.5 GB/s (CPU reads 29.9)
+
+== 1b. frontier for 12: body GB per token <= joint GB/s x (pass budget - overhead) ==
+  overhead = head + KV attention + joins + wait + other. Rows: overhead cases; columns: joint rate (GB/s of bytes really read).
+  rates: 29.9 CPU alone (R69, R72); 41.3 CPU+GPU (R74); 45.2 bus sum (R76 x4s); 51.0 LPDDR5 nominal (recalled)
+  state 2,150: GB the body may read per token (full Q4_0 body 3.11 / 3.64 / 3.42; P1 strips everywhere would read 1.95 / 2.35 / 2.26, k and v counted as strips)
+   overhead as AS + KS with measured joins  26.0 / 23.9 / 29.8 ms -> 29.9: 1.60 / 1.58 / 1.43 | 41.3: 2.20 / 2.18 / 1.97 | 45.2: 2.41 / 2.38 / 2.16 | 51.0: 2.72 / 2.69 / 2.44
+   overhead as AS + KS with chain 68 us     18.6 / 16.1 / 22.9 ms -> 29.9: 1.82 / 1.81 / 1.63 | 41.3: 2.51 / 2.50 / 2.26 | 45.2: 2.75 / 2.74 / 2.47 | 51.0: 3.10 / 3.09 / 2.78
+   overhead as AS + KS with chain 34 us     14.3 / 11.7 / 18.8 ms -> 29.9: 1.95 / 1.94 / 1.75 | 41.3: 2.69 / 2.68 / 2.42 | 45.2: 2.94 / 2.93 / 2.65 | 51.0: 3.32 / 3.31 / 2.99
+   overhead as AS + KS with F               12.5 / 10.0 / 17.2 ms -> 29.9: 2.00 / 1.99 / 1.80 | 41.3: 2.76 / 2.75 / 2.49 | 45.2: 3.02 / 3.01 / 2.73 | 51.0: 3.41 / 3.40 / 3.08
+   floor: head (H1) + other only         9.8 / 7.1 / 14.8 ms -> 29.9: 2.08 / 2.08 / 1.88 | 41.3: 2.87 / 2.87 / 2.59 | 45.2: 3.15 / 3.14 / 2.84 | 51.0: 3.55 / 3.54 / 3.20
+  state 1,555: GB the body may read per token (full Q4_0 body 3.11 / 3.64 / 3.42; P1 strips everywhere would read 1.95 / 2.35 / 2.26, k and v counted as strips)
+   overhead as AS + KS with measured joins  29.1 / 26.0 / 34.4 ms -> 29.9: 1.50 / 1.51 / 1.29 | 41.3: 2.08 / 2.09 / 1.78 | 45.2: 2.27 / 2.29 / 1.95 | 51.0: 2.57 / 2.58 / 2.20
+   overhead as AS + KS with chain 68 us     21.5 / 18.1 / 27.6 ms -> 29.9: 1.73 / 1.75 / 1.49 | 41.3: 2.39 / 2.42 / 2.06 | 45.2: 2.62 / 2.64 / 2.26 | 51.0: 2.95 / 2.98 / 2.55
+   overhead as AS + KS with chain 34 us     17.2 / 13.8 / 23.5 ms -> 29.9: 1.86 / 1.88 / 1.61 | 41.3: 2.57 / 2.60 / 2.23 | 45.2: 2.81 / 2.84 / 2.44 | 51.0: 3.18 / 3.21 / 2.75
+   overhead as AS + KS with F               15.4 / 12.0 / 21.9 ms -> 29.9: 1.91 / 1.93 / 1.66 | 41.3: 2.64 / 2.67 / 2.30 | 45.2: 2.89 / 2.92 / 2.51 | 51.0: 3.26 / 3.29 / 2.84
+   floor: head (H1) + other only         12.8 / 9.4 / 19.2 ms -> 29.9: 1.99 / 2.01 / 1.74 | 41.3: 2.75 / 2.78 / 2.41 | 45.2: 3.01 / 3.04 / 2.64 | 51.0: 3.40 / 3.43 / 2.97
+
+== 2. if R86 kills GPU column sparsity: GPU dense rows only (CPU strips, KS, head CPU + H1); tok/s 2,150 | 1,555 ==
+  4 stages, K1 16.6, measured joins                                                      10.23 / 9.03 / 8.90 | 9.83 / 8.74 / 8.48   joins 128 / 128 / 120
+  FF (FFN one stage), K1 16.6, measured joins                                            10.73 / 9.32 / 9.22 | 10.28 / 9.01 / 8.77   joins 96 / 96 / 90
+  4 stages, K1 16.6, chain 68 us                                                         11.61 / 10.00 / 9.83 | 11.09 / 9.65 / 9.32   joins 128 / 128 / 120
+  FF (FFN one stage), K1 16.6, chain 68 us                                               11.79 / 10.13 / 9.95 | 11.26 / 9.77 / 9.42   joins 96 / 96 / 90
+  4 stages, K1 16.6, chain 34 us                                                         12.25 / 10.47 / 10.25 | 11.68 / 10.09 / 9.70   joins 128 / 128 / 120
+  FF (FFN one stage), K1 16.6, chain 34 us                                               12.28 / 10.49 / 10.27 | 11.70 / 10.11 / 9.71   joins 96 / 96 / 90
+  4 stages, K1 16.6, F                                                                   12.53 / 10.67 / 10.43 | 11.93 / 10.27 / 9.85   joins 128 / 128 / 120
+  FF (FFN one stage), K1 16.6, F                                                         12.48 / 10.63 / 10.40 | 11.88 / 10.24 / 9.82   joins 96 / 96 / 90
+  4 stages, K1 20.8, measured joins                                                      10.94 / 9.55 / 9.40 | 10.47 / 9.23 / 8.93   joins 128 / 128 / 120
+  FF (FFN one stage), K1 20.8, measured joins                                            11.46 / 9.91 / 9.70 | 10.94 / 9.56 / 9.20   joins 96 / 96 / 90
+  4 stages, K1 20.8, chain 68 us                                                         12.36 / 10.60 / 10.34 | 11.75 / 10.21 / 9.78   joins 128 / 128 / 120
+  FF (FFN one stage), K1 20.8, chain 68 us                                               12.57 / 10.75 / 10.47 | 11.93 / 10.35 / 9.90   joins 96 / 96 / 90
+  4 stages, K1 20.8, chain 34 us                                                         13.09 / 11.13 / 10.81 | 12.40 / 10.70 / 10.20   joins 128 / 128 / 120
+  FF (FFN one stage), K1 20.8, chain 34 us                                               13.12 / 11.15 / 10.83 | 12.43 / 10.72 / 10.22   joins 96 / 96 / 90
+  4 stages, K1 20.8, F                                                                   13.40 / 11.36 / 11.01 | 12.68 / 10.91 / 10.37   joins 128 / 128 / 120
+  FF (FFN one stage), K1 20.8, F                                                         13.34 / 11.31 / 10.97 | 12.63 / 10.87 / 10.34   joins 96 / 96 / 90
+  FF + GPU rows unmasked, CPU kept (0.47, 0.5, 0.52) (quality UNMEASURED), k1zm 20.8, measured joins 12.22 / 10.40 / 10.20 | 11.61 / 10.05 / 9.63   joins 96 / 96 / 90
+  FF + GPU rows unmasked, CPU kept (0.47, 0.5, 0.52) (quality UNMEASURED), k1zm 20.8, chain 68 us 13.42 / 11.28 / 11.04 | 12.70 / 10.89 / 10.38   joins 96 / 96 / 90
+  FF + GPU rows unmasked, CPU kept (0.47, 0.5, 0.52) (quality UNMEASURED), k1zm 20.8, chain 34 us 14.06 / 11.73 / 11.43 | 13.26 / 11.30 / 10.73   joins 96 / 96 / 90
+  FF + GPU rows unmasked, CPU kept (0.47, 0.5, 0.52) (quality UNMEASURED), k1zm 20.8, F  14.31 / 11.91 / 11.59 | 13.49 / 11.47 / 10.86   joins 96 / 96 / 90
+  if J also dies (launched joins only) the FF rows with 'measured joins' are the design; if Z dies, the K1 16.6 rows.
+   FF, K1 16.6, measured joins  Yi        FFN mv  49.6 attn mv  15.5 KV  0.0 head  6.8 joins 10.2 wait  3.8 other 3.0 pass  89.0 (budget 79.4) | GPU share qkv / o / ffn 0.52 0.34 0.46
+   FF, K1 16.6, measured joins  Llama-2   FFN mv  51.0 attn mv  27.7 KV  0.2 head  3.4 joins 10.2 wait  3.6 other 3.7 pass  99.9 (budget 76.6) | GPU share qkv / o / ffn 0.54 0.34 0.46
+   FF, K1 16.6, measured joins  DeepSeek  FFN mv  47.4 attn mv  26.2 KV  0.0 head 10.9 joins  9.6 wait  4.0 other 3.8 pass 101.9 (budget 77.5) | GPU share qkv / o / ffn 0.54 0.34 0.48
+   FF, k1zm 20.8, chain 68 us   Yi        FFN mv  43.8 attn mv  14.7 KV  0.1 head  6.8 joins  7.4 wait  0.0 other 3.0 pass  75.8 (budget 79.4) | GPU share qkv / o / ffn 0.60 0.44 0.44
+   FF, k1zm 20.8, chain 68 us   Llama-2   FFN mv  44.9 attn mv  26.3 KV  0.3 head  3.4 joins  7.4 wait  0.0 other 3.7 pass  86.0 (budget 76.6) | GPU share qkv / o / ffn 0.56 0.44 0.44
+   FF, k1zm 20.8, chain 68 us   DeepSeek  FFN mv  42.9 attn mv  24.7 KV  0.0 head 10.9 joins  7.0 wait  0.0 other 3.8 pass  89.3 (budget 77.5) | GPU share qkv / o / ffn 0.56 0.46 0.46
+
+== 3. budget: ms per metric token for one more point of skipped share on the CPU strips, at 2,150 | 1,555 ==
+  4 stages, K1 16.6, measured joins                    0.56 / 0.51 / 0.50 | 0.54 / 0.52 / 0.48 ms per point; one attention sublayer removed at 2,150: 0.78 / 1.17 / 1.16 ms
+  FF, k1zm 20.8, chain 68 us                           0.45 / 0.44 / 0.49 | 0.45 / 0.48 / 0.47 ms per point; one attention sublayer removed at 2,150: 0.64 / 1.02 / 1.01 ms
+  S2 kg 1.1, k1zm 20.8, chain 34 us (GPU skips too)    0.65 / 0.61 / 0.59 | 0.66 / 0.65 / 0.57 ms per point; one attention sublayer removed at 2,150: 0.45 / 0.89 / 0.88 ms

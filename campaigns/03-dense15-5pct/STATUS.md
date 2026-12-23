@@ -1294,3 +1294,11 @@ Owner: "기다리는 동안 새로운 방법 연구도 계속하세요". One joi
 fewer bytes per token. Files go to `reports/memo-29-work/`. The round ends in one memo with a test list; no automatic follow-up (owner, 2026-11-26).
 
 | 2026-12-23 | 124 (lead) | memo-29 opened (two desk lanes) while the b1s gates and the R86 probe code run. |
+
+## Update 2026-12-23 (memo-29 lane A filed)
+
+`reports/memo-29-work/bonnie-need12.md` (script reproduced by the lead; all *estimated* unless marked). At the 45.2 GB/s bus sum (*device*, R76) and 34 us joins the body may read 2.94 / 2.93 / 2.65 GB per token at 2,150; the best measured-parts stack reads 2.47 / 2.99 / 2.83 GB, so Llama-2 and DeepSeek are over
+the byte limit whatever the kernels do. Largest gaps: Yi joins (17.2 ms); Llama-2 dense k and v (0.60 GB, about 12 ms); DeepSeek k and v plus the head. If R86 kills GPU column sparsity, nothing priced reaches 12 on Llama-2 or DeepSeek (best FF, every hypothetical and F: 14.31 / 11.91 / 11.59).
+**Next host test: T48** (rule on k alone, v alone), tool only, queued behind the b1s gates because it is a perplexity run. T49 to T52 wait for R86.
+
+| 2026-12-23 | 125 (lead) | memo-29 lane A filed: byte limit and gaps per subject; T48 queued after the b1s gates; lane B still out. |
