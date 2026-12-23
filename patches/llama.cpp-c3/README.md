@@ -435,6 +435,28 @@ set by the app. With the knob unset every r86 block returns -1; *host*: hdr, r46
 deterministic lines identical to the unpatched r51 tree, knob unset and set. Compiles and links with the NDK r28 kit configuration. Not in
 any kit. Parser: `tools/c3_probe_parse.py` (r86report). Details: `campaigns/03-dense15-5pct/reports/memo-28-work/tom-r86-probe.md`.
 
+## 0035-q4-b1s.patch: b1s, a leaner exact plain Q4_0 x Q8_0 dot (bit-identical, off unless `VOLLIE_Q4_B1S=1`)
+
+Applied after 0033 (kit r51's series + 0035); also applies after 0034, after 0032, after 0032 + 0034, and 0032 applies on top of
+0035 (all checked with `git apply`, 2026-12-23). Changes `ggml/src/ggml-cpu/arch/arm/quants.c`, `ggml/src/ggml-cpu/ggml-cpu.c`,
+`ggml/src/ggml-cpu/quants.h` (127 lines). sha256 `9dbce4abe66a77ad3ab35aecca00f487b358d16d69e1c716149ff5ee7677b2cd` (2026-12-23).
+memo-27 b1s as checked in `tools/c3_b1s_bench.c` and on the phone in R85 (D-ID 100,000 rows, 0 mismatches, *device*): 0017's no-sub
+dot with the magic convert (table = 0017's + `0x4B400000` per lane, one FSUB of 12,582,912.0f for SCVTF) and four fp16 weight scales
+gathered with LDRH x4 / ORR x3 / FMOV (the empty `asm` pin is kept) into one FCVTL and one FMUL; stock's float order.
+
+| knob | meaning |
+|---|---|
+| `VOLLIE_Q4_B1S=1` | read at every graph start, beside `VOLLIE_Q4_NOSUB`. 0017's call site and guard (one-row Q4_0 x Q8_0 in `mul_mat_one_chunk`, dotprod, no SVE, at most 512 blocks) runs b1s instead of the no-sub dot, with or without `VOLLIE_Q4_NOSUB` (both set: b1s). It uses 0017's prep and per-column cache, then adds the magic per lane. Prints `vollie: VOLLIE_Q4_B1S=1, plain Q4_0 dot b1s (c3 0035)` once; 0018's profile marker prints `q4ns=2` |
+| unset, `0` or any other value | exactly the runtime without 0035 (`VOLLIE_Q4_NOSUB` behaves as before) |
+
+Host checks (*host*, 2026-12-23/24): the kernels as compiled in `libggml-cpu` equal the runtime's stock dot on 1,000,000 bench rows
+(0 mismatches; broken controls caught); per-chunk perplexity on the plain-row path (`--no-repack`, 10 chunks, `-b 512`, `-b 512 -ub 32`,
+`-b 512 -ub 1`) identical to the build without 0035, knob unset and knob on, on Yi, Llama-2 and DeepSeek, with byte-identical
+`--kl-divergence-base` files; a corrupted b1s build changes chunk 1 in every cell; the NDK module builds with no warning in ggml files and its
+b1s loop is LDRH x4 / ORR x3 / FMOV / FCVTL with no lane load and no SCVTF. In kit r52 (R86). The decode parser (`tools/c3_decode_parse.py`,
+r86report) checks `q4ns=1` for the no-sub arm and `q4ns=2` for the b1s arm. Details:
+`campaigns/03-dense15-5pct/reports/memo-27-work/tom-b1s-runtime.md`.
+
 ## 0037-lane-stage1.patch: lane stage 1, GPU and CPU rows of one tensor inside a real decode (declared numerics change, off unless `VOLLIE_C3_LANE` is set)
 
 Applied after 0006 (needs `vollie-x3emu.h`), on kit r51's series; also applies on kit r52's series (0035, 0036) + 0006. Changes

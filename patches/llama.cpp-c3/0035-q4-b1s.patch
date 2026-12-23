@@ -1,0 +1,127 @@
+diff --git a/ggml/src/ggml-cpu/arch/arm/quants.c b/ggml/src/ggml-cpu/arch/arm/quants.c
+index b3464fc..9448f40 100644
+--- a/ggml/src/ggml-cpu/arch/arm/quants.c
++++ b/ggml/src/ggml-cpu/arch/arm/quants.c
+@@ -655,6 +655,68 @@ void ggml_vec_dot_q4_0_q8_0_nosub(int n, float * GGML_RESTRICT s, const void * G
+     }
+     *s = sumf;
+ }
++
++// Vollie c3 0035 (memo-27 b1s, R85): the no-sub dot above with two exact changes. (1) The table is 0017's with
++// VOLLIE_B1S_MAGIC (the bits of 1.5 * 2^23) added to every lane, so after the two SDOTs a lane holds the bits of
++// 12582912 + p, and one FSUB 12582912.0f gives (float) p exactly (|p| <= 8 * 8 * 128 = 8192 < 2^22), replacing SCVTF.
++// (2) Four fp16 weight scales go through LDRH x4 / ORR x3 into one GPR, one FMOV, one FCVTL and one FMUL by dy[ib..ib+3]
++// (fp16 -> f32 is exact, so lane k is stock's single rounding of d * dy). Stock's float order is kept: blocks 4i and
++// 4i+2 into sumv0, 4i+1 and 4i+3 into sumv1. A pair left over takes 0017's pair step with the same convert; an odd last
++// block takes stock's tail. Checked as tools/c3_b1s_bench.c (host and R85 D-ID, device).
++void ggml_vec_dot_q4_0_q8_0_b1s(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                const int32_t * GGML_RESTRICT c, const float * GGML_RESTRICT dy) {
++    const int qk = QK8_0;
++    const int nb = n / qk;
++    const block_q4_0 * GGML_RESTRICT x = vx;
++    const block_q8_0 * GGML_RESTRICT y = vy;
++
++    int ib = 0;
++    float32x4_t sumv0 = vdupq_n_f32(0.0f);
++    float32x4_t sumv1 = vdupq_n_f32(0.0f);
++    const uint8x16_t m4b = vdupq_n_u8(0x0F);
++    const float32x4_t mf = vdupq_n_f32(12582912.0f);
++
++#define VOLLIE_B1S_P(k) vsubq_f32(vreinterpretq_f32_s32(vdotq_s32(vdotq_s32(vld1q_s32(c + 4*(ib + (k))),                         \
++        vreinterpretq_s8_u8(vandq_u8(vld1q_u8(x[ib + (k)].qs), m4b)), vld1q_s8(y[ib + (k)].qs)),                                   \
++        vreinterpretq_s8_u8(vshrq_n_u8(vld1q_u8(x[ib + (k)].qs), 4)), vld1q_s8(y[ib + (k)].qs + 16))), mf)
++
++    for (; ib + 3 < nb; ib += 4) {
++        uint64_t h = (uint64_t) x[ib].d | (uint64_t) x[ib + 1].d << 16 | (uint64_t) x[ib + 2].d << 32 | (uint64_t) x[ib + 3].d << 48;
++        __asm__("" : "+r"(h)); // keep the gather in a GPR: without it clang 19 emits FMOV + 3 LD1 {v.h}[k] lane loads
++        const float32x4_t sc = vmulq_f32(vcvt_f32_f16(vreinterpret_f16_u64(vcreate_u64(h))), vld1q_f32(dy + ib));
++        const float32x4_t f0 = VOLLIE_B1S_P(0);
++        const float32x4_t f1 = VOLLIE_B1S_P(1);
++        const float32x4_t f2 = VOLLIE_B1S_P(2);
++        const float32x4_t f3 = VOLLIE_B1S_P(3);
++        sumv0 = vmlaq_laneq_f32(sumv0, f0, sc, 0);
++        sumv1 = vmlaq_laneq_f32(sumv1, f1, sc, 1);
++        sumv0 = vmlaq_laneq_f32(sumv0, f2, sc, 2);
++        sumv1 = vmlaq_laneq_f32(sumv1, f3, sc, 3);
++    }
++    if (ib + 1 < nb) { // one pair left (nb % 4 in {2, 3})
++        const float32x4_t f0 = VOLLIE_B1S_P(0);
++        const float32x4_t f1 = VOLLIE_B1S_P(1);
++        sumv0 = vmlaq_n_f32(sumv0, f0, GGML_CPU_FP16_TO_FP32(x[ib + 0].d)*dy[ib + 0]);
++        sumv1 = vmlaq_n_f32(sumv1, f1, GGML_CPU_FP16_TO_FP32(x[ib + 1].d)*dy[ib + 1]);
++        ib += 2;
++    }
++#undef VOLLIE_B1S_P
++
++    float sumf = vaddvq_f32(sumv0) + vaddvq_f32(sumv1);
++    for (; ib < nb; ++ib) { // stock's tail, unchanged
++        int sumi0 = 0;
++        int sumi1 = 0;
++        for (int j = 0; j < qk/2; ++j) {
++            const int v0 = (x[ib].qs[j] & 0x0F) - 8;
++            const int v1 = (x[ib].qs[j] >>   4) - 8;
++            sumi0 += (v0 * y[ib].qs[j]);
++            sumi1 += (v1 * y[ib].qs[j + qk/2]);
++        }
++        int sumi = sumi0 + sumi1;
++        sumf += sumi*GGML_CPU_FP16_TO_FP32(x[ib].d)*GGML_CPU_FP16_TO_FP32(y[ib].d);
++    }
++    *s = sumf;
++}
+ #endif
+ 
+ void ggml_vec_dot_q4_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, size_t bx, const void * GGML_RESTRICT vy, size_t by, int nrc) {
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 830ad5f..8943d7d 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1264,8 +1264,16 @@ static void ggml_compute_forward_mul_mat_one_chunk(
+                 if (nosub) { // Vollie c3 0017: bias-form Q4_0 dot, bit-identical (arch/arm/quants.c)
+                     if (src1_col != nosub_col) {
+                         ggml_vollie_q4_nosub_prep(ne00, src1_col, nosub_c, nosub_dy);
++                        if (ggml_cpu_q4_nosub == 2) { // Vollie c3 0035: b1s's table is 0017's + MAGIC per lane
++                            for (int k = 0; k < 4 * (ne00 / QK8_0); k++) nosub_c[k] += VOLLIE_B1S_MAGIC;
++                        }
+                         nosub_col = src1_col;
+                     }
++                    if (ggml_cpu_q4_nosub == 2) { // Vollie c3 0035: b1s, bit-identical (arch/arm/quants.c)
++                        for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
++                            ggml_vec_dot_q4_0_q8_0_b1s(ne00, &tmp[ir0 - iir0], src0_row + ir0 * nb01, src1_col, nosub_c, nosub_dy);
++                        }
++                    } else
+                     for (int64_t ir0 = iir0; ir0 < iir0 + blck_0 && ir0 < ir0_end; ++ir0) {
+                         ggml_vec_dot_q4_0_q8_0_nosub(ne00, &tmp[ir0 - iir0], src0_row + ir0 * nb01, src1_col, nosub_c, nosub_dy);
+                     }
+@@ -7422,6 +7430,17 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         q4ns_said = 1;
+         fprintf(stderr, "vollie: VOLLIE_Q4_NOSUB=1, plain Q4_0 dot in bias form (c3 0017)\n");
+     }
++    { // Vollie c3 0035: env VOLLIE_Q4_B1S=1 = b1s on 0017's call site, alone or with VOLLIE_Q4_NOSUB (b1s wins); q4ns= prints 2
++        const char * b1s = getenv("VOLLIE_Q4_B1S");
++        if (VOLLIE_NOSUB_BUILT && b1s && atoi(b1s) == 1) {
++            ggml_cpu_q4_nosub = 2;
++            static int b1s_said;
++            if (!b1s_said) {
++                b1s_said = 1;
++                fprintf(stderr, "vollie: VOLLIE_Q4_B1S=1, plain Q4_0 dot b1s (c3 0035)\n");
++            }
++        }
++    }
+ #if VOLLIE_NOSUB_BUILT
+     { // Vollie c3 0019: env VOLLIE_Q6_H1=1, leaner exact Q6_K dot (arch/arm/quants.c); 0 / unset = stock
+         extern int ggml_cpu_q6_h1;
+diff --git a/ggml/src/ggml-cpu/quants.h b/ggml/src/ggml-cpu/quants.h
+index 4457a41..f2ff63d 100644
+--- a/ggml/src/ggml-cpu/quants.h
++++ b/ggml/src/ggml-cpu/quants.h
+@@ -47,6 +47,10 @@ void ggml_vec_dot_q4_1_q8_1(int n, float * GGML_RESTRICT s, size_t bs, const voi
+ void ggml_vollie_q4_nosub_prep(int n, const void * GGML_RESTRICT vy, int32_t * GGML_RESTRICT c, float * GGML_RESTRICT dy);
+ void ggml_vec_dot_q4_0_q8_0_nosub(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
+                                   const int32_t * GGML_RESTRICT c, const float * GGML_RESTRICT dy);
++// Vollie c3 0035 (memo-27 b1s, env VOLLIE_Q4_B1S): 0017's dot with the magic convert and the 4-scale gather; table = 0017's + MAGIC
++#define VOLLIE_B1S_MAGIC 0x4B400000
++void ggml_vec_dot_q4_0_q8_0_b1s(int n, float * GGML_RESTRICT s, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy,
++                                const int32_t * GGML_RESTRICT c, const float * GGML_RESTRICT dy);
+ // Vollie c3 0021 (memo-17 KV1, env VOLLIE_KV1): q8_0 flash-attention decode helpers (arm, dotprod, no SVE)
+ #if defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD) && !defined(__ARM_FEATURE_SVE)
+ #define VOLLIE_KV1_BUILT 1

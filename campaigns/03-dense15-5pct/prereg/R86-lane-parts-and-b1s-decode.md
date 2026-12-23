@@ -1,7 +1,8 @@
-# R86 (DRAFT): the parts a 12 tok/s lane needs, and b1s in real decode
+# R86: the parts a 12 tok/s lane needs, and b1s in real decode
 
-**Status: draft, 2026-12-23, not a pre-registration yet.** It becomes one when section 6 holds the hashes, "DRAFT" leaves the file name and the
-file is committed and pushed before the kit is uploaded. Lines and predictions below were written before any R86 device data and before the code exists.
+**Status: pre-registered 2026-12-24.** The b1s gates passed (`reports/memo-27-work/tom-b1s-runtime.md`), so kit r52 is final with the hashes in
+section 6. Lines and predictions were written on 2026-12-23, before the code existed, and have not moved. No R86 device data exists.
+The commit that gives this file its present name is the one the owner tags `prereg-R86`.
 
 - **Author:** lead, `claude-opus-5-6`. **Agent models:** tom `claude-opus-5-5` (code, kit); bonnie, ebony `claude-fable-5-2` (memo-28); annie `claude-sonnet-5-5`.
 - **Sources:** memo-28 and its lanes; T43, T44; R80, R84, R85. Bands are *estimated* or judgement.
@@ -61,7 +62,7 @@ A part 1 fault does not void part 2, and the reverse. Fewer than 2 complete quad
 
 ## 5. The run, for the owner
 
-1. Create the tag `prereg-R86` on the commit the lead names (the one that takes "DRAFT" out of this file's name).
+1. Create the tag `prereg-R86` on the commit the lead names (the one that gave this file its present name).
 2. Download `r52/vollie-c3-probe-r52.apk` from `HoeioUser/vollie-kits`; `shasum -a 256` must print the value in section 6. Install it over r51 without uninstalling; the models stay.
 3. Restart the phone. Charger out, power saving off, other apps closed. Leave it alone for 60 minutes with the screen off.
 4. Open the kit page, choose the session label (deep-sleeping list on or off) and check that the three models are listed.
@@ -83,7 +84,7 @@ Tom's build record: `reports/memo-28-work/tom-kit-r52.md` section 5 (built 2026-
 | patch 0036 (r86 probe) | `7094e0589ef9ab990d1b5034de90b9940d748932af1a16ef14341381aa01dd5d` |
 | app patch 0022 | `8f5a30ae1abc3e749868de8ed05c697e243d261331c7ad5cd6bd26e9020c27c2` |
 
-`BUILD-r52.txt` calls the kit provisional until the b1s gates pass. This file stays a draft until `reports/memo-27-work/tom-b1s-runtime.md` records that pass.
+`BUILD-r52.txt` still says "provisional until the b1s gates pass"; they passed on 2026-12-24 (`reports/memo-27-work/tom-b1s-runtime.md`), and the APK was not rebuilt.
 
 ## 7. Definitions fixed after the probe code was built (2026-12-23, no device data exists)
 

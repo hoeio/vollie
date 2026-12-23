@@ -1376,3 +1376,11 @@ b1s gates: Tom left out one optional arm for time, DeepSeek `-ub 1` no-sub (its 
 Kit r52 (R86) is built and checked on the host (`reports/memo-28-work/tom-kit-r52.md` section 5); APK sha256 `90ee9966…5803`. Not uploaded. The R86 draft now has sections 5 and 6. It becomes the pre-registration when the last b1s gate passes (DeepSeek `-ub 1`, running). Then: owner's token, upload, tag `prereg-R86`, run.
 
 | 2026-12-24 | 135 (lead) | Kit r52 built (provisional until the b1s gates pass); R86 draft sections 5 and 6 filled. |
+
+## Update 2026-12-24 03:55 (b1s gates pass; R86 pre-registered)
+
+b1s in the runtime (patch 0035) is bit-identical to stock on all three subjects at `-b 512`, `-ub 32` and `-ub 1` (*host*, 10 chunks, printed values and logit-file hashes; the broken control is caught in all 9 cells). One optional no-sub arm was not run. Report: `reports/memo-27-work/tom-b1s-runtime.md`.
+**[prereg/R86-lane-parts-and-b1s-decode.md](prereg/R86-lane-parts-and-b1s-decode.md) is final; kit r52 is final, not uploaded.** Next for the owner: Hugging Face token for the upload, tag `prereg-R86` on this commit, run R86.
+Laptop queue: E30-3 (HS perplexity) started 03:45; then T53, T48, T54, E30-1.
+
+| 2026-12-24 | 136 (lead) | b1s gates pass; R86 pre-registered with kit r52; E30-3 running. |
