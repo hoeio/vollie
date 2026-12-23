@@ -1,0 +1,15 @@
+self-test passed: memo-28 section 3's six rows, the draft's lines, lane C's join figures
+All tok/s *estimated* from the *device* inputs given; Yi / Llama-2 / DeepSeek. Not a goal claim.
+verdicts by the draft's lines: K between, Z pass, P between, J pass
+join: margin 0 us, miss 0.310: 71 us, margin 30 us, miss 0.040: 44 us, margin 60 us, miss 0.006: 54 us, margin 100 us, miss 0.002: 73 us
+  dense GPU rows, k1zm 18.4, chain 44 us               2,150 12.66 / 10.82 / 10.54 | 1,555 12.02 / 10.40 / 9.98 | device paths 12.57 / 10.79 / 10.49
+  S2 kg 1.42, k1zm 18.4, chain 44 us                   2,150 14.55 / 11.93 / 11.41 | 1,555 13.76 / 11.43 / 10.76 | device paths 13.90 / 11.48 / 11.05
+best stack: S2 kg 1.42, k1zm 18.4, chain 44 us
+  block P, S2 beside k1zm: measured GPU 21.0, CPU 19.5 GB/s touched; the model's figures uncapped, Llama-2: GPU 22.8, CPU 18.4. If the measured pair is lower, scale k1r and s2_kg by the ratios and run again.
+  + LV f 0.5, after the softmax, relaunch  2,150 14.55 / 10.94 / 10.59 | 1,555 13.76 / 10.28 / 9.81 | device paths 13.90 / 10.53 / 10.37
+  + LV f 0.5, after the softmax, ahead     2,150 14.55 / 11.20 / 10.84 | 1,555 13.76 / 10.52 / 10.03 | device paths 13.90 / 10.81 / 10.57
+next:
+  - Build the lane runtime: S2 kg 1.42 on the GPU, k1zm strips on the CPU, KS, padded chain at the cheapest margin run. Host first: identity with the knob unset, the rule's gates at both settings on the lane build, T38 (KS order).
+  - K between: the GPU form is slower than the pass line. Open margin on the MHA subjects: T48 (v or k under the rule) and DT (T54). LV does not add on a lane at f 0.3 or more (bonnie-r86-table.md section 2).
+  - P between: the pair's measured rates are in the price; no build change.
+  - Slowest subject 11.41 at 2,150, 11.05 over the device paths: below 12; say so with these numbers.

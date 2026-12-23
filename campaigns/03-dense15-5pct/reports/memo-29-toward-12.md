@@ -47,3 +47,12 @@ Lane B priced four stacks and concluded that no DeepSeek miss turns into a pass 
 - All three load a model, so they run one at a time after the b1s gates. T49 to T52 and D-FF wait for R86.
 
 This round ends here (owner, 2026-11-26: no automatic follow-up).
+
+## Correction, 2026-12-23 22:25 (lead; memo-30 lane A, `memo-30-work/bonnie-r86-table.md`)
+
+- **The LV columns of section 2 are wrong, and so are section 1's points 2 and 3 as far as they give LV a gain on a lane.** The price read `attn_v` at the CPU's alone rate while the GPU was running, and before the attention scores existed. On its real schedule LV reads after the softmax, by the CPU alone, and it takes away the GPU time that hid the attention.
+- Corrected, S2 kg 1.5, 2,150 MHz, Yi / Llama-2 / DeepSeek (*estimated*): base 14.79 / 12.13 / 11.65; LV f 0.5 **14.79 / 11.31 / 10.94** (was 12.80 / 12.21). LV loses on every lane row without F, for f from 0.3 to 1.0. It still gains about 0.2 tok/s on the CPU-only path at f 0.5, and about 0.2 with F at f 0.3.
+- The "+0.27 from placement" is an artefact. The DT column stands. DT alone is now better than DT with LV in every row.
+- P(12 on all three): lane A now judges about 0.005, without HS (this memo said 0.02). Both are judgements.
+- The lead read the method and reran `bonnie_lv30.py` and `bonnie_clock30.py`: output identical.
+- T53's lines stay as written. A T53 pass no longer opens a runtime version for the lane; it matters for the CPU-only path, for F, and for the `pairs` to `reads` ratio.

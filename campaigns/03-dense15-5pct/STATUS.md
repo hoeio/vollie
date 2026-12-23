@@ -1354,3 +1354,12 @@ Queue: the last b1s setting (DeepSeek `-ub 1`) is slow, 3 of 10 chunks after 45 
 **Order after the b1s gates:** T53, E30-3, T48, T54, E30-1, run by `reports/memo-30-work/lead_chain30.sh` (log `lab/c3/chain30/driver.txt`); nothing new after 08:00. E30-3 goes before T48 because the owner's decision on the HS table depends on it. The kit r52 build follows the b1s verdict.
 
 | 2026-12-23 | 132 (lead) | E30-3 ready and reviewed; one night chain runs all laptop queues in order; Llama-2 is the binding subject once HS is in. |
+
+## Update 2026-12-23 22:25 (LV withdrawn from the lane; clock paths; R86 decision table)
+
+`reports/memo-30-work/bonnie-r86-table.md` (all *estimated* unless marked). **Correction: LV makes the lane slower, not faster** (centre row Llama-2 / DeepSeek 12.13 / 11.65 goes to 11.31 / 10.94, not 12.80 / 12.21); dated correction in memo-29.
+**Clock:** a 32-token answer ends before the 1,785 MHz step in the three sessions with a lane-like load. The hazard is the GPU: its maximum fell from 840 to 676 MHz in R84 and R85 (*device*), which costs S2 stacks 1.3 to 2.2 tok/s if it holds. R86 records `gpu_max_mhz`: read it by seconds of load before believing any S2 price.
+**R86 table:** `bonnie_r86_table.py` turns R86's K, Z, P, J numbers into the best stack and the next step. Of 81 canonical outcomes two reach 12 on all three at 2,150, none over the measured clock paths. HS is not in this table.
+Open levers for the lane: HS (E30-3), DT (T54), T48. The owner has been asked whether E30-3 may run before T53; without an answer the owner's order stands (T53 right after b1s).
+
+| 2026-12-23 | 133 (lead) | LV's gain on the lane withdrawn (price error, reproduced); GPU cap is the clock hazard; R86 decision table ready. |
