@@ -1201,3 +1201,5 @@ gate (b) passes on all three subjects; rows added to `results.csv` (Llama-2's wa
 DeepSeek; Yi follows (`tom_p1_stage3.sh`). This is a quality result only: B16's speed is still below 12 on two subjects at R84's kg.
 
 | 2026-12-23 | 111 (lead) | P1 gate (b) passes on DeepSeek (1.0386) and Yi (1.0187) at `-b 512`, and at `-ub 1` on 40 chunks (*host*); recorded in results.csv; gates (a), (c) started on DeepSeek, then Yi. |
+
+| 2026-12-23 | 112 (lead) | P1 gates (a) strip = masked stock and (c) E6 on = off pass on DeepSeek and Yi (*host*, `-ub 1`, 40 chunks, 0 differ; `tom-p1.md` section 8). All P1 host gates pass on the three subjects; knob-unset identity was run on Llama-2 only. Next: owner's R85 run (kit r51) and the owner's decision on B16. |

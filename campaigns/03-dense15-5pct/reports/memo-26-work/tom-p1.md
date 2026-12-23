@@ -184,3 +184,14 @@ status line and §6 item 1.
 At `-b 512` both are under the served budgets of `results.csv` rows S3 (DeepSeek 9.1677, Yi 8.8069). The `-ub 1` cells are 40-chunk samples,
 so they have no absolute check against the full-set budget. Gates (a) and (c) on both: `tom_p1_stage3.sh` (new; stage 1's cells per
 subject), started on DeepSeek 2026-12-23 08:28, Yi next.
+
+## 8. Update 2026-12-23 (lead): gates (a) and (c) on DeepSeek and Yi
+
+*Host*, `tom_p1_stage3.sh`, repacked weights, `-ub 1`, 40 chunks each, no memory void. Closes §6 item 2.
+
+| subject | (a) mask + strip = mask + stock | (c) E6 on = off | running value at chunk 40, all three arms |
+|---|---|---|---|
+| DeepSeek 38 %, k v dense | pass, 0 of 40 differ | pass, 0 of 40 differ | 8.4641 |
+| Yi 42 %, all inputs | pass, 0 of 40 differ | pass, 0 of 40 differ | 7.9851 |
+
+All P1 host gates (a), (b), (c) now pass on the three subjects. Knob-unset identity was run on Llama-2 only (§4.1).
