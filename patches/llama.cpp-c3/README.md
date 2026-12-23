@@ -421,3 +421,16 @@ progress in SVM), checks the kernel's `wg_max` (`r46 b void=wg` below 256), prin
 and its hang line carries the event status and the flags. Unset, block B is 0029's (*host*: r46a, r46b_c, r84c, r84d deterministic lines
 identical to the unpatched r51 tree). Not in any kit; the parser does not read the new lines yet. Details:
 `campaigns/03-dense15-5pct/reports/memo-27-work/tom-b-exit4.md`.
+
+## 0036-r86-lane-parts.patch: blocks r86k / r86z / r86p / r86j, R86 part 1's lane parts (probe only, off unless `VOLLIE_C3_R86=1`)
+
+Applied after 0033 (kit r51's tree; neither 0032 nor 0034 is in it, so the persistent kernels pers3 / F are absent and no r86 block runs
+a persistent kernel). Changes only `src/llama-vollie-probe.cpp` (1,192 lines added, the `known` list line changed). sha256
+`7094e0589ef9ab990d1b5034de90b9940d748932af1a16ef14341381aa01dd5d` (2026-12-23). Blocks (prereg `R86-lane-parts-and-b1s-decode`, draft):
+K (GPU column kernels S2 and M from T44, copied verbatim, with identity, sub-group size, `wg_max` / `private_b` and the 0029 / 0030
+per-dispatch cap and pre-flight), Z (T43's k1zm check, then K1 / k1zm / b1s / read over a 558 MB cold image on cpus 4-7, ABBA), P (GPU
+row or S2 beside CPU K1 or k1zm), J (padded join chain with a sequence check; a miss relaunches). Every CPU cell holds and verifies its
+pins (T45) and prints `void=placement` with one retry. `VOLLIE_C3_R86_TEST` is a host-check hook (`pinfail:`, `jmiss:`, `kbad:`), never
+set by the app. With the knob unset every r86 block returns -1; *host*: hdr, r46a (with and without `VOLLIE_C3_R46_V2=1`), r84c, r84d
+deterministic lines identical to the unpatched r51 tree, knob unset and set. Compiles and links with the NDK r28 kit configuration. Not in
+any kit. Parser: `tools/c3_probe_parse.py` (r86report). Details: `campaigns/03-dense15-5pct/reports/memo-28-work/tom-r86-probe.md`.

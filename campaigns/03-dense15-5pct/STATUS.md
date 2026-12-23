@@ -1310,3 +1310,10 @@ the byte limit whatever the kernels do. Largest gaps: Yi joins (17.2 ms); Llama-
 **Host queue after the b1s gates, one at a time:** T53 (LV screen, about 1 h), T48 (rule on k alone, v alone), T54 (DT oracle).
 
 | 2026-12-23 | 126 (lead) | memo-29 closed: LV and DT are new, LV lets the centre kg reach 12 at 2,150 on paper; T53, T48, T54 queued. |
+
+## Update 2026-12-23 (R86 part 1 probe built, host checks pass)
+
+Patch `0036-r86-lane-parts.patch` (on 0033; no persistent kernel), parser `r86report`, report `reports/memo-28-work/tom-r86-probe.md`. All five host checks pass (*host*, function only). The lead checked the hashes and that the r50 and r51 reports parse exactly as before. Definitions added to the R86 draft, section 7; lines unchanged. Gap: about 99 % of
+chained joins missed on the laptop, so the hit path is first really tested on the phone. T53 (LV screen) waits in a queue behind the b1s gates (`memo-29-work/lead_t53.sh`; owner: "b1s 검사 끝나면 LV 검사 바로 돌려주세요"). Next: app patch with one R86 button; the APK only after the b1s gates pass.
+
+| 2026-12-23 | 127 (lead) | R86 part 1 probe passes its host checks; draft section 7 fixes definitions; T53 queued behind the b1s gates. |

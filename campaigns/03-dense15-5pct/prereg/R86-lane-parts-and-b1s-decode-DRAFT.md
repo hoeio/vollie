@@ -66,3 +66,15 @@ To be completed with the kit. One run button and one save button; the saved file
 ## 6. Build under test
 
 To be filled from Tom's build record.
+
+## 7. Definitions fixed after the probe code was built (2026-12-23, no device data exists)
+
+Source: `reports/memo-28-work/tom-r86-probe.md` (patch 0036 on kit r51's tree, knob `VOLLIE_C3_R86=1`). No line or prediction above changes.
+
+- **K:** kg uses GPU profiling time (`dev_us_p50`), against the row kernel run dense at keep 1.0. The attribution cells are `s2load` (texel loads only) and `s2arith` (arithmetic on a synthetic texel); reported, not scored. Sub-group size comes from the kernel query, else from the in-kernel value.
+- **Z:** identity on the phone is T43's loop at one call per configuration, without the 4.03e9-pair scale sweep (done on the host). The cold first pass cannot be repeated, so a lost pin voids it with no retry; it is reported, not scored.
+- **P:** `cpu_gbs` is touched bytes over all four threads on a 1 GB anonymous arena; the GPU side is `gpu_gbs`.
+- **J:** the chain is `[pad] copy gemv`: a small copy kernel checks the sequence number and copies the input, the gemv is upstream's. The lead thread is on cpu 4 and three K1 workers on cpus 5 to 7. The scored start after the pad is `after_pad_us_p50`.
+- **J, extra void:** any `wrong`, `wrong_hit`, `stale` or `seen_disagree` above 0 voids block J and closes the padded chain until the cause is found.
+- **Known gap:** on the laptop about 99 % of the chained joins missed (read as an Apple driver effect, not proven), so the hit path was checked on few joins. The phone run is its first real test; the run compares every output with a relaunched reference.
+- Part 1 is about 4 min of cells plus gates (*estimated*), not 10.

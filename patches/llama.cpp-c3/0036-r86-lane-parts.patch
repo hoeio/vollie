@@ -1,0 +1,1260 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -7366,6 +7366,1233 @@ void r46(Out & o, const char * blk, const char * dir) {
+ }
+ } // namespace r46
+ 
++// ======== 0036-r86-lane-parts (R86 part 1, prereg/R86-lane-parts-and-b1s-decode; build notes memo-28-work/tom-r86-probe.md): the parts a
++// 12 tok/s lane needs, model-free. Off unless VOLLIE_PROBE is set and VOLLIE_C3_R86=1 (exactly "1"); with the knob unset every r86 block
++// returns -1 and nothing runs. No persistent kernel (F) in any r86 block. Blocks, each after the app's gate:
++//   r86k  K: GPU column kernels. S2 (memo-28-work/tom_t44_s2.cl, verbatim) and M (tom_t44_m.cl -DVOLLIE_M, verbatim; upstream's options
++//         for the general row kernel), identity first (S2 against strip v2, M against the row kernel on x with the dropped columns
++//         zeroed; broken forms -DT44_BROKEN as controls), then row, r83m, S2, M, S2-load-only, S2-arith-only at keep 0.6 (row dense),
++//         shapes 11008 x 4096 and 4096 x 11008, seeds 1-3, pass 1 then pass 2 reversed (ABBA against row). Sub-group size of S2 by the
++//         kernel query and by an in-kernel probe with S2's attribute: S2 (and its two attribution forms) void unless it is 64.
++//   r86z  Z: CPU strips. Z-ID: T43's check (tools/c3_k1zm_bench.c: k1zm, P1's K1 and ggml's 4x4 gemv, both controls), on cpu 4; then a
++//         558 MB file-backed image (22 x 11008 x 4096, R85's D-COLD form, page cache dropped), four threads on cpus 4-7, ABBA read,
++//         K1, k1zm, dense b1s, b1s, k1zm, K1, read at keep 0.6 (K1 / k1zm on the strip layout, b1s / read on the row layout of the same
++//         bytes); id_vs_k1 = k1zm's outputs memcmp K1's.
++//   r86p  P: GPU row beside CPU K1, GPU row beside k1zm, GPU S2 beside k1zm (11008 x 4096 keep 0.6; CPU on a 1 GB strip arena); both
++//         sides busy for the whole cell (GPU batches kept two deep), 1 s warm-up, 10 s measured.
++//   r86j  J: joins. Launched join (write + launch, reference) and the padded chain [gemv][pad][copy][gemv]: the next gemv is queued
++//         behind the running one with a pad of margin 0 / 30 / 60 / 100 us; the input is written to host-visible memory after the first
++//         gemv ends; the copy kernel reads a sequence number first, then the input; a mismatch is a miss and the join is relaunched
++//         (write + launch), so a miss costs time and never correctness. 600 joins per cell, lead thread on cpu 4, three K1 threads on 5-7.
++// T45 (memo-28 lane C, P2): every CPU thread of a cell holds its pin (pin_hold: the single cpu, else the class mask 4-7 and a retry
++// every millisecond for up to 300 ms) and checks sched_getcpu on every pass; a refused or lost pin prints void=placement with errno,
++// the read-back mask and core control's isolated cpus, and the cell is run once more. Every GPU dispatch: 0029's pre-flight and cap.
++namespace r86 {
++using namespace r46;
++bool on() { const char * k = getenv("VOLLIE_C3_R86"); return k && !strcmp(k, "1"); }
++
++// ---- host-check hooks (VOLLIE_C3_R86_TEST; never set by the app): pinfail:<cpu>:<n> refuses the first n holds of cpu, jmiss:<pct>
++// writes the input of pct % of the chained joins only after the copy kernel has run, kbad:s2|m|k1zm puts the broken form in its place
++struct Test { int pin_cpu = -1, jmiss = 0; std::atomic<int> pin_left{0}; std::string kbad, text = "none"; };
++Test & test() {
++    static Test * T = [] {
++        Test * t = new Test; const char * s = getenv("VOLLIE_C3_R86_TEST"); const std::string v = s ? s : "";
++        for (size_t a = 0; a < v.size();) {
++            size_t b = v.find(',', a); if (b == std::string::npos) b = v.size();
++            const std::string it = v.substr(a, b - a); a = b + 1; int c = 0, n = 0; char w[16] = { 0 };
++            if (sscanf(it.c_str(), "pinfail:%d:%d", &c, &n) == 2) { t->pin_cpu = c; t->pin_left = n; }
++            else if (sscanf(it.c_str(), "jmiss:%d", &n) == 1) t->jmiss = n;
++            else if (sscanf(it.c_str(), "kbad:%15s", w) == 1) t->kbad = w;
++        }
++        if (!v.empty()) t->text = san(v, 80);
++        return t;
++    }();
++    return *T;
++}
++
++// ---- T45: hold, verify, void
++std::string iso_now() {   // core control's isolated cpus ("Isolated: 1" in global_state, the same text under every policy); "-" none
++    FILE * f = fopen("/sys/devices/system/cpu/cpu0/core_ctl/global_state", "r");
++    if (!f) return "e" + std::to_string(errno);
++    std::string r; char l[256]; int cpu = -1;
++    while (fgets(l, sizeof l, f)) { int v = 0; if (sscanf(l, " CPU: %d", &v) == 1) cpu = v; else if (sscanf(l, " Isolated: %d", &v) == 1 && v == 1 && cpu >= 0) r += (r.empty() ? "" : "+") + std::to_string(cpu); }
++    fclose(f); return r.empty() ? "-" : r;
++}
++std::string aff_now() {
++#if defined(__linux__)
++    cpu_set_t m; CPU_ZERO(&m); if (sched_getaffinity(0, sizeof m, &m)) return "e" + std::to_string(errno);
++    unsigned v = 0; for (int c = 0; c < 8; c++) if (CPU_ISSET(c, &m)) v |= 1u << c;
++    char b[16]; snprintf(b, sizeof b, "0x%02x", v); return b;
++#else
++    return "na";
++#endif
++}
++struct Pin { int st = -1; double ms = 0; int err = 0; std::string mask = "-", iso = "-"; };   // st: 1 ok, 2 late, 0 fail, -1 n/a (no affinity here)
++std::string pstr(const Pin & p) {
++    char b[96];
++    if (p.st == 1) return "ok";
++    if (p.st == -1) return "na";
++    if (p.st == 2) snprintf(b, sizeof b, "late:%.1f:e%d:%s:iso=%s", p.ms, p.err, p.mask.c_str(), p.iso.c_str());
++    else snprintf(b, sizeof b, "fail:e%d:%s:iso=%s", p.err, p.mask.c_str(), p.iso.c_str());
++    return b;
++}
++Pin pin_hold(int cpu) {
++    Pin p; Test & T = test(); const bool inj = cpu == T.pin_cpu && T.pin_left.fetch_sub(1) > 0;
++#if defined(__linux__)
++    auto try1 = [&](int & err) {
++        if (inj) { err = EINVAL; return false; }
++        cpu_set_t m; CPU_ZERO(&m); CPU_SET(cpu, &m);
++        if (sched_setaffinity(0, sizeof m, &m)) { err = errno; return false; }
++        sched_yield(); return sched_getcpu() == cpu;
++    };
++    int err = 0;
++    if (try1(err)) { p.st = 1; return p; }
++    p.err = err; p.mask = aff_now(); p.iso = iso_now();
++    pin_cpus({ 4, 5, 6, 7 }); const auto t0 = clk::now();
++    while (secs(t0, clk::now()) < 0.3) {
++        const auto t1 = clk::now(); while (secs(t1, clk::now()) < 1e-3) {}   // work for a millisecond on the class mask, then retry
++        int e2 = 0; if (try1(e2)) { p.st = 2; p.ms = secs(t0, clk::now()) * 1e3; return p; }
++    }
++    p.st = 0; return p;
++#else
++    (void) cpu;
++    if (inj) { p.st = 0; p.err = EINVAL; p.mask = "na"; p.iso = iso_now(); }
++    return p;
++#endif
++}
++bool off(int cpu, int w) { return w >= 0 && w != cpu; }   // where() is -1 where sched_getcpu does not exist: not checkable, not off
++
++// ---- Z kernels and data: tools/c3_k1zm_bench.c (T43), copied verbatim (sha256 0d73aede...); only static / malloc spellings differ
++namespace z86 {
++constexpr int QK = 32, TR = 128, KB = TR * 18, MAXNB = 512, MAGIC = 0x4B400000;   // the bench's #defines, as constants of this namespace
++typedef struct { uint16_t d; uint8_t qs[16]; } bq4;
++typedef struct { uint16_t d; int8_t qs[32]; } bq8;
++typedef struct { __fp16 d[4]; uint8_t qs[64]; } bq4x4;
++static inline float h2f(uint16_t h) { __fp16 t; memcpy(&t, &h, 2); return (float) t; }
++
++static uint64_t rs = 0x9e3779b97f4a7c15ull;
++static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (uint32_t) rs; }
++
++// ---- P1 (0032 vollie_c3col_strip, non-E6), threads as 0032: tiles [ith * nt / nth, (ith + 1) * nt / nth)
++__attribute__((noinline)) void p1_k1(const uint8_t * w, int M, int K, const bq8 * q, float * dst, int ith, int nth) {
++    const int nb = K / QK;
++    uint8_t kc[MAXNB][32]; int16_t nk[MAXNB]; int sx[MAXNB];
++    for (int b = 0; b < nb; b++) {
++        int n = 0, s = 0;
++        for (int j = 0; j < 32; j++) if (q[b].qs[j]) { kc[b][n++] = (uint8_t) j; s += q[b].qs[j]; }
++        nk[b] = (int16_t) n; sx[b] = s;
++    }
++    const int nt = M / TR;
++    const int t0 = ith * nt / nth, t1 = (ith + 1) * nt / nth;
++    const uint8x16_t m4 = vdupq_n_u8(15);
++    for (int t = t0; t < t1; t++) {
++        float * af = dst + (size_t) t * TR;
++        for (int i = 0; i < TR; i += 4) vst1q_f32(af + i, vdupq_n_f32(0));
++        for (int b = 0; b < nb; b++) {
++            const int n = nk[b]; if (!n) continue;
++            const uint8_t * p = w + ((size_t) t * nb + b) * KB; const __fp16 * d = (const __fp16 *) p; const uint8_t * col = p + TR * 2;
++            const int16x8_t corr = vdupq_n_s16((int16_t)(8 * sx[b]));
++            const float32x4_t vdx = vdupq_n_f32(h2f(q[b].d));
++            int16x8_t a[16];
++            for (int i = 0; i < 16; i++) a[i] = vdupq_n_s16(0);
++            for (int k = 0; k < n; k++) {
++                const int j = kc[b][k]; const int8x16_t xv = vdupq_n_s8(q[b].qs[j]); const int8x8_t xh = vget_low_s8(xv);
++                const uint8_t * c = col + j * 64;
++                for (int L = 0; L < 4; L++) {
++                    const uint8x16_t v = vld1q_u8(c + 16 * L);
++                    const int8x16_t lo = vreinterpretq_s8_u8(vandq_u8(v, m4)), hi = vreinterpretq_s8_u8(vshrq_n_u8(v, 4));
++                    a[4*L + 0] = vmlal_s8(a[4*L + 0], vget_low_s8(lo), xh); a[4*L + 1] = vmlal_high_s8(a[4*L + 1], lo, xv);
++                    a[4*L + 2] = vmlal_s8(a[4*L + 2], vget_low_s8(hi), xh); a[4*L + 3] = vmlal_high_s8(a[4*L + 3], hi, xv);
++                }
++            }
++            for (int i = 0; i < 16; i++) {
++                const int16x8_t v = vsubq_s16(a[i], corr); const float16x8_t dw = vld1q_f16(d + 8 * i);
++                vst1q_f32(af + 8*i,     vfmaq_f32(vld1q_f32(af + 8*i),     vcvtq_f32_s32(vmovl_s16(vget_low_s16(v))), vmulq_f32(vdx, vcvt_f32_f16(vget_low_f16(dw)))));
++                vst1q_f32(af + 8*i + 4, vfmaq_f32(vld1q_f32(af + 8*i + 4), vcvtq_f32_s32(vmovl_high_s16(v)),           vmulq_f32(vdx, vcvt_high_f32_f16(dw))));
++            }
++        }
++    }
++}
++
++// ---- k1zm (BAD 0) and its negative controls (BAD 1, 2; compile-time constants, so each copy is a clean kernel)
++static inline __attribute__((always_inline)) void k1zm_body(const uint8_t * w, int M, int K, const bq8 * q, float * dst, int ith, int nth, const int BAD) {
++    const int nb = K / QK;
++    int32_t xq[MAXNB][8]; int jq[MAXNB][32]; int nq[MAXNB]; int32_t ini[MAXNB];
++    for (int b = 0; b < nb; b++) {   // kept list as 0032 (q != 0), packed into quads of byte offsets and x
++        int n = 0, s = 0; int8_t * xb = (int8_t *) xq[b];
++        for (int j = 0; j < 32; j++) if (q[b].qs[j]) { jq[b][n] = j * 64; xb[n] = q[b].qs[j]; s += q[b].qs[j]; n++; }
++        const int nqb = (n + 3) / 4;
++        for (int i = n; i < 4 * nqb; i++) { xb[i] = BAD == 1 ? xb[0] : 0; jq[b][i] = jq[b][0]; }
++        nq[b] = nqb; ini[b] = MAGIC - 8 * s;
++    }
++    const int nt = M / TR;
++    const int t0 = ith * nt / nth, t1 = (ith + 1) * nt / nth;
++    const uint8x16_t m4 = vdupq_n_u8(15);
++    for (int t = t0; t < t1; t++) {
++        float * af = dst + (size_t) t * TR;
++        for (int i = 0; i < TR; i += 4) vst1q_f32(af + i, vdupq_n_f32(0));
++        for (int b = 0; b < nb; b++) {
++            const int nqb = nq[b]; if (!nqb) continue;
++            const uint8_t * p = w + ((size_t) t * nb + b) * KB; const int16_t * d = (const int16_t *) p; const uint8_t * col = p + TR * 2;
++            const int * jb = jq[b]; const int32_t * xb = xq[b];
++            const int32x4_t init = vdupq_n_s32(ini[b]);
++            const float32x4_t vdx = vdupq_n_f32(h2f(q[b].d) * 0x1p112f);
++            float32x4_t vmagf = vdupq_n_f32(12582912.0f); int32x4_t vbic = vdupq_n_s32(BAD == 2 ? 0x30000000 : 0x70000000);
++            __asm__ volatile("" : "+w"(vmagf), "+w"(vbic));   // keep the constants in registers (no per-group DUP)
++            for (int L = 0; L < 4; L++) {   // 32 rows: low nibbles rows 32L + 0..15, high nibbles rows 32L + 16..31
++                int32x4_t a0 = init, a1 = init, a2 = init, a3 = init, h0 = init, h1 = init, h2 = init, h3 = init;
++                const uint8_t * cl = col + 16 * L;
++                int k = 0;
++                do {   // nqb >= 1 here; a do-while keeps clang from emitting the accumulator copies twice
++                    const uint8x16_t c0 = vld1q_u8(cl + jb[4 * k]), c1 = vld1q_u8(cl + jb[4 * k + 1]), c2 = vld1q_u8(cl + jb[4 * k + 2]), c3 = vld1q_u8(cl + jb[4 * k + 3]);
++                    const int8x16_t xv = vreinterpretq_s8_s32(vld1q_dup_s32(xb + k));
++                    const uint16x8_t p0 = vreinterpretq_u16_u8(vzip1q_u8(c0, c1)), p1 = vreinterpretq_u16_u8(vzip2q_u8(c0, c1));
++                    const uint16x8_t r0 = vreinterpretq_u16_u8(vzip1q_u8(c2, c3)), r1 = vreinterpretq_u16_u8(vzip2q_u8(c2, c3));
++                    uint8x16_t u;
++                    u = vreinterpretq_u8_u16(vzip1q_u16(p0, r0)); a0 = vdotq_s32(a0, vreinterpretq_s8_u8(vandq_u8(u, m4)), xv); h0 = vdotq_s32(h0, vreinterpretq_s8_u8(vshrq_n_u8(u, 4)), xv);
++                    u = vreinterpretq_u8_u16(vzip2q_u16(p0, r0)); a1 = vdotq_s32(a1, vreinterpretq_s8_u8(vandq_u8(u, m4)), xv); h1 = vdotq_s32(h1, vreinterpretq_s8_u8(vshrq_n_u8(u, 4)), xv);
++                    u = vreinterpretq_u8_u16(vzip1q_u16(p1, r1)); a2 = vdotq_s32(a2, vreinterpretq_s8_u8(vandq_u8(u, m4)), xv); h2 = vdotq_s32(h2, vreinterpretq_s8_u8(vshrq_n_u8(u, 4)), xv);
++                    u = vreinterpretq_u8_u16(vzip2q_u16(p1, r1)); a3 = vdotq_s32(a3, vreinterpretq_s8_u8(vandq_u8(u, m4)), xv); h3 = vdotq_s32(h3, vreinterpretq_s8_u8(vshrq_n_u8(u, 4)), xv);
++                } while (++k < nqb);
++                const int32x4_t s[8] = { a0, a1, a2, a3, h0, h1, h2, h3 };   // group g = rows 32L + 4g .. 32L + 4g + 3
++                for (int g = 0; g < 8; g += 2) {
++                    const int r = 32 * L + 4 * g; const int16x8_t h = vld1q_s16(d + r);
++                    const float32x4_t pl = vmulq_f32(vdx, vreinterpretq_f32_s32(vbicq_s32(vshll_n_s16(vget_low_s16(h), 13), vbic)));
++                    const float32x4_t ph = vmulq_f32(vdx, vreinterpretq_f32_s32(vbicq_s32(vshll_high_n_s16(h, 13), vbic)));
++                    vst1q_f32(af + r,     vfmaq_f32(vld1q_f32(af + r),     vsubq_f32(vreinterpretq_f32_s32(s[g]), vmagf),     pl));
++                    vst1q_f32(af + r + 4, vfmaq_f32(vld1q_f32(af + r + 4), vsubq_f32(vreinterpretq_f32_s32(s[g + 1]), vmagf), ph));
++                }
++            }
++        }
++    }
++}
++__attribute__((noinline)) void k1zm(const uint8_t * w, int M, int K, const bq8 * q, float * dst, int ith, int nth) { k1zm_body(w, M, K, q, dst, ith, nth, 0); }
++__attribute__((noinline)) void k1zm_bad1(const uint8_t * w, int M, int K, const bq8 * q, float * dst, int ith, int nth) { k1zm_body(w, M, K, q, dst, ith, nth, 1); }
++__attribute__((noinline)) void k1zm_bad2(const uint8_t * w, int M, int K, const bq8 * q, float * dst, int ith, int nth) { k1zm_body(w, M, K, q, dst, ith, nth, 2); }
++
++// ---- stock ggml_gemv_q4_0_4x4_q8_0 (NEON), rows [r0, r1), from tools/c3_k1v_bench.c
++__attribute__((noinline)) void stock(const uint8_t * w, int nb, const bq8 * x, float * y, int r0, int r1) {
++    for (int c = r0; c < r1; c += 4) {
++        const bq4x4 * b = (const bq4x4 *) w + (size_t)(c / 4) * nb; float32x4_t acc = vdupq_n_f32(0);
++        for (int k = 0; k < nb; k++, b++) {
++            int8x16_t b0 = vld1q_s8((const int8_t *) b->qs), b1 = vld1q_s8((const int8_t *) b->qs + 16);
++            int8x16_t b2 = vld1q_s8((const int8_t *) b->qs + 32), b3 = vld1q_s8((const int8_t *) b->qs + 48);
++            float16x4_t bd = vld1_f16((const __fp16 *) b->d);
++            int8x16_t a0 = vld1q_s8(x[k].qs), a1 = vld1q_s8(x[k].qs + 16);
++            float16x4_t ad = vld1_dup_f16((const __fp16 *) &x[k].d);
++            int32x4_t r = vdupq_n_s32(0);
++            r = vdotq_laneq_s32(r, b0 << 4, a0, 0); r = vdotq_laneq_s32(r, b1 << 4, a0, 1);
++            r = vdotq_laneq_s32(r, b2 << 4, a0, 2); r = vdotq_laneq_s32(r, b3 << 4, a0, 3);
++            r = vdotq_laneq_s32(r, b0 & 0xf0U, a1, 0); r = vdotq_laneq_s32(r, b1 & 0xf0U, a1, 1);
++            r = vdotq_laneq_s32(r, b2 & 0xf0U, a1, 2); r = vdotq_laneq_s32(r, b3 & 0xf0U, a1, 3);
++            acc = vfmaq_f32(acc, vcvtq_n_f32_s32(r, 4), vmulq_f32(vcvt_f32_f16(ad), vcvt_f32_f16(bd)));
++        }
++        vst1q_f32(y + c, acc);
++    }
++}
++
++// ---- layouts from the file's row blocks: 4x4 repack (stock) and 0032's to_strip (K1)
++static void to_4x4(const bq4 * w, int N, int nb, uint8_t * out) {
++    for (int r = 0; r < N; r += 4) for (int b = 0; b < nb; b++) {
++        bq4x4 * o = (bq4x4 *) out + (size_t)(r / 4) * nb + b;
++        for (int k = 0; k < 4; k++) memcpy(&o->d[k], &w[(size_t)(r + k) * nb + b].d, 2);
++        for (int i = 0; i < 16; ++i) { uint32_t e; memcpy(&e, &w[(size_t)(r + i % 4) * nb + b].qs[(i / 4) * 4], 4); e ^= 0x88888888u; memcpy(&o->qs[i * 4], &e, 4); }
++    }
++}
++static void to_strip(const bq4 * w, int M, int nb, uint8_t * out) {   // 0032 to_strip, on the row blocks
++    for (int t = 0; t < M / TR; t++) for (int b = 0; b < nb; b++) {
++        uint8_t * p = out + ((size_t) t * nb + b) * KB; uint8_t * col = p + TR * 2;
++        for (int r = 0; r < TR; r++) memcpy(p + 2 * r, &w[(size_t)(t * TR + r) * nb + b].d, 2);
++        for (int j = 0; j < 32; j++) for (int k = 0; k < 64; k++) {
++            const int r0 = t * TR + (k / 16) * 32 + k % 16; const bq4 * lo = &w[(size_t) r0 * nb + b], * hi = &w[(size_t)(r0 + 16) * nb + b];
++            const uint8_t ql = j < 16 ? lo->qs[j] & 15 : lo->qs[j - 16] >> 4, qh = j < 16 ? hi->qs[j] & 15 : hi->qs[j - 16] >> 4;
++            col[j * 64 + k] = (uint8_t)(ql | (qh << 4));
++        }
++    }
++}
++
++// ---- data (modes as tools/c3_b1s_bench.c)
++static uint16_t rand_h(void) { uint16_t h; do h = (uint16_t) rnd(); while ((h & 0x7c00) == 0x7c00); return h; }   // any finite fp16
++static uint16_t scale(int mode) {   // 0 random finite, 1 +-65504, 2 +-0, 3 subnormal, 4 -0, 5 mix of all
++    if (mode == 5) mode = rnd() % 5;
++    const uint16_t sg = (rnd() & 1) << 15;
++    switch (mode) { case 0: return rand_h(); case 1: return sg | 0x7bff; case 2: return sg; case 3: return sg | (1 + rnd() % 0x3ff); default: return 0x8000; }
++}
++static void fill_w(bq4 * w, size_t n, int smode, int nmode) {   // nmode 0 random, 1 all 0x00, 2 all 0xFF, 3 mix per block
++    for (size_t i = 0; i < n; i++) {
++        w[i].d = scale(smode); const int m = nmode == 3 ? rnd() % 3 : nmode;
++        for (int j = 0; j < 16; j++) w[i].qs[j] = m == 0 ? (uint8_t) rnd() : m == 1 ? 0x00 : 0xFF;
++    }
++}
++// x: amode 0 random [-127,127], 1 all +127, 2 all -127, 3 mix per block, 4 all -128 (outside ggml's quantiser: edge probe)
++// kmode: keep 1.0, 0.6, 0.4, per-block keep uniform in {0/32 .. 32/32}, 0.6 with every 5th block empty
++static void fill_x(bq8 * x, int nb, int asmode, int amode, int kmode) {
++    static const double kp[] = { 1.0, 0.6, 0.4, -1, 0.6 };
++    for (int b = 0; b < nb; b++) {
++        x[b].d = scale(asmode); const int m = amode == 3 ? rnd() % 3 : amode;
++        const double p = kp[kmode] < 0 ? (rnd() % 33) / 32.0 : (kmode == 4 && b % 5 == 2) ? 0.0 : kp[kmode];
++        for (int j = 0; j < 32; j++) {
++            int v = m == 0 ? (int)(rnd() % 255) - 127 : m == 1 ? 127 : m == 2 ? -127 : -128;
++            if ((rnd() & 0xffff) >= p * 65536) v = 0;
++            x[b].qs[j] = (int8_t) v;
++        }
++    }
++}
++static int max_p(const bq4 * w, int nb, const bq8 * x, int rows) {   // largest |p| over the first rows (scalar)
++    int mx = 0;
++    for (int r = 0; r < rows; r++) for (int b = 0; b < nb; b++) {
++        int p = 0; const bq4 * q = &w[(size_t) r * nb + b];
++        for (int j = 0; j < 16; j++) p += ((q->qs[j] & 15) - 8) * x[b].qs[j] + ((q->qs[j] >> 4) - 8) * x[b].qs[j + 16];
++        if (abs(p) > mx) mx = abs(p);
++    }
++    return mx;
++}
++// ---- end of the verbatim copy
++static_assert(sizeof(bq4) == 18 && sizeof(bq8) == 34, "ggml block layout");
++uint16_t real_h(d84::G & g) { __fp16 v = (__fp16)(0.001f + 0.01f * (g.rnd() & 1023) / 1023.f); uint16_t b; memcpy(&b, &v, 2); return b; }
++// one input at keep 0.6 (kept list = q != 0, as 0032) with realistic scales; the kernels' rows
++void x06(bq8 * x, int nb) { rs = 0x5eed86ull; fill_x(x, nb, 0, 0, 1); d84::G g; for (int b = 0; b < nb; b++) x[b].d = real_h(g); }
++double strip_bytes(const bq8 * x, int nb, long tiles) {   // bytes K1 / k1zm touch: per (tile, block) with a kept column, 256 B of scales + 64 B per kept column
++    double by = 0; for (int b = 0; b < nb; b++) { int n = 0; for (int j = 0; j < 32; j++) n += x[b].qs[j] != 0; if (n) by += TR * 2 + 64.0 * n; }
++    return by * tiles;
++}
++// random bytes with realistic fp16 scales where both layouts keep them (every 18-byte row block's d, and the 128 strip scales at the head
++// of every 2304-byte (tile, block) chunk), so the same bytes are a row-layout and a strip-layout Q4_0 matrix
++void fill_both(uint8_t * p, size_t n, d84::G & g) {
++    for (size_t i = 0; i + 4 <= n; i += 4) { const uint32_t v = g.rnd(); memcpy(p + i, &v, 4); }
++    for (size_t i = 0; i + 18 <= n; i += 18) { const uint16_t h = real_h(g); memcpy(p + i, &h, 2); }
++    for (size_t i = 0; i + KB <= n; i += KB) for (int r = 0; r < TR; r++) { const uint16_t h = real_h(g); memcpy(p + i + 2 * r, &h, 2); }
++}
++// Z-ID: tools/c3_k1zm_bench.c's check loop (calls 1 per weight config: 192 configs over the 8 shapes; the 4.03e9-pair scale sweep is
++// host-only, T43), the magic convert over [-2^22, 2^22]
++void z_id(Out & o) {
++    const auto t0 = clk::now(); const Pin pn = pin_hold(4); const int w0 = where(); const bool bad = test().kbad == "k1zm";
++    long magic = 0;
++    for (int32_t i = -(1 << 22); i <= (1 << 22); i++) { float f, g = (float) i; int32_t b = MAGIC + i; memcpy(&f, &b, 4); f -= 12582912.0f; magic += memcmp(&f, &g, 4) != 0; }
++    int32_t o1 = MAGIC + (1 << 22) + 1, o2 = MAGIC - (1 << 22) - 1; float f1, f2; memcpy(&f1, &o1, 4); memcpy(&f2, &o2, 4); f1 -= 12582912.0f; f2 -= 12582912.0f;
++    const int edge = f1 != (float)((1 << 22) + 1) && f2 != (float)(-(1 << 22) - 1);
++    static const int shapes[][2] = { { 4096, 4096 }, { 11008, 4096 }, { 4096, 11008 }, { 128, 32 }, { 128, 4096 }, { 256, 96 }, { 384, 160 }, { 640, 16384 } };
++    const int NS = sizeof shapes / sizeof shapes[0], CALLS = 1;
++    long rows = 0, mis_zm = 0, mis_p1s = 0, mis_zms = 0, bad1 = 0, bad2 = 0, calls = 0, offc = 0, e128_rows = 0, e128_p1 = 0, e128_zm = 0; int mxp = 0;
++    rs = 0x9e3779b97f4a7c15ull;
++    for (int wc = 0; wc < NS * 24; wc++) {
++        const int M = shapes[wc % NS][0], K = shapes[wc % NS][1], nb = K / QK, smode = (wc / NS) % 6, nmode = (wc / NS / 6) % 4;
++        std::vector<bq4> w((size_t) M * nb); std::vector<uint8_t> ws((size_t) M * nb * 18), w4((size_t) M * nb * 18);
++        fill_w(w.data(), w.size(), smode, nmode); to_strip(w.data(), M, nb, ws.data()); to_4x4(w.data(), M, nb, w4.data());
++        std::vector<float> yp(M), yz(M), ys(M), yb(M); std::vector<bq8> x(nb);
++        const int ncalls = M * K >= 4096 * 4096 ? CALLS : 4 * CALLS;
++        for (int c = 0; c < ncalls; c++) {
++            const int amode = c % 4, kmode = (c / 4 + wc) % 5, asmode = (c + wc) % 6;
++            fill_x(x.data(), nb, asmode, amode, kmode);
++            p1_k1(ws.data(), M, K, x.data(), yp.data(), 0, 1);
++            const int nth = 1 + (c + wc) % 3;
++            for (int i = 0; i < nth; i++) (bad ? k1zm_bad1 : k1zm)(ws.data(), M, K, x.data(), yz.data(), i, nth);
++            stock(w4.data(), nb, x.data(), ys.data(), 0, M);
++            for (int r = 0; r < M; r++) { mis_zm += memcmp(&yp[r], &yz[r], 4) != 0; mis_p1s += memcmp(&yp[r], &ys[r], 4) != 0; mis_zms += memcmp(&yz[r], &ys[r], 4) != 0; }
++            k1zm_bad1(ws.data(), M, K, x.data(), yb.data(), 0, 1); for (int r = 0; r < M; r++) bad1 += memcmp(&yp[r], &yb[r], 4) != 0;
++            k1zm_bad2(ws.data(), M, K, x.data(), yb.data(), 0, 1); for (int r = 0; r < M; r++) bad2 += memcmp(&yp[r], &yb[r], 4) != 0;
++            const int m = max_p(w.data(), nb, x.data(), M < 128 ? M : 128); if (m > mxp) mxp = m;
++            rows += M; calls++; offc += off(4, where());
++        }
++        if (nmode == 1 && wc % NS == 4) {   // edge probe: x = -128 (never produced by ggml's quantiser): K1's int16 wraps, k1zm must not
++            fill_x(x.data(), nb, 0, 4, 0); p1_k1(ws.data(), M, K, x.data(), yp.data(), 0, 1); (bad ? k1zm_bad1 : k1zm)(ws.data(), M, K, x.data(), yz.data(), 0, 1); stock(w4.data(), nb, x.data(), ys.data(), 0, M);
++            for (int r = 0; r < M; r++) { e128_p1 += memcmp(&yp[r], &ys[r], 4) != 0; e128_zm += memcmp(&yz[r], &ys[r], 4) != 0; }
++            e128_rows += M;
++        }
++    }
++    const int ok = !magic && edge && !mis_zm && !mis_p1s && !mis_zms && bad1 && bad2 && mxp == 32512 && e128_p1 && !e128_zm;
++    o.line("r86 z id cpu=4 pin=%s d_thr=%d>%d off_calls=%ld calls=%ld rows=%ld mis_k1zm_k1=%ld mis_k1_stock=%ld mis_k1zm_stock=%ld mis_bad1=%ld mis_bad2=%ld max_p=%d "
++           "e128_rows=%ld e128_k1=%ld e128_k1zm=%ld magic_mis=%ld magic_edge_fails=%d ok=%d void=%s secs=%.1f", pstr(pn).c_str(), w0, where(), offc, calls, rows, mis_zm, mis_p1s,
++           mis_zms, bad1, bad2, mxp, e128_rows, e128_p1, e128_zm, magic, edge, ok, pn.st == 0 || offc ? "placement" : "0", secs(t0, clk::now()));
++}
++} // namespace z86
++
++// ---- a pool of threads, each holding its pin; pass() runs work(i) once on every thread; placement is checked at both ends of every pass
++struct Pool {
++    std::vector<int> cpus; std::function<void(int)> work; std::vector<Pin> pins; std::vector<int> ps, pe; std::vector<long> offp; std::vector<std::thread> th;
++    std::atomic<int> gen{0}, done{0}, ready{0};
++    Pool(const std::vector<int> & c, std::function<void(int)> w) : cpus(c), work(std::move(w)), pins(c.size()), ps(c.size(), -1), pe(c.size(), -1), offp(c.size(), 0) {
++        for (size_t i = 0; i < cpus.size(); i++) th.emplace_back([this, i] {
++            pins[i] = pin_hold(cpus[i]); ready++; int seen = 0;
++            for (;;) {
++                int g; while ((g = gen.load(std::memory_order_acquire)) == seen) {}
++                if (g < 0) break;
++                seen = g; const int a = where(); work((int) i); const int b = where();
++                if (off(cpus[i], a) || off(cpus[i], b)) offp[i]++;
++                ps[i] = a; pe[i] = b; done.fetch_add(1, std::memory_order_acq_rel);
++            }
++        });
++        while (ready.load() < (int) cpus.size()) {}
++    }
++    double pass() { const auto a = clk::now(); done = 0; gen.fetch_add(1, std::memory_order_acq_rel); while (done.load(std::memory_order_acquire) < (int) cpus.size()) {} return secs(a, clk::now()); }
++    ~Pool() { gen = -1; for (auto & t : th) t.join(); }
++    bool placed() const { for (size_t i = 0; i < cpus.size(); i++) if (pins[i].st == 0 || offp[i]) return false; return true; }
++    std::string pinstr() const { std::string s; for (size_t i = 0; i < cpus.size(); i++) s += (i ? "," : "") + std::to_string(cpus[i]) + ":" + pstr(pins[i]); return s; }
++    std::string thrstr() const { std::string s; for (size_t i = 0; i < cpus.size(); i++) s += (i ? "," : "") + std::to_string(ps[i]) + ">" + std::to_string(pe[i]); return s; }
++    std::string offstr() const { std::string s; for (size_t i = 0; i < cpus.size(); i++) s += (i ? "/" : "") + std::to_string(offp[i]); return s; }
++};
++
++// ---- Z: CPU strips over the file-backed image
++void blockZ(Out & o, const std::string & dir) {
++    using z86::bq8; using z86::TR; using z86::KB;
++    { Aff aff; z86::z_id(o); }
++    constexpr int N = 4096, NBk = N / 32, M = 11008; const long copies = 22, rows = copies * M, tiles = rows / TR; const size_t rb = NBk * 18, img_b = (size_t) rows * rb;
++    struct statvfs sv; const double free_gb = statvfs(dir.c_str(), &sv) == 0 ? (double) sv.f_bavail * sv.f_frsize / 1e9 : -1;
++    if (free_gb >= 0 && free_gb < img_b / 1e9 + 0.5) { o.line("r86 z cold error=free_storage free_gb=%.2f need_gb=%.2f", free_gb, img_b / 1e9 + 0.5); return; }
++    const std::string path = dir + "/r86z-image.bin"; const auto t0 = clk::now();
++    int fd = open(path.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0600);
++    if (fd < 0) { o.line("r86 z cold error=open errno=%d", errno); return; }
++    {   d84::G g; std::vector<uint8_t> m((size_t) M * rb); bool ok = true;
++        for (long cp = 0; cp < copies && ok; cp++) {
++            z86::fill_both(m.data(), m.size(), g);
++            const uint8_t * p = m.data(); size_t left = m.size();
++            while (left && ok) { const ssize_t k = write(fd, p, left); if (k <= 0) ok = false; else { p += k; left -= (size_t) k; } }
++        }
++        if (!ok) { o.line("r86 z cold error=write errno=%d", errno); close(fd); unlink(path.c_str()); return; } }
++    const int fs = fsync(fd); int fa = -1;
++#if defined(__linux__)
++    fa = posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
++#endif
++    const double wr_s = secs(t0, clk::now());
++    void * mp = mmap(nullptr, img_b, PROT_READ, MAP_SHARED, fd, 0); const int me = errno;
++    close(fd); unlink(path.c_str());
++    if (mp == MAP_FAILED) { o.line("r86 z cold error=mmap errno=%d", me); return; }
++    const uint8_t * img = (const uint8_t *) mp;
++    std::vector<bq8> x(NBk); z86::x06(x.data(), NBk); const d84::block_q8_0 * y = (const d84::block_q8_0 *) x.data();
++    long kept = 0; for (auto & b : x) for (int j = 0; j < 32; j++) kept += b.qs[j] != 0;
++    const double tb_strip = z86::strip_bytes(x.data(), NBk, tiles);
++    std::vector<float> out[4]; for (auto & v : out) v.assign(rows, 0.f);
++    const std::string dn = d84::ddr_node(); const bool bad = test().kbad == "k1zm";
++    o.line("r86 z cold image bytes=%zu copies=%ld rows=%ld tiles=%ld k=%d kept=%ld keep=%.4f touched_strip=%.0f threads=4-7 write_s=%.1f fsync=%d fadvise_dontneed=%d free_gb=%.2f ddr_node=%s test=%s",
++           img_b, copies, rows, tiles, N, kept, (double) kept / N, tb_strip, wr_s, fs, fa, free_gb, dn.empty() ? "none" : dn.c_str(), test().text.c_str());
++    static const char * const ZN[4] = { "read", "k1", "k1zm", "b1s" };
++    std::atomic<long> next{0}; int kind = 0;
++    auto work = [&](int) {   // one thread's share of one pass: 16-row chunks (read, b1s) or 8-tile chunks (K1, k1zm) from the shared counter
++        const int k = kind;
++        if (k == 1 || k == 2) {
++            const long nch = (tiles + 7) / 8;
++            for (long ch; (ch = next.fetch_add(1)) < nch;) {
++                const long a = ch * 8, b = std::min(tiles, a + 8);
++                (k == 1 ? z86::p1_k1 : bad ? z86::k1zm_bad1 : z86::k1zm)(img + (size_t) a * NBk * KB, (int)((b - a) * TR), N, x.data(), out[k].data() + a * TR, 0, 1);
++            }
++        } else {
++            std::vector<int32_t> c(4 * NBk); std::vector<float> dy(NBk); if (k == 3) d84::prep(N, y, c.data(), dy.data(), d84::MAGIC);
++            const long nch = (rows + 15) / 16;
++            for (long ch; (ch = next.fetch_add(1)) < nch;) d84::rows_k(k == 3 ? 2 : 3, N, img, rb, ch * 16, std::min(rows, (ch + 1) * 16), y, c.data(), dy.data(), out[k].data());
++        }
++    };
++    Aff aff; pin_cpus({ 0, 1, 2, 3 });
++    {   Pool P({ 4, 5, 6, 7 }, work); kind = 0; next = 0; rusage r0, r1; getrusage(RUSAGE_SELF, &r0); const double s = P.pass(); getrusage(RUSAGE_SELF, &r1);
++        o.line("r86 z cold first kern=read gbs=%.3f secs=%.3f majflt=%ld minflt=%ld pins=%s d_thr=%s mhz=%s void=%s", img_b / s / 1e9, s, r1.ru_majflt - r0.ru_majflt, r1.ru_minflt - r0.ru_minflt,
++               P.pinstr().c_str(), P.thrstr().c_str(), mhz().c_str(), P.placed() ? "0" : "placement"); }   // the first touch happens once: no retry
++    static const int ORD[8] = { 0, 1, 2, 3, 3, 2, 1, 0 };
++    for (int pos = 0; pos < 8; pos++) for (int att = 0; att < 2; att++) {
++        kind = ORD[pos]; Pool P({ 4, 5, 6, 7 }, work);
++        const double tb = kind == 1 || kind == 2 ? tb_strip : (double) img_b;
++        const auto w0 = clk::now(); while (secs(w0, clk::now()) < 1.0) { next = 0; P.pass(); }
++        Mhz mz; std::string cap4, cap7, cur4, cur7, ddr; auto add = [](std::string & s, long v) { s += (s.empty() ? "" : "/") + std::to_string(v); };
++        auto sample = [&] { add(cap4, d84::cap_of(4)); add(cap7, d84::cap_of(7)); add(cur4, d84::mhz_of(4)); add(cur7, d84::mhz_of(7)); if (!dn.empty()) { int e = 0; add(ddr, rd1(dn.c_str(), e)); } };
++        std::fill(P.offp.begin(), P.offp.end(), 0);   // placement is scored over the measured passes (and the pins)
++        rusage r0, r1; getrusage(RUSAGE_SELF, &r0); sample();
++        const auto a = clk::now(); double tot = 0, last = 0; long passes = 0;
++        while ((tot = secs(a, clk::now())) < 3.0 || passes < 3) { next = 0; P.pass(); passes++; mz.sample(); if (secs(a, clk::now()) - last >= 1.0) { last = secs(a, clk::now()); sample(); } }
++        tot = secs(a, clk::now()); sample(); getrusage(RUSAGE_SELF, &r1);
++        const int id = kind == 2 ? !memcmp(out[1].data(), out[2].data(), rows * 4) : -1;   // K1 ran at pos 1, before any k1zm cell
++        const bool pl = P.placed();
++        o.line("r86 z cold pos=%d kern=%s attempt=%d gbs=%.3f passes=%ld secs=%.3f bytes_per_pass=%.0f cap4_s=%s cap7_s=%s cur4_s=%s cur7_s=%s ddr_cur_freq=%s mhz_range=%s majflt=%ld minflt=%ld "
++               "pins=%s d_thr=%s off_passes=%s id_vs_k1=%d void=%s", pos, ZN[kind], att, passes * tb / tot / 1e9, passes, tot, tb, cap4.c_str(), cap7.c_str(), cur4.c_str(), cur7.c_str(),
++               dn.empty() ? "null" : ddr.c_str(), mz.str().c_str(), r1.ru_majflt - r0.ru_majflt, r1.ru_minflt - r0.ru_minflt, P.pinstr().c_str(), P.thrstr().c_str(), P.offstr().c_str(), id,
++               !pl ? "placement" : id == 0 ? "identity" : "0");
++        if (pl) break;
++    }
++    munmap(mp, img_b);
++}
++
++// ---- CPU strip arena for P and J: 1 GB anonymous, strip layout, 1024-row matrices (8 tiles x 4096), each thread its own slice
++struct Arena {
++    static constexpr int NBk = 4096 / 32, ROWS = 1024; static constexpr size_t MB = (size_t) ROWS / z86::TR * NBk * z86::KB;
++    uint8_t * a = nullptr; size_t n = 0; std::vector<z86::bq8> x = std::vector<z86::bq8>(NBk); double tb = 0;
++    bool make(size_t bytes) {
++        a = (uint8_t *) mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); if (a == MAP_FAILED) { a = nullptr; return false; }
++        n = bytes; d84::G g; z86::fill_both(a, n, g); z86::x06(x.data(), NBk); tb = z86::strip_bytes(x.data(), NBk, ROWS / z86::TR); return true;
++    }
++    ~Arena() { if (a) munmap(a, n); }
++};
++// one CPU worker of P / J: holds its pin, runs K1 (k1z = 0) or k1zm (1) on its slice until ph == 2, counts bytes while ph == 1, checks
++// sched_getcpu after every call
++struct CpuW { double b = 0; long calls = 0, offc = 0; Pin pin; };
++void cpu_loop(const Arena & A, int cpu, int slice, int nslice, int kz, std::atomic<int> & ph, CpuW & w) {
++    w.pin = pin_hold(cpu); const size_t nm = A.n / Arena::MB / nslice; const uint8_t * base = A.a + (size_t) slice * nm * Arena::MB; std::vector<float> y(Arena::ROWS); size_t k = 0;
++    const bool bad = test().kbad == "k1zm";
++    while (ph.load() < 2) {
++        (kz ? (bad ? z86::k1zm_bad1 : z86::k1zm) : z86::p1_k1)(base + k * Arena::MB, Arena::ROWS, 4096, A.x.data(), y.data(), 0, 1); k = (k + 1) % nm;
++        if (ph.load() == 1) { w.b += A.tb; w.calls++; if (off(cpu, where())) w.offc++; }
++    }
++}
++
++// ---- K: kernels (verbatim copies) and their launch
++const char * const SRC_S2 = R"r86cl(// T44 (memo-28 lane B, form S2): column-strip gemv for served Q4_0 weights, one activation column (decode), probe only.
++// S2 = r83m (R83's strip kernel with mad, sha256 061d3661...) with three changes and nothing else:
++//  (1) weights read through an image1d_buffer_t (CL_R, CL_UNSIGNED_INT32; texel c * (M/8) + p = T32's q[] word), not a buffer;
++//  (2) per strip, lanes 0 .. n-1 of the sub-group load col[a + lane] and xk[a + lane] once (n <= 32 kept columns per strip)
++//      and every column's index and input reach the wave by sub_group_broadcast, not by a per-lane load;
++//      soff[s], soff[s + 1] come in one vload2;
++//  (3) half wave: qcom_reqd_sub_group_size("half") (64 lanes on the Adreno 660), so the sub-group is one get_local_id(1) row.
++// Layout, kept list, work split (sub-group g takes strips g, g+4, ...), half product, mad, column order inside a strip and the
++// reduction are r83m's, so S2 is bit-identical to strip v2 (0029) and r83m if the broadcast hands each lane the same values.
++// Requires: sub-group size exactly 64 with local size {64, 4} (sub-group = one row of the work-group). The probe must check
++// get_max_sub_group_size / CL_KERNEL_MAX_SUB_GROUP_SIZE_FOR_NDRANGE = 64 before trusting the kernel.
++// HOST_SHIM (host identity check: Apple OpenCL 1.2, no fp16, no sub-groups): half product rounded with vstore_half_rte, and
++// the broadcast emulated through local memory: lanes 0 .. 31 of each row store their col / xk, barrier, every lane reads entry j.
++// The strip loop has the same trip count (K/128) in every row, so the two barriers per strip are reached by the whole group.
++// T44_BROKEN (negative control): the columns of each strip are taken in descending order (same values, other summation order).
++#pragma OPENCL FP_CONTRACT OFF
++#ifdef HOST_SHIM
++#define SCALE_T ushort
++#define SC8_T float8
++static inline float8 load_sc(global const ushort * d, uint i) { return vload_half8(0, (global const half *)(d + i)); }
++static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 * s; vstore_half_rte(p, 0, (half *) &h); return vload_half(0, (half *) &h); }
++#define W(u, r) hprod((int)(((u) >> (4 * r)) & 15u) - 8, sc.s##r)
++#define SLID get_local_id(0)
++#define BC_I(v, j) shc[32 * g + (j)]
++#define BC_F(v, j) shx[32 * g + (j)]
++#define REQD
++#else
++#pragma OPENCL EXTENSION cl_khr_fp16 : enable
++#pragma OPENCL EXTENSION cl_khr_subgroups : enable
++#define SCALE_T half
++#define SC8_T half8
++static inline half8 load_sc(global const half * d, uint i) { return vload8(0, d + i); }
++#define W(u, r) (float)((half)((int)(((u) >> (4 * r)) & 15u) - 8) * sc.s##r)
++#define SLID get_sub_group_local_id()
++#define BC_I(v, j) sub_group_broadcast((v), (uint)(j))
++#define BC_F(v, j) sub_group_broadcast((v), (uint)(j))
++#ifdef cl_qcom_reqd_sub_group_size
++#pragma OPENCL EXTENSION cl_qcom_reqd_sub_group_size : enable
++#define REQD __attribute__((qcom_reqd_sub_group_size("half")))
++#else
++#define REQD
++#endif
++#endif
++#define STEP(u, xv) \
++    acc.s0 = mad(W(u, 0), xv, acc.s0); acc.s1 = mad(W(u, 1), xv, acc.s1); \
++    acc.s2 = mad(W(u, 2), xv, acc.s2); acc.s3 = mad(W(u, 3), xv, acc.s3); \
++    acc.s4 = mad(W(u, 4), xv, acc.s4); acc.s5 = mad(W(u, 5), xv, acc.s5); \
++    acc.s6 = mad(W(u, 6), xv, acc.s6); acc.s7 = mad(W(u, 7), xv, acc.s7);
++
++REQD
++__kernel void kernel_gemv_strip_s2_q4_0_f32(
++        __read_only image1d_buffer_t q,
++        global const SCALE_T * d,
++        global const float   * xk,
++        global const int     * col,
++        global const int     * soff,
++        global float         * dst,
++        int K, int M)
++{
++    const uint g   = get_local_id(1);
++    const uint gid = get_global_id(0);
++    const uint lid = get_local_id(0);
++    const uint sl  = SLID;
++    const uint NP  = (uint) M / 8;
++    const uint p   = min(gid, NP - 1);
++    float8 acc = (float8)(0.0f);
++#ifdef HOST_SHIM
++    __local int   shc[4 * 32];
++    __local float shx[4 * 32];
++#endif
++    for (uint s = g; s < (uint) K / 32; s += 4) {
++        const int2 ab = vload2(0, soff + s);
++        const int a = ab.x, n = ab.y - ab.x;          // n <= 32: a strip has 32 columns
++        int cl = 0; float xl = 0.0f;
++        if (sl < (uint) n) { cl = col[a + (int) sl]; xl = xk[a + (int) sl]; }
++#ifdef HOST_SHIM
++        if (lid < 32) { shc[32 * g + lid] = cl; shx[32 * g + lid] = xl; }
++        barrier(CLK_LOCAL_MEM_FENCE);
++#endif
++        if (n > 0) {                                  // an empty strip reads neither scales nor weights
++            const SC8_T sc = load_sc(d, s * (uint) M + 8 * p);
++#ifndef T44_BROKEN
++            for (int j = 0; j < n; j++) {
++#else
++            for (int j = n - 1; j >= 0; j--) {
++#endif
++                const int   c  = BC_I(cl, j);
++                const float xv = BC_F(xl, j);
++                const uint  u  = read_imageui(q, (int)((uint) c * NP + p)).x;
++                STEP(u, xv)
++            }
++        }
++#ifdef HOST_SHIM
++        barrier(CLK_LOCAL_MEM_FENCE);
++#endif
++    }
++    __local float8 red[64 * 3];
++    if (g > 0) red[64 * (g - 1) + lid] = acc;
++    barrier(CLK_LOCAL_MEM_FENCE);
++    if (g == 0) {
++        acc += red[64 * 0 + lid];
++        acc += red[64 * 1 + lid];
++        acc += red[64 * 2 + lid];
++        if (gid < NP) vstore8(acc, gid, dst);
++    }
++}
++)r86cl";
++const char * const SRC_M = R"r86cl(// T44 (memo-28 lane B, form M): upstream's Adreno Q4_0 decode gemv (gemv_noshuffle_q4_0_f32.cl at 620d2225c, sha256
++// 636126fd..., kernel_gemv_noshuffle_q4_0_f32, vsgb = 0 path as on the phone) with a uniform per-column keep mask. Probe only.
++// Without VOLLIE_M and HOST_SHIM this file preprocesses to the same token stream as upstream's kernel (checked by the
++// harness script with clang -E). With VOLLIE_M:
++//  - one more argument, kmask: K/32 uints, bit j of kmask[k] = column 32k + j is kept; the same for every lane (uniform);
++//  - a dropped column does neither its broadcast nor its two multiply-adds (a uniform branch per column);
++//  - a weight texel (2 rows x 4 columns) is not read when all four of its columns are dropped.
++// Every weight byte of a texel with a kept column is still read: M saves arithmetic, not bytes.
++// Identity: total + w * 0 == total for every finite w and total != -0 (total starts at +0 and a sum of two values is -0 only
++// if both are -0), so M equals the row kernel run on x with the dropped columns set to 0, bit for bit.
++// HOST_SHIM (Apple OpenCL 1.2: no fp16, no sub-groups): scales as ushort2, the half product (int - 8) * scale rounded with
++// vstore_half_rte; sub_group_broadcast(y.e, L) emulated: lanes 0..3 store regB in local memory, barrier, every lane reads
++// lane L's copy; a second barrier ends the K iteration (the K loop has the same trip count, K/128, in every row).
++// T44_BROKEN (negative control, VOLLIE_M only): bit 31 of each mask word is ignored (column 32k + 31 always kept).
++#ifndef HOST_SHIM
++#pragma OPENCL EXTENSION cl_khr_fp16 : enable
++#pragma OPENCL EXTENSION cl_khr_subgroups : enable
++
++#ifdef cl_qcom_reqd_sub_group_size
++#pragma OPENCL EXTENSION cl_qcom_reqd_sub_group_size : enable
++#define ADRENO_GPU 1
++#define REQD_SUBGROUP_SIZE_64 __attribute__((qcom_reqd_sub_group_size("half")))
++#endif
++#endif
++
++// A6X compiler incorrectly constant-folds get_local_size() results;
++// force runtime materialization via a no-op ALU round-trip.
++#ifdef GGML_CL_A6X_CONSTFOLD_FIX
++#define MATERIALIZE_WG(x) do { (x) *= 2u; if ((x) > 1u) (x) /= 2u; } while(0)
++#else
++#define MATERIALIZE_WG(x)
++#endif
++
++// assume
++#define QK4_0 32
++#define N_SIMDGROUP 4
++
++#define NIB0(w) (w & 0x000F)
++#define NIB1(w) ((w & 0x00F0) >> 4)
++#define NIB2(w) ((w & 0x0F00) >> 8)
++#define NIB3(w) ((w & 0xF000) >> 12)
++
++#ifdef HOST_SHIM
++static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 * s; vstore_half_rte(p, 0, (half *) &h); return vload_half(0, (half *) &h); }
++#define SCALE2_T ushort2
++#define REGS_T float2
++#define LOAD_S(i) vload_half2((i), (global const half *) src0_d)
++#define BCAST(y, e, L) shy[8 * (4 * groupId + (L)) + (e)]
++#define TERM(t, n, sc) t += hprod((n) - 8, sc) * shared_y;
++#else
++#define SCALE2_T half2
++#define REGS_T half2
++#define LOAD_S(i) src0_d[i]
++#define BCAST(y, e, L) sub_group_broadcast(y.s##e, L)
++#define TERM(t, n, sc) t += (n - 8) * sc * shared_y;
++#endif
++
++// one activation column c = 8 L + e of the block: its broadcast and the two rows' multiply-adds
++#ifdef VOLLIE_M
++#ifdef T44_BROKEN
++#define KEPT(c) ((km | 0x80000000u) & (1u << (c)))
++#else
++#define KEPT(c) (km & (1u << (c)))
++#endif
++#define COL(t, y, e, L, c, n0, n1, q0, q1) \
++    if (KEPT(c)) { shared_y = BCAST(y, e, L); TERM(t.s0, n0, q0) TERM(t.s1, n1, q1) }
++#define TEX(c4) if (km & (0xFu << (4 * (c4))))
++#else
++#define COL(t, y, e, L, c, n0, n1, q0, q1) \
++    shared_y = BCAST(y, e, L); TERM(t.s0, n0, q0) TERM(t.s1, n1, q1)
++#define TEX(c4)
++#endif
++
++// four columns that share one ushort pair (wa, wb) of bits4, lane L, register elements e0..e0+3, columns c0..c0+3
++#define QUAD(t, b, sc, y, wa, wb, L, e0, e1, e2, e3, c0) \
++    COL(t, y, e0, L, (c0) + 0, NIB0(b.wa), NIB0(b.wb), sc.s0, sc.s1) \
++    COL(t, y, e1, L, (c0) + 1, NIB1(b.wa), NIB1(b.wb), sc.s0, sc.s1) \
++    COL(t, y, e2, L, (c0) + 2, NIB2(b.wa), NIB2(b.wb), sc.s0, sc.s1) \
++    COL(t, y, e3, L, (c0) + 3, NIB3(b.wa), NIB3(b.wb), sc.s0, sc.s1)
++
++#define dequantizeBlockAccum_ns_sgbroadcast_1_hi(total_sums, bits4, scale, y) \
++    float shared_y; \
++    QUAD(total_sums, bits4, scale, y, s0, s1, 0, 0, 1, 2, 3, 0) \
++    QUAD(total_sums, bits4, scale, y, s2, s3, 0, 4, 5, 6, 7, 4) \
++    QUAD(total_sums, bits4, scale, y, s4, s5, 1, 0, 1, 2, 3, 8) \
++    QUAD(total_sums, bits4, scale, y, s6, s7, 1, 4, 5, 6, 7, 12)
++
++#define dequantizeBlockAccum_ns_sgbroadcast_1_lo(total_sums, bits4, scale, y) \
++    QUAD(total_sums, bits4, scale, y, s0, s1, 2, 0, 1, 2, 3, 16) \
++    QUAD(total_sums, bits4, scale, y, s2, s3, 2, 4, 5, 6, 7, 20) \
++    QUAD(total_sums, bits4, scale, y, s4, s5, 3, 0, 1, 2, 3, 24) \
++    QUAD(total_sums, bits4, scale, y, s6, s7, 3, 4, 5, 6, 7, 28)
++
++#ifdef VOLLIE_M
++#define KNAME kernel_gemv_colmask_q4_0_f32
++#else
++#define KNAME kernel_gemv_noshuffle_q4_0_f32
++#endif
++
++#ifdef ADRENO_GPU
++REQD_SUBGROUP_SIZE_64
++#endif
++__kernel void KNAME(
++        __read_only  image1d_buffer_t src0_q,  // quantized A
++        global SCALE2_T  * src0_d,  // A scales
++        __read_only  image1d_buffer_t src1,    // B
++        ulong offset1,            // offset to B (0)
++        global float * dst,     // C
++        ulong offsetd,            // offset to C (0)
++        int ne00,               // K
++        int ne01,               // M
++        int ne02,               // 1
++        int ne10,               // K
++        int ne12,               // 1
++        int ne0,                // M
++        int ne1,                // N
++        int r2,                 // 1
++        int r3
++#ifdef VOLLIE_M
++        , global const uint * kmask   // K/32 words, bit j of word k: column 32k + j kept
++#endif
++        )
++{
++    uint groupId = get_local_id(1);
++    uint gid     = get_global_id(0);
++#ifdef HOST_SHIM
++    ushort slid    = get_local_id(0);
++    __local float shy[8 * 16];
++#else
++    ushort slid    = get_sub_group_local_id();
++#endif
++
++    uint K = ne00;
++    uint M = ne01;
++
++    uint LINE_STRIDE_A = M / 2;
++    // Keep tail lanes active for subgroup ops, but read a valid weight row.
++    uint gid_s = min(gid, LINE_STRIDE_A - 1);
++    uint BLOCK_STRIDE_A = N_SIMDGROUP * M;
++
++    __private uint4     regA;
++    __private REGS_T     regS;
++    __private float8    regB;
++
++    __private float2 totalSum = (float2)(0.0f);
++#ifdef VOLLIE_M
++    regA = (uint4)(0u);
++#endif
++
++    // loop along K in block granularity, skip 4 blocks every iter
++    for (uint k = groupId; k < (K / QK4_0); k += N_SIMDGROUP) {
++#ifdef VOLLIE_M
++        const uint km = kmask[k];
++#endif
++        regS = LOAD_S(gid_s + k * LINE_STRIDE_A); // each fiber loads scale of two rows
++        // first 4 fibers in each wave load 8 B values to its private scope
++        if (slid < 4) {
++            regB.s0123 = read_imagef(src1, (slid * 2 + k * 8));
++            regB.s4567 = read_imagef(src1, (1 + slid * 2 + k * 8));
++        }
++#ifdef HOST_SHIM
++        if (slid < 4) vstore8(regB, 4 * groupId + slid, shy);
++        barrier(CLK_LOCAL_MEM_FENCE);
++#endif
++
++        // load half weights for two blocks in consecutive rows
++        TEX(0) regA.s0 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 0)).x;
++        TEX(1) regA.s1 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 1)).x;
++        TEX(2) regA.s2 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 2)).x;
++        TEX(3) regA.s3 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 3)).x;
++        dequantizeBlockAccum_ns_sgbroadcast_1_hi(totalSum, as_ushort8(regA), regS, regB);
++
++        TEX(4) regA.s0 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 4)).x;
++        TEX(5) regA.s1 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 5)).x;
++        TEX(6) regA.s2 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 6)).x;
++        TEX(7) regA.s3 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 7)).x;
++        dequantizeBlockAccum_ns_sgbroadcast_1_lo(totalSum, as_ushort8(regA), regS, regB);
++#ifdef HOST_SHIM
++        barrier(CLK_LOCAL_MEM_FENCE);
++#endif
++    }
++
++    // reduction in local memory, assumes #wave=4
++    __local float2 reduceLM[SIMDGROUP_WIDTH * 3];
++    if (groupId == 1) reduceLM[SIMDGROUP_WIDTH * 0 + slid] = totalSum;
++    if (groupId == 2) reduceLM[SIMDGROUP_WIDTH * 1 + slid] = totalSum;
++    if (groupId == 3) reduceLM[SIMDGROUP_WIDTH * 2 + slid] = totalSum;
++    barrier(CLK_LOCAL_MEM_FENCE);
++    if (groupId == 0) totalSum += reduceLM[SIMDGROUP_WIDTH * 0 + slid];
++    if (groupId == 0) totalSum += reduceLM[SIMDGROUP_WIDTH * 1 + slid];
++    if (groupId == 0) totalSum += reduceLM[SIMDGROUP_WIDTH * 2 + slid];
++
++    // 2 outputs per fiber in wave 0
++    if (groupId == 0) {
++        dst = (global float*)((global char*)dst + offsetd);
++        // Guard the two output rows. The x-grid is padded to CEIL_DIV(ne01/2,64)*64,
++        // so when ne01 is not a multiple of 128 the tail row-pairs run past row ne01
++        // and would overrun dst into the adjacent tensor. No-op / byte-identical when
++        // ne01 % 128 == 0 (M/2 already a multiple of 64 -> no padding).
++        if (gid * 2 + 0 < M) dst[gid * 2 + 0] = totalSum.s0;
++        if (gid * 2 + 1 < M) dst[gid * 2 + 1] = totalSum.s1;
++    }
++
++}
++)r86cl";
++// in-kernel sub-group probe with S2's attribute (one 64 x 4 work-group): max / actual size, count, and lanes whose sub-group lane / id is
++// not their local id (0 when every sub-group is one get_local_id(1) row, as S2 needs)
++const char * const SRC_SG = R"r86cl(
++#pragma OPENCL EXTENSION cl_khr_subgroups : enable
++#ifdef cl_qcom_reqd_sub_group_size
++#pragma OPENCL EXTENSION cl_qcom_reqd_sub_group_size : enable
++#define REQD __attribute__((qcom_reqd_sub_group_size("half")))
++#else
++#define REQD
++#endif
++REQD
++__kernel void r86_sg(global int * o) {
++    if (get_local_id(0) == 0 && get_local_id(1) == 0) { o[0] = (int) get_max_sub_group_size(); o[1] = (int) get_sub_group_size(); o[2] = (int) get_num_sub_groups(); }
++    if (get_sub_group_local_id() != get_local_id(0) || get_sub_group_id() != get_local_id(1)) atomic_inc(o + 3);
++}
++)r86cl";
++// attribution forms of S2 (R86 K): load only = the weight texel is read and XOR-folded into one accumulator, no multiply-add; arithmetic
++// only = no weight read, a value made from the column and the row stands in for the texel. Text replacement on SRC_S2 (one site each).
++std::string s2form(const char * from, const char * to) { std::string s = SRC_S2; const size_t i = s.find(from); if (i == std::string::npos || s.find(from, i + 1) != std::string::npos) return ""; s.replace(i, strlen(from), to); return s; }
++const std::string SRC_S2L = s2form("                STEP(u, xv)\n", "                acc.s0 = as_float(as_uint(acc.s0) ^ u);\n");
++const std::string SRC_S2A = s2form("read_imageui(q, (int)((uint) c * NP + p)).x", "((uint) c * 0x9E3779B9u ^ p)");
++typedef cl_int (*SGInfo)(H, H, cl_uint, size_t, const void *, size_t, void *, size_t *);
++SGInfo sginfo(Gpu & g) {   // clGetKernelSubGroupInfo (2.1), else the cl_khr_subgroups entry
++    void * f = dlsym(g.cl.lib, "clGetKernelSubGroupInfo"); if (!f) f = dlsym(g.cl.lib, "clGetKernelSubGroupInfoKHR");
++    if (!f && XC.ExtAddr) { H plat = nullptr; g.cl.GetDeviceInfo(g.dev, 0x1031, sizeof plat, &plat, nullptr); if (plat) f = XC.ExtAddr(plat, "clGetKernelSubGroupInfoKHR"); }
++    return (SGInfo) f;
++}
++struct KI { size_t wg = 0; uint64_t pm = 0, lm = 0; long sgmax = -1, sgcnt = -1; };
++KI kinfo(Gpu & g, Out & o, const char * tag, H k) {
++    KI r; if (!k) { o.line("r86 k kinfo kern=%s built=0", tag); return r; }
++    g.cl.GetKernelWorkGroupInfo(k, g.dev, 0x11B0, sizeof r.wg, &r.wg, nullptr); g.cl.GetKernelWorkGroupInfo(k, g.dev, 0x11B4, sizeof r.pm, &r.pm, nullptr);
++    g.cl.GetKernelWorkGroupInfo(k, g.dev, 0x11B2, sizeof r.lm, &r.lm, nullptr);
++    if (SGInfo f = sginfo(g)) { const size_t ls[2] = { 64, 4 }; size_t v = 0; if (!f(k, g.dev, 0x2033, sizeof ls, ls, sizeof v, &v, nullptr)) r.sgmax = (long) v;
++                                v = 0; if (!f(k, g.dev, 0x2034, sizeof ls, ls, sizeof v, &v, nullptr)) r.sgcnt = (long) v; }
++    o.line("r86 k kinfo kern=%s built=1 wg_max=%zu private_b=%llu local_b=%llu sg_query=%ld sg_count=%ld", tag, r.wg, (unsigned long long) r.pm, (unsigned long long) r.lm, r.sgmax, r.sgcnt);
++    return r;
++}
++H s2img(Gpu & g, H q, size_t texels, cl_int & e) { ImgFmt f{ 0x10B0, 0x10DC }; ImgDesc ds{}; ds.type = 0x10F6; ds.w = texels; ds.buffer = q; return g.cl.CreateImage(g.ctx, 1 << 2, &f, &ds, nullptr, &e); }
++cl_int xin_img(Gpu & g, XIn & xr, const std::vector<float> & x, bool rw = false) {   // rw: J's input, written by the copy kernel
++    cl_int e = 0; xr.kin = (int) x.size(); xr.x = x;
++    xr.b = rw ? g.cl.CreateBuffer(g.ctx, 1 | (1 << 5), x.size() * 4, const_cast<float *>(x.data()), &e) : buf(g, x.size() * 4, x.data(), e); if (e) return e;
++    ImgFmt f{ 0x10B5, 0x10DE }; ImgDesc ds{}; ds.type = 0x10F6; ds.w = x.size() / 4; ds.buffer = xr.b; xr.img = g.cl.CreateImage(g.ctx, 1 << 2, &f, &ds, nullptr, &e); return e;
++}
++// a row-type launch (upstream's arguments) with ne00 = kin (pre-flight prefix: the kernel then walks only the first kin / 32 blocks); mask: M's argument 15
++cl_int lrow(Gpu & g, H k, const GMat & m, const XIn & x, H dst, int kin, H mask, H * ev) {
++    GMat t = m; t.kin = kin; if (mask) { const cl_int e = g.cl.SetKernelArg(k, 15, sizeof(H), &mask); if (e) return e; }
++    return launch(g, k, t, x, dst, g.qp, ev);
++}
++// one capped launch for the numerics (0029: deadline on the wait); empty on a hang, NaN on an error
++std::vector<float> once(Gpu & g, const std::function<cl_int(H *)> & L1, H dst, int M, bool & hung) {
++    H ev = nullptr; cl_int le = L1(&ev); if (!le) le = XC.Flush(g.qp);
++    if (!le && ev) { const cl_int sv = spin_ev(ev); if (sv == EV_DL) { hung = true; return {}; } if (sv < 0) le = sv; }
++    if (ev) g.cl.ReleaseEvent(ev);
++    return le ? std::vector<float>(M, NAN) : rdback(g, dst, M);
++}
++struct GpuK {   // the kernels of K / P built once per block
++    P46 p2, p83m, ps2, ps2b, ps2l, ps2a, pm, pmb, prw, psg; H kst2 = nullptr, k83m = nullptr, ks2 = nullptr, ks2b = nullptr, ks2l = nullptr, ks2a = nullptr, km = nullptr, kmb = nullptr, krow44 = nullptr; Kset ks; H krow = nullptr;
++    void make(Gpu & g, Out & o, const std::string & dir, bool all) {
++        ks.p[0] = get_prog(g, o, dir, KERNS[0], true); krow = ks.p[0].k;   // upstream's row kernel, x4i's build
++#if defined(VOLLIE_R46_HOST_TEST)
++        const std::string om = "-cl-std=CL1.2 -DHOST_SHIM -cl-mad-enable -DSIMDGROUP_WIDTH=64";   // T44's host options (no fp16, no sub-groups)
++#else
++        const std::string om = kopts(g, KERNS[0]);   // upstream's options for the general row kernel, byte for byte
++#endif
++        const std::string ob = std::string(OPT46) + " -DT44_BROKEN";
++        o.line("r86 k src kern=s2 bytes=%zu sha256=%s", strlen(SRC_S2), sha256(SRC_S2).c_str());
++        o.line("r86 k src kern=m bytes=%zu sha256=%s", strlen(SRC_M), sha256(SRC_M).c_str());
++        ps2 = build(g, o, dir, "s2", SRC_S2); ks2 = kern(g, ps2, "kernel_gemv_strip_s2_q4_0_f32");
++        if (!krow) { prw = build(g, o, dir, "row44", SRC_M, om.c_str()); krow44 = kern(g, prw, "kernel_gemv_noshuffle_q4_0_f32"); }
++        if (!all) return;
++        p2 = build(g, o, dir, "strip2", SRC_STRIP2.c_str()); kst2 = kern(g, p2, "kernel_gemv_strip2_q4_0_f32");
++        p83m = build(g, o, dir, "r83m", SRC_R83M.c_str()); k83m = kern(g, p83m, "kernel_gemv_strip_q4_0_f32");
++        ps2b = build(g, o, dir, "s2bad", SRC_S2, ob.c_str()); ks2b = kern(g, ps2b, "kernel_gemv_strip_s2_q4_0_f32");
++        if (!SRC_S2L.empty()) { ps2l = build(g, o, dir, "s2load", SRC_S2L.c_str()); ks2l = kern(g, ps2l, "kernel_gemv_strip_s2_q4_0_f32"); }
++        if (!SRC_S2A.empty()) { ps2a = build(g, o, dir, "s2arith", SRC_S2A.c_str()); ks2a = kern(g, ps2a, "kernel_gemv_strip_s2_q4_0_f32"); }
++        pm = build(g, o, dir, "m", SRC_M, (om + " -DVOLLIE_M").c_str()); km = kern(g, pm, "kernel_gemv_colmask_q4_0_f32");
++        pmb = build(g, o, dir, "mbad", SRC_M, (om + " -DVOLLIE_M -DT44_BROKEN").c_str()); kmb = kern(g, pmb, "kernel_gemv_colmask_q4_0_f32");
++        if (!SRC_S2L.empty() && !SRC_S2A.empty()) o.line("r86 k src kern=s2load sha256=%s kern=s2arith sha256=%s", sha256(SRC_S2L).c_str(), sha256(SRC_S2A).c_str());
++        else o.line("r86 k error=attribution_source");
++    }
++    H row() const { return krow ? krow : krow44; }
++    void release(Gpu & g) {
++        for (H k : { kst2, k83m, ks2, ks2b, ks2l, ks2a, km, kmb, krow44 }) if (k) g.cl.ReleaseKernel(k);
++        for (P46 * p : { &p2, &p83m, &ps2, &ps2b, &ps2l, &ps2a, &pm, &pmb, &prw, &psg }) if (p->prg) g.cl.ReleaseProgram(p->prg);
++        r46::release(g, ks.p[0]);
++    }
++};
++// the sub-group size S2 runs with: the kernel query on S2, else the in-kernel probe; host (shim, local-memory broadcast): 64 by construction
++int s2_subgroup(Gpu & g, Out & o, const std::string & dir, const KI & ki) {
++    int sk[4] = { -1, -1, -1, -1 }; const char * src = "query";
++#if defined(VOLLIE_R46_HOST_TEST)
++    src = "host_shim"; (void) g; (void) dir; (void) SRC_SG;
++#else
++    P46 p = build(g, o, dir, "sg", SRC_SG); H k = kern(g, p, "r86_sg");
++    if (k) { cl_int e = 0; int z[4] = { -1, -1, -1, 0 }; H b = buf(g, sizeof z, z, e);
++        if (!e) { g.cl.SetKernelArg(k, 0, sizeof(H), &b); const size_t gs[2] = { 64, 4 }; H ev = nullptr; e = g.cl.EnqueueNDRangeKernel(g.q, k, 2, nullptr, gs, gs, 0, nullptr, &ev);
++                  if (!e) e = XC.Flush(g.q); if (!e && ev && spin_ev(ev) == 0) g.cl.EnqueueReadBuffer(g.q, b, 1, 0, sizeof sk, sk, 0, nullptr, nullptr); if (ev) g.cl.ReleaseEvent(ev); }
++        rel(g, b); g.cl.ReleaseKernel(k); }
++    if (p.prg) g.cl.ReleaseProgram(p.prg);
++#endif
++    int sg = ki.sgmax > 0 ? (int) ki.sgmax : sk[0] > 0 ? sk[0] : -1;
++#if defined(VOLLIE_R46_HOST_TEST)
++    sg = 64;
++#else
++    if (ki.sgmax <= 0 && sk[0] > 0) src = "kernel";
++#endif
++    const int v = sg != 64 || sk[3] > 0 || (sk[0] > 0 && sk[0] != 64);
++    o.line("r86 k sg kern=s2 sg_query=%ld sg_count=%ld kernel_max=%d kernel_size=%d kernel_groups=%d lane_mismatch=%d src=%s s2_sg=%d void=%d", ki.sgmax, ki.sgcnt, sk[0], sk[1], sk[2], sk[3], src, sg, v);
++    return v ? -1 : 64;
++}
++void blockK(Gpu & g, Out & o, const std::string & dir) {
++    Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, true);
++    const H krow = G.row();
++    const KI irow = kinfo(g, o, "row", krow), i83 = kinfo(g, o, "r83m", G.k83m), is2 = kinfo(g, o, "s2", G.ks2), im = kinfo(g, o, "m", G.km);
++    kinfo(g, o, "strip2", G.kst2); kinfo(g, o, "s2bad", G.ks2b); kinfo(g, o, "s2load", G.ks2l); kinfo(g, o, "s2arith", G.ks2a); kinfo(g, o, "mbad", G.kmb);
++    const int sg = G.ks2 ? s2_subgroup(g, o, dir, is2) : -1;
++    const H ks2 = T.kbad == "s2" ? G.ks2b : G.ks2, km = T.kbad == "m" ? G.kmb : G.km;   // host check: the broken form in its place
++    std::map<std::string, H> K = { { "row", krow }, { "r83m", G.k83m }, { "s2", ks2 }, { "m", km }, { "s2load", G.ks2l }, { "s2arith", G.ks2a }, { "strip2", G.kst2 }, { "s2bad", G.ks2b }, { "mbad", G.kmb } };
++    for (auto & kv_ : K) { size_t wg = 0; if (kv_.second) { g.cl.GetKernelWorkGroupInfo(kv_.second, g.dev, 0x11B0, sizeof wg, &wg, nullptr);
++                           if (wg < 256) { o.line("r86 k void kern=%s reason=wg_max wg_max=%zu", kv_.first.c_str(), wg); kv_.second = nullptr; } } }   // the dispatch is 64 x 4
++    (void) irow; (void) i83; (void) im;
++    o.line("r86 k setup cap_us=%.0f copies=%d warm=%d timed=%d keep=0.6 s2_sg=%d test=%s", cap_us(), NC46, WARM46, TIMED46, sg, T.text.c_str());
++    if (!K["row"] || !K["s2"]) o.line("r86 k error=no_kernel row=%d s2=%d", K["row"] ? 1 : 0, K["s2"] ? 1 : 0);
++    bool hung = false; cl_int e = 0; int idok_s2 = 1, idok_m = 1;
++    const int shapes[2][2] = { { 11008, 4096 }, { 4096, 11008 } };
++    for (int si = 0; si < 2 && !e && !hung && K["row"]; si++) {
++        const int M = shapes[si][0], Kd = shapes[si][1]; QM m; const auto t0 = clk::now(); make_qm(m, M, Kd, 4600 + si, true, false);
++        std::vector<GMat> rg(NC46); std::vector<H> sq(NC46, nullptr), sd(NC46, nullptr), sim(NC46, nullptr);
++        for (int c = 0; c < NC46 && !e; c++) {
++            e = up(g, rg[c], m.row);
++            if (!e) sq[c] = buf(g, m.sq.size() * 4, m.sq.data(), e); if (!e) sd[c] = buf(g, m.sd.size() * 2, m.sd.data(), e); if (!e) sim[c] = s2img(g, sq[c], m.sq.size(), e);
++        }
++        H dst = e ? nullptr : buf(g, (size_t) M * 4, nullptr, e);
++        const double dense = (double) M * Kd / 2 + (double) M * (Kd / 32) * 2;
++        o.line("r86 k shape m=%d k=%d setup_s=%.1f err=%d", M, Kd, secs(t0, clk::now()), e);
++        for (int seed = 1; seed <= 3 && !e && !hung; seed++) {
++            const std::vector<float> x = xin(Kd, seed); const KL L1 = kept(x, 1.0), L6 = kept(x, 0.6); GL g1, g6;
++            e = mkgl(g, g1, L1); if (!e) e = mkgl(g, g6, L6);
++            std::vector<uint32_t> w1(Kd / 32, 0xFFFFFFFFu), w6(Kd / 32, 0); std::vector<float> x0(Kd, 0.f);
++            for (size_t j = 0; j < L6.col.size(); j++) { w6[L6.col[j] / 32] |= 1u << (L6.col[j] % 32); x0[L6.col[j]] = L6.xk[j]; }
++            H mk1 = e ? nullptr : buf(g, w1.size() * 4, w1.data(), e), mk6 = e ? nullptr : buf(g, w6.size() * 4, w6.data(), e);
++            XIn xr, xz; if (!e) e = xin_img(g, xr, x); if (!e) e = xin_img(g, xz, x0);
++            if (e) { o.line("r86 k error=inputs err=%d", e); break; }
++            auto strip_type = [](const std::string & k) { return k != "row" && k != "m" && k != "mbad"; };
++            auto img_type = [](const std::string & k) { return k == "s2" || k == "s2bad" || k == "s2load" || k == "s2arith"; };
++            // one launch of kernel kn on copy i: strip types over a kept list l, row types with ne00 = kin over x (row) or x0 (row0) with a mask
++            auto LS = [&](const std::string & kn, int i, const GL & l, H * ev) { return strip(g, K[kn], img_type(kn) ? sim[i] : sq[i], sd[i], l, dst, Kd, M, g.qp, ev); };
++            auto LR = [&](const std::string & kn, int i, const XIn & xx, int kin, H mask, H * ev) { return lrow(g, K[kn], rg[i], xx, dst, kin, mask, ev); };
++            struct Cl { std::string kn; double keep; const XIn * x; H mask; };
++            auto L1f = [&](const Cl & c) -> std::function<cl_int(int, H *)> {
++                if (strip_type(c.kn)) { const GL * l = c.keep < 1 ? &g6 : &g1; return [&, c, l](int i, H * ev) { return LS(c.kn, i, *l, ev); }; }
++                return [&, c](int i, H * ev) { return LR(c.kn, i, *c.x, Kd, c.mask, ev); };
++            };
++            std::map<std::string, PF> pfm;
++            auto pf = [&](const Cl & c) -> const PF & {   // 0029 pre-flight, once per kernel, keep and input
++                char key[48]; snprintf(key, sizeof key, "%s%.1f%p", c.kn.c_str(), c.keep, (const void *) c.x); auto it = pfm.find(key); if (it != pfm.end()) return it->second;
++                PF f = strip_type(c.kn) ? preflight(g, [&](const GL & l, H * ev) { return LS(c.kn, 0, l, ev); }, c.keep < 1 ? L6 : L1)
++                                        : preflight(g, [&](const GL & l, H * ev) { return LR(c.kn, 0, *c.x, (int) l.n, c.mask, ev); }, L1);
++                hung |= f.hang != 0;
++                o.line("r86 k pf m=%d k=%d seed=%d kern=%s keep=%.1f stage=%d pf_cols=%zu pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", M, Kd, seed, c.kn.c_str(), c.keep,
++                       f.stage, f.cols, f.us, f.proj, cap_us(), f.trip, f.hang, f.err);
++                return pfm[key] = f;
++            };
++            auto num1 = [&](const Cl & c) -> std::vector<float> {
++                if (!K[c.kn] || hung) return {};
++                const PF & f = pf(c); if (f.trip || hung) return {};
++                const std::function<cl_int(int, H *)> L = L1f(c); return once(g, [&](H * ev) { return L(0, ev); }, dst, M, hung);
++            };
++            // identity: S2 against strip v2 (S2's broken form as the control), M against the row kernel on x0 (M's broken form as the control)
++            for (double kp : { 1.0, 0.6 }) {
++                const KL & L = kp < 1 ? L6 : L1; H mk = kp < 1 ? mk6 : mk1; const XIn * xref = kp < 1 ? &xz : &xr;
++                const std::vector<float> yst = num1({ "strip2", kp, nullptr, nullptr }), ys2 = num1({ "s2", kp, nullptr, nullptr }), ys2b = num1({ "s2bad", kp, nullptr, nullptr });
++                const std::vector<float> yrz = num1({ "row", kp, xref, nullptr }), ym = num1({ "m", kp, &xr, mk }), ymb = num1({ "mbad", kp, &xr, mk });
++                if (hung) { o.line("r86 k hang m=%d k=%d seed=%d at=id", M, Kd, seed); break; }
++                const std::vector<double> r = ref64(m, L);
++                auto nd = [](const std::vector<float> & a, const std::vector<float> & b) { return a.empty() || b.empty() ? -1L : ndiff(a, b); };
++                const long d_s2 = nd(ys2, yst), c_s2 = nd(ys2b, yst), d_m = nd(ym, yrz), c_m = nd(ymb, yrz);
++                const double e_s2 = ys2.empty() ? -1 : relerr(ys2, r), e_m = ym.empty() ? -1 : relerr(ym, r);
++                const int ok_s2 = d_s2 == 0 && c_s2 > 0 && e_s2 >= 0 && e_s2 <= 1e-3, ok_m = d_m == 0 && (kp >= 1.0 || c_m > 0) && e_m >= 0 && e_m <= 1e-3;
++                idok_s2 &= ok_s2; idok_m &= ok_m;
++                o.line("r86 k id m=%d k=%d seed=%d keep=%.1f kept=%zu s2_vs_strip2=%ld s2bad_vs_strip2=%ld s2_err_rms=%.3e ok_s2=%d m_vs_row_x0=%ld mbad_vs_row_x0=%ld m_err_rms=%.3e ok_m=%d",
++                       M, Kd, seed, kp, L.col.size(), d_s2, c_s2, e_s2, ok_s2, d_m, c_m, e_m, ok_m);
++            }
++            // timing: row (dense, x), r83m, S2, M, S2 load only, S2 arithmetic only at keep 0.6; pass 1 in this order, pass 2 reversed
++            const std::vector<Cl> cells = { { "row", 1.0, &xr, nullptr }, { "r83m", 0.6, nullptr, nullptr }, { "s2", 0.6, nullptr, nullptr }, { "m", 0.6, &xr, mk6 },
++                                            { "s2load", 0.6, nullptr, nullptr }, { "s2arith", 0.6, nullptr, nullptr } };
++            const int NCL = (int) cells.size();
++            for (int pass = 1; pass <= 2 && !hung; pass++) for (int j = 0; j < NCL && !hung; j++) {
++                const Cl & c = cells[pass == 1 ? j : NCL - 1 - j];
++                const double tb = c.kn == "row" || c.kn == "m" ? dense : touched(m, L6, false);
++                const bool s2f = c.kn == "s2" || c.kn == "s2load" || c.kn == "s2arith";
++                const int idok = c.kn == "m" ? idok_m : s2f ? idok_s2 : -1;
++                const char * pre = !K[c.kn] ? "absent" : s2f && sg != 64 ? "subgroup" : nullptr;
++                if (pre) { o.line("r86 k cell m=%d k=%d seed=%d pass=%d kern=%s keep=%.1f dev_us_p50=-1 trip=0 hang=0 id_ok=%d void=%s", M, Kd, seed, pass, c.kn.c_str(), c.keep, idok, pre); continue; }
++                const PF & f = pf(c); if (hung) break;
++                if (f.trip) { o.line("r86 k cell m=%d k=%d seed=%d pass=%d kern=%s keep=%.1f pf_us=%.2f proj_us=%.1f dev_us_p50=-1 batch=0 max_us=-1 trip=1 hang=0 id_ok=%d void=cap", M, Kd, seed, pass,
++                                     c.kn.c_str(), c.keep, f.us, f.proj, idok); continue; }
++                Samp s; s.start(); const TC2 t = timed2(g, L1f(c), f.proj); s.end(); hung |= t.hang != 0;
++                const char * vd = t.hang ? "hang" : t.trip ? "cap" : t.t.err ? "err" : idok == 0 ? "identity" : "0";
++                o.line("r86 k cell m=%d k=%d seed=%d pass=%d kern=%s keep=%.1f kept=%zu touched_mb=%.3f dev_us_p50=%.2f dev_us_mean=%.2f wall_us=%.2f gbs=%.2f pf_us=%.2f proj_us=%.1f batch=%d max_us=%.1f "
++                       "trip=%d hang=%d err=%d id_ok=%d void=%s %s", M, Kd, seed, pass, c.kn.c_str(), c.keep, c.kn == "row" ? (size_t) Kd : L6.col.size(), tb / 1048576.0, t.t.dev_p50, t.t.dev_mean,
++                       t.t.wall, t.t.dev_p50 > 0 ? tb / t.t.dev_p50 / 1e3 : -1, f.us, f.proj, t.nb, t.max_us, t.trip, t.hang, t.t.err, idok, vd, clk46(s, th).c_str());
++            }
++            if (hung) o.line("r86 k hang block_stopped=1 m=%d k=%d seed=%d", M, Kd, seed);
++            rel(g, g1); rel(g, g6); rel(g, mk1); rel(g, mk6); rel(g, xr.img); rel(g, xr.b); rel(g, xz.img); rel(g, xz.b);
++        }
++        for (auto & r : rg) release(g, r);
++        for (int c = 0; c < NC46; c++) { rel(g, sim[c]); rel(g, sq[c]); rel(g, sd[c]); }
++        rel(g, dst);
++    }
++    if (e) o.line("r86 k error=alloc err=%d", e);
++    o.line("r86 k sum id_ok_s2=%d id_ok_m=%d s2_sg=%d hang=%d", idok_s2, idok_m, sg, hung ? 1 : 0);
++    G.release(g);
++}
++
++// ---- P: GPU beside CPU, both busy for the whole cell
++void blockP(Gpu & g, Out & o, const std::string & dir) {
++    Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, false);
++    const H krow = G.row(), ks2 = T.kbad == "s2" ? G.ks2b : G.ks2;
++    const int M = 11008, Kd = 4096; QM m; make_qm(m, M, Kd, 4600, true, false);
++    cl_int e = 0; std::vector<GMat> rg(NC46); std::vector<H> sq(NC46, nullptr), sd(NC46, nullptr), sim(NC46, nullptr);
++    for (int c = 0; c < NC46 && !e; c++) { if (krow) e = up(g, rg[c], m.row); if (!e) sq[c] = buf(g, m.sq.size() * 4, m.sq.data(), e); if (!e) sd[c] = buf(g, m.sd.size() * 2, m.sd.data(), e);
++                                           if (!e) sim[c] = s2img(g, sq[c], m.sq.size(), e); }
++    const std::vector<float> x = xin(Kd, 1); const KL L1 = kept(x, 1.0), L6 = kept(x, 0.6); GL g6; XIn xr; H dst = nullptr;
++    if (!e) e = mkgl(g, g6, L6); if (!e) e = xin_img(g, xr, x); if (!e) dst = buf(g, (size_t) M * 4, nullptr, e);
++    Arena A; const bool ar = !e && A.make((size_t) 1 << 30);
++    const double dense = (double) M * Kd / 2 + (double) M * (Kd / 32) * 2, ts2 = touched(m, L6, false);
++    o.line("r86 p setup m=%d k=%d keep=0.6 copies=%d cap_us=%.0f arena_mb=%zu cpu_touched_per_call=%.0f err=%d arena=%d test=%s", M, Kd, NC46, cap_us(), A.n >> 20, A.tb, e, ar ? 1 : 0, T.text.c_str());
++    struct PC { const char * gk; const char * ck; };
++    const PC cells[3] = { { "row", "k1" }, { "row", "k1zm" }, { "s2", "k1zm" } };
++    bool hung = false;
++    for (const PC & c : cells) {
++        if (e || !ar || hung) break;
++        const bool isrow = !strcmp(c.gk, "row"); const H k = isrow ? krow : ks2; const double tb = isrow ? dense : ts2;
++        if (!k) { o.line("r86 p cell gpu=%s cpu=%s void=absent", c.gk, c.ck); continue; }
++        auto L = [&](int i, H * ev) { return isrow ? lrow(g, k, rg[i], xr, dst, Kd, nullptr, ev) : strip(g, k, sim[i], sd[i], g6, dst, Kd, M, g.qp, ev); };
++        const PF f = isrow ? preflight(g, [&](const GL & l, H * ev) { return lrow(g, k, rg[0], xr, dst, (int) l.n, nullptr, ev); }, L1)
++                           : preflight(g, [&](const GL & l, H * ev) { return strip(g, k, sim[0], sd[0], l, dst, Kd, M, g.qp, ev); }, L6);
++        o.line("r86 p pf gpu=%s stage=%d pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", c.gk, f.stage, f.us, f.proj, cap_us(), f.trip, f.hang, f.err);
++        if (f.hang) { hung = true; break; }
++        if (f.trip) { o.line("r86 p cell gpu=%s cpu=%s void=cap", c.gk, c.ck); continue; }
++        const int nb = std::max(1, std::min(8, (int)(cap_us() / std::max(f.proj, 1.0))));
++        for (int att = 0; att < 2; att++) {
++            std::atomic<int> ph{0}; long gn = 0; double gdev = 0, gmax = 0; int trip = 0, ghang = 0; cl_int ge = 0; CpuW w[4];
++            Aff aff; Samp s;
++            std::thread feeder([&] {   // batches of nb launches, two batches in flight; every launch's device time is checked against the cap
++                pin_cpus({ 0, 1, 2, 3 }); int ci = 0; std::vector<H> prev, cur; bool prevm = false;
++                auto drain = [&](std::vector<H> & v, bool meas) {
++                    if (v.empty()) return;
++                    const cl_int sv = spin_ev(v.back()); if (sv == EV_DL) { ghang = 1; return; } if (sv < 0 && !ge) ge = sv;
++                    for (H ev : v) { const double t = evs(g, ev) * 1e6; gmax = std::max(gmax, t); if (t > cap_us()) trip = 1; if (meas) { gn++; gdev += t; } g.cl.ReleaseEvent(ev); }
++                    v.clear();
++                };
++                while (ph.load() < 2 && !trip && !ghang && !ge) {
++                    const bool meas = ph.load() == 1; cur.assign(nb, nullptr);
++                    for (int j = 0; j < nb && !ge; j++) { ge = L(ci, &cur[j]); ci = (ci + 1) % NC46; }
++                    if (!ge) ge = XC.Flush(g.qp);
++                    drain(prev, prevm); prev.swap(cur); prevm = meas && ph.load() == 1;
++                }
++                if (!ghang) drain(prev, false);
++            });
++            std::vector<std::thread> wk; for (int i = 0; i < 4; i++) wk.emplace_back([&, i] { cpu_loop(A, 4 + i, i, 4, strcmp(c.ck, "k1") ? 1 : 0, ph, w[i]); });
++            pin_cpus({ 0, 1, 2, 3 }); sleep_s(1.0); s.start(); const auto t0 = clk::now(); ph = 1;
++            sleep_s(10.0); ph = 2; const double wl = secs(t0, clk::now()); s.end();
++            feeder.join(); for (auto & t : wk) t.join();
++            hung |= ghang != 0;
++            double cb = 0; long offc = 0; bool pl = true; std::string pins, thr; char bb[64];
++            for (int i = 0; i < 4; i++) { cb += w[i].b; offc += w[i].offc; pl &= w[i].pin.st != 0 && !w[i].offc; pins += (i ? "," : "") + std::to_string(4 + i) + ":" + pstr(w[i].pin);
++                                          snprintf(bb, sizeof bb, "%s%.2f", i ? "/" : "", w[i].b / wl / 1e9); thr += bb; }
++            const char * vd = ghang ? "hang" : trip ? "cap" : ge ? "err" : !pl ? "placement" : "0";
++            o.line("r86 p cell gpu=%s cpu=%s attempt=%d secs=%.2f gpu_launches=%ld gpu_gbs=%.2f gpu_dev_gbs=%.2f gpu_busy=%.3f cpu_gbs=%.2f cpu_gbs_thr=%s pins=%s off_calls=%ld batch=%d max_us=%.1f "
++                   "trip=%d hang=%d err=%d void=%s %s", c.gk, c.ck, att, wl, gn, gn * tb / wl / 1e9, gdev > 0 ? gn * tb / gdev / 1e3 : -1, gdev / 1e6 / wl, cb / wl / 1e9, thr.c_str(), pins.c_str(),
++                   offc, nb, gmax, trip, ghang, ge, vd, clk46(s, th).c_str());
++            if (pl || hung || trip) break;
++        }
++    }
++    if (hung) o.line("r86 p hang block_stopped=1");
++    if (e) o.line("r86 p error=alloc err=%d", e);
++    for (auto & r : rg) release(g, r);
++    for (int c = 0; c < NC46; c++) { rel(g, sim[c]); rel(g, sq[c]); rel(g, sd[c]); }
++    rel(g, g6); rel(g, xr.img); rel(g, xr.b); rel(g, dst); G.release(g);
++}
++
++// ---- J: launched join against the padded chain
++const char * const SRC_J = R"r86cl(
++__kernel void r86_pad(global float * sink, int n) {
++    float a = (float) get_global_id(0) + 1.0f;
++    for (int i = 0; i < n; i++) a = mad(a, 0.9999999f, 1.0f);
++    if (a == -1.0f) sink[0] = a;
++}
++// shm[0] = sequence number, shm[16 + i] = input bits; read the number first, then the input; report what was seen
++__kernel void r86_copy(global volatile int * shm, global float * xd, global int * seen, int K, int slot) {
++    __local int s;
++    if (get_local_id(0) == 0) s = shm[0];
++    barrier(CLK_LOCAL_MEM_FENCE | CLK_GLOBAL_MEM_FENCE);
++    for (int i = get_local_id(0); i < K; i += get_local_size(0)) xd[i] = as_float(shm[16 + i]);
++    if (get_local_id(0) == 0) { seen[slot] = s; shm[4] = s; shm[5] = slot; }
++}
++)r86cl";
++struct Shm {   // host-visible memory for the input and the sequence number: fine-grain SVM where offered, else an ALLOC_HOST_PTR buffer kept mapped
++    const char * mode = "none"; H buf = nullptr; void * svm = nullptr; volatile int * p = nullptr; cl_int err = 0;
++    bool make(Gpu & g, size_t sz) {
++        uint64_t caps = 0; g.cl.GetDeviceInfo(g.dev, 0x1053, sizeof caps, &caps, nullptr);
++        if (XC.SVMAlloc && XC.SetKernelArgSVMPointer && (caps & 2) && (svm = XC.SVMAlloc(g.ctx, (1 << 0) | (1 << 10) | ((caps & 8) ? (1 << 11) : 0), sz, 0))) { p = (volatile int *) svm; mode = "svm_fg"; }
++        else if (XC.EnqueueMapBuffer && (buf = g.cl.CreateBuffer(g.ctx, (1 << 0) | (1 << 4), sz, nullptr, &err)))
++            { p = (volatile int *) XC.EnqueueMapBuffer(g.q, buf, 1, (1 << 0) | (1 << 1), 0, sz, 0, nullptr, nullptr, &err); mode = "hostptr"; }
++        if (!p) return false;
++        for (size_t i = 0; i < sz / 4; i++) p[i] = 0;
++        __atomic_thread_fence(__ATOMIC_SEQ_CST); return true;
++    }
++    cl_int arg(Gpu & g, H k, cl_uint i) { return svm ? XC.SetKernelArgSVMPointer(k, i, svm) : g.cl.SetKernelArg(k, i, sizeof(H), &buf); }
++    void free_(Gpu & g) {
++        if (svm && XC.SVMFree) XC.SVMFree(g.ctx, svm);
++        if (buf && p && XC.EnqueueUnmapMemObject) { XC.EnqueueUnmapMemObject(g.q, buf, const_cast<int *>(p), 0, nullptr, nullptr); g.cl.Finish(g.q); }
++        if (buf) g.cl.ReleaseMemObject(buf);
++    }
++};
++double p_of(std::vector<double> v, double q) { if (v.empty()) return -1; std::sort(v.begin(), v.end()); return v[(size_t) std::min<double>(v.size() - 1, std::floor(q * v.size()))]; }
++void blockJ(Gpu & g, Out & o, const std::string & dir) {
++    Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, false);
++    const H krow = G.row(); const int M = 11008, Kd = 4096, NJ = 600;
++    P46 pj = build(g, o, dir, "join", SRC_J); H kpad = kern(g, pj, "r86_pad"), kcp = kern(g, pj, "r86_copy");
++    QM m; make_qm(m, M, Kd, 4600, true, false); cl_int e = 0; GMat rg; if (krow) e = up(g, rg, m.row);
++    const std::vector<float> xa = xin(Kd, 1), xb = xin(Kd, 2); const KL L1 = kept(xa, 1.0);
++    XIn xd; if (!e) e = xin_img(g, xd, xa, true);
++    std::vector<H> ring(NJ + 1, nullptr); for (auto & r : ring) if (!e) r = buf(g, (size_t) M * 4, nullptr, e);
++    H seen = e ? nullptr : buf(g, (size_t)(NJ + 1) * 2 * 4, nullptr, e), sink = e ? nullptr : buf(g, 4, nullptr, e);
++    Shm sh; const bool shok = !e && sh.make(g, (size_t)(16 + Kd) * 4 + 4096);
++    Arena A; const bool ar = !e && A.make((size_t) 1 << 29);
++    o.line("r86 j setup m=%d k=%d joins=%d cap_us=%.0f shm=%s pad=%d copy=%d row=%d arena_mb=%zu err=%d test=%s", M, Kd, NJ, cap_us(), sh.mode, kpad ? 1 : 0, kcp ? 1 : 0, krow ? 1 : 0, A.n >> 20, e, T.text.c_str());
++    if (e || !shok || !ar || !kpad || !kcp || !krow) { o.line("r86 j error=setup err=%d shm=%d", e, shok ? 1 : 0); }
++    bool hung = false;
++    auto gemv = [&](int slot, H * ev) { return lrow(g, krow, rg, xd, ring[slot], Kd, nullptr, ev); };
++    auto copy = [&](int slot, int att, H * ev) {   // seen[2 slot + att]
++        cl_int r = sh.arg(g, kcp, 0); const int sl = 2 * slot + att; r |= g.cl.SetKernelArg(kcp, 1, sizeof(H), &xd.b); r |= g.cl.SetKernelArg(kcp, 2, sizeof(H), &seen);
++        r |= g.cl.SetKernelArg(kcp, 3, 4, &Kd); r |= g.cl.SetKernelArg(kcp, 4, 4, &sl); if (r) return r;
++        const size_t gs = 256; return g.cl.EnqueueNDRangeKernel(g.qp, kcp, 1, nullptr, &gs, &gs, 0, nullptr, ev);
++    };
++    auto pad = [&](int n, H * ev) { cl_int r = g.cl.SetKernelArg(kpad, 0, sizeof(H), &sink); r |= g.cl.SetKernelArg(kpad, 1, 4, &n); if (r) return r; const size_t gs = 1; return g.cl.EnqueueNDRangeKernel(g.qp, kpad, 1, nullptr, &gs, &gs, 0, nullptr, ev); };
++    auto wr = [&](int seq) {   // the input of join seq (xa / xb alternating), then the sequence number
++        const std::vector<float> & x = seq % 2 ? xb : xa; for (int i = 0; i < Kd; i++) { int v; memcpy(&v, &x[i], 4); sh.p[16 + i] = v; }
++        __atomic_thread_fence(__ATOMIC_RELEASE); __atomic_store_n(sh.p, seq, __ATOMIC_RELEASE);
++    };
++    auto wait = [&](H ev) { if (!ev) return true; const cl_int s = spin_ev(ev); if (s == EV_DL) { hung = true; return false; } return true; };
++    auto relaunch = [&](int seq, H * ev) {   // the launched join: write the input into the device buffer, then the gemv
++        const std::vector<float> & x = seq % 2 ? xb : xa; cl_int r = XC.EnqueueWriteBuffer(g.qp, xd.b, 0, 0, (size_t) Kd * 4, x.data(), 0, nullptr, nullptr);
++        if (!r) r = gemv(seq, ev); if (!r) r = XC.Flush(g.qp); return r;
++    };
++    // reference outputs and the pre-flights
++    std::vector<float> ya, yb; PF fg, fp; double pad_rate = -1, pad_icpt = 0;
++    if (!e && shok && ar && kpad && kcp && krow) {
++        fg = preflight(g, [&](const GL & l, H * ev) { return lrow(g, krow, rg, xd, ring[0], (int) l.n, nullptr, ev); }, L1);
++        o.line("r86 j pf kern=row stage=%d pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", fg.stage, fg.us, fg.proj, cap_us(), fg.trip, fg.hang, fg.err);
++        hung |= fg.hang != 0;
++        for (int s = 0; s < 2 && !hung && !fg.trip; s++) { H ev = nullptr; cl_int r = relaunch(s, &ev); if (!r && wait(ev)) { std::vector<float> y = rdback(g, ring[s], M); (s ? yb : ya).swap(y); } if (ev) g.cl.ReleaseEvent(ev); }
++        // pad calibration: device time (the least of three) at two iteration counts; the upper count grows x4 (up to 5 times) until it
++        // reaches 50 us, inside the margins' range; no pad dispatch passes the cap (each step is at most 4 x a measured time under 50 us)
++        double t[2] = { -1, -1 }; int nn[2] = { 256, 4096 };
++        auto tpad = [&](int n) { double best = -1; for (int r = 0; r < 3 && !hung; r++) { H ev = nullptr; if (!pad(n, &ev) && !XC.Flush(g.qp) && wait(ev)) { const double v = evs(g, ev) * 1e6; if (v > 0 && (best < 0 || v < best)) best = v; } if (ev) g.cl.ReleaseEvent(ev); if (best > cap_us()) break; } return best; };
++        t[0] = tpad(nn[0]);
++        for (int k = 0; k < 6 && !hung && t[0] > 0 && t[0] <= cap_us(); k++) { t[1] = tpad(nn[1]); if (t[1] > cap_us() || t[1] >= 50.0 || k == 5) break; nn[1] *= 4; }
++        if (t[0] > 0 && t[1] > t[0]) { pad_rate = (t[1] - t[0]) / (nn[1] - nn[0]); pad_icpt = t[0] - pad_rate * nn[0]; }
++        fp.trip = !(t[1] > 0 && t[1] <= cap_us());
++        o.line("r86 j pad cal n=%d/%d us=%.2f/%.2f us_per_iter=%.5f icpt_us=%.2f trip=%d", nn[0], nn[1], t[0], t[1], pad_rate, pad_icpt, fp.trip);
++    }
++    const bool ready = !hung && !fg.trip && !fp.trip && ya.size() == (size_t) M && yb.size() == (size_t) M && pad_rate > 0;
++    if (!ready && !e) o.line("r86 j error=not_ready hang=%d trip_row=%d trip_pad=%d ref=%zu/%zu", hung ? 1 : 0, fg.trip, fp.trip, ya.size(), yb.size());
++    const int MARG[6] = { -1, 0, 30, 60, 100, -1 };   // -1 = the launched join
++    for (int ci = 0; ci < 6 && ready && !hung; ci++) for (int att = 0; att < 2 && !hung; att++) {
++        const int mg = MARG[ci]; const int npad = mg > 0 ? std::max(1, (int) std::lround((mg - pad_icpt) / pad_rate)) : 0;
++        std::atomic<int> ph{0}; CpuW w[3]; Aff aff;
++        std::vector<std::thread> wk; for (int i = 0; i < 3; i++) wk.emplace_back([&, i] { cpu_loop(A, 5 + i, i, 3, 0, ph, w[i]); });
++        const Pin lp = pin_hold(4); long loff = 0; sleep_s(0.2); ph = 1; Samp s; s.start();
++        struct Jn { H g0 = nullptr, pd = nullptr, cp = nullptr, g1 = nullptr, cp2 = nullptr, g2 = nullptr; int miss = 0, inj = 0; };
++        std::vector<Jn> J(NJ); long misses = 0, injected = 0; cl_int err = 0; H cur = nullptr;
++        wr(0); { H c0 = nullptr; err = copy(0, 0, &c0); if (!err) err = gemv(0, &cur); if (!err) err = XC.Flush(g.qp); if (c0) g.cl.ReleaseEvent(c0); }
++        const auto t0 = clk::now();
++        for (int n = 0; n < NJ && !err && !hung; n++) {
++            Jn & j = J[n]; j.g0 = cur; const int s1 = n + 1;
++            j.inj = mg >= 0 && T.jmiss > 0 && (s1 * T.jmiss) / 100 > (n * T.jmiss) / 100; injected += j.inj;
++            if (mg >= 0) {   // padded chain: [pad] copy gemv queued behind the running gemv, then the input is written after it ends
++                if (npad) err = pad(npad, &j.pd);
++                if (!err) err = copy(s1, 0, &j.cp); if (!err) err = gemv(s1, &j.g1); if (!err) err = XC.Flush(g.qp);
++                if (err || !wait(j.g0)) break;
++                if (!j.inj) wr(s1);
++                if (!wait(j.cp)) break;
++                const bool hit = __atomic_load_n(sh.p + 5, __ATOMIC_ACQUIRE) == 2 * s1 && __atomic_load_n(sh.p + 4, __ATOMIC_ACQUIRE) == s1;
++                if (j.inj) wr(s1);
++                if (!hit) { j.miss = 1; misses++; err = relaunch(s1, &j.g2); cur = j.g2; } else cur = j.g1;
++            } else {          // launched join: wait, write, launch
++                if (!wait(j.g0)) break;
++                err = relaunch(s1, &j.g2); cur = j.g2;
++            }
++            loff += off(4, where());
++        }
++        if (cur && !hung) wait(cur);
++        const double wall = secs(t0, clk::now()); ph = 2; s.end(); for (auto & t : wk) t.join();
++        // outputs (every join's final gemv wrote ring[n + 1]) and what each copy saw on the device
++        long wrong = 0, wrong_hit = 0, stale = 0, seen_bad = 0, nchk = 0; std::vector<int> sv((size_t)(NJ + 1) * 2, -9);
++        if (!hung && !err) {
++            g.cl.EnqueueReadBuffer(g.qp, seen, 1, 0, sv.size() * 4, sv.data(), 0, nullptr, nullptr);
++            for (int n = 0; n < NJ; n++) {
++                const std::vector<float> y = rdback(g, ring[n + 1], M); const std::vector<float> & want = (n + 1) % 2 ? yb : ya, & other = (n + 1) % 2 ? ya : yb; nchk++;
++                const bool bad = memcmp(y.data(), want.data(), (size_t) M * 4) != 0; wrong += bad; stale += bad && !memcmp(y.data(), other.data(), (size_t) M * 4);
++                if (mg >= 0) { const bool hitd = sv[2 * (n + 1)] == n + 1; wrong_hit += bad && !J[n].miss; seen_bad += hitd == (J[n].miss != 0) && !J[n].inj; }
++            }
++        }
++        // device times: join = END of gemv n -> START of the gemv that produced n + 1; after_pad = START of the copy - END of the pad (or of gemv n)
++        std::vector<double> jn, jh, ap, pd; double mx = 0; int trip = 0;
++        for (int n = 0; n < NJ && !hung && !err; n++) {
++            const Jn & j = J[n]; uint64_t a = 0, b = 0, c = 0, d = 0;
++            for (H ev : { j.g0, j.pd, j.cp, j.g1, j.g2 }) if (ev) { const double t = evs(g, ev) * 1e6; mx = std::max(mx, t); if (t > cap_us()) trip = 1; }
++            g.cl.GetEventProfilingInfo(j.g0, 0x1283, 8, &a, nullptr); H fin = j.g2 ? j.g2 : j.g1; if (fin) g.cl.GetEventProfilingInfo(fin, 0x1282, 8, &b, nullptr);
++            if (b > a) { jn.push_back((b - a) * 1e-3); if (!j.miss && mg >= 0) jh.push_back((b - a) * 1e-3); }
++            if (j.cp) { g.cl.GetEventProfilingInfo(j.cp, 0x1282, 8, &c, nullptr); uint64_t e0 = a; if (j.pd) { g.cl.GetEventProfilingInfo(j.pd, 0x1283, 8, &e0, nullptr); uint64_t ps = 0; g.cl.GetEventProfilingInfo(j.pd, 0x1282, 8, &ps, nullptr); if (e0 > ps) pd.push_back((e0 - ps) * 1e-3); }
++                        if (c >= e0) ap.push_back((c - e0) * 1e-3); else ap.push_back(-(double)(e0 - c) * 1e-3); }
++            (void) d;
++        }
++        if (!hung) { if (J[0].g0) g.cl.ReleaseEvent(J[0].g0); for (Jn & j : J) for (H ev : { j.pd, j.cp, j.g1, j.g2 }) if (ev) g.cl.ReleaseEvent(ev); }   // g0 of join n is a gemv of join n - 1
++        bool pl = lp.st != 0 && !loff; std::string pins = "4:" + pstr(lp); long offc = loff;
++        for (int i = 0; i < 3; i++) { pl &= w[i].pin.st != 0 && !w[i].offc; offc += w[i].offc; pins += "," + std::to_string(5 + i) + ":" + pstr(w[i].pin); }
++        const char * vd = hung ? "hang" : err ? "err" : trip ? "cap" : wrong ? "wrong" : !pl ? "placement" : "0";
++        o.line("r86 j cell form=%s margin_us=%d pad_iter=%d attempt=%d joins=%d checked=%ld misses=%ld miss_pct=%.2f injected=%ld wrong=%ld wrong_hit=%ld stale=%ld seen_disagree=%ld "
++               "join_us_p50=%.2f join_us_p90=%.2f hit_join_us_p50=%.2f after_pad_us_p50=%.2f after_pad_us_p90=%.2f pad_us_p50=%.2f max_us=%.1f wall_s=%.3f cpu_gbs=%.2f pins=%s off_calls=%ld "
++               "trip=%d hang=%d err=%d void=%s %s", mg < 0 ? "launched" : "chain", mg < 0 ? -1 : mg, npad, att, NJ, nchk, misses, NJ ? 100.0 * misses / NJ : -1, injected, wrong, wrong_hit, stale, seen_bad,
++               p_of(jn, 0.5), p_of(jn, 0.9), p_of(jh, 0.5), p_of(ap, 0.5), p_of(ap, 0.9), p_of(pd, 0.5), mx, wall, (w[0].b + w[1].b + w[2].b) / std::max(wall, 1e-9) / 1e9, pins.c_str(), offc,
++               trip, hung ? 1 : 0, err, vd, clk46(s, th).c_str());
++        if (pl || hung || err) break;
++    }
++    if (hung) o.line("r86 j hang block_stopped=1");
++    if (!hung) { for (auto & r : ring) rel(g, r); rel(g, seen); rel(g, sink); rel(g, xd.img); rel(g, xd.b); release(g, rg); if (shok) sh.free_(g); }
++    if (kpad) g.cl.ReleaseKernel(kpad); if (kcp) g.cl.ReleaseKernel(kcp); if (pj.prg) g.cl.ReleaseProgram(pj.prg);
++    G.release(g);
++}
++void r86(Out & o, const char * blk, const char * dir) {
++    FILE * live = nullptr;
++    if (!o.tee && (live = fopen((std::string(dir) + "/x4-live-" + blk + ".txt").c_str(), "w"))) o.tee = live;
++    therm(o, blk, "before");
++    if (!strcmp(blk, "r86z")) blockZ(o, dir);
++    else {
++        cond(o);
++        Gpu g; if (!g.init()) o.line("r86 error=%s", g.err.c_str());
++        else { XC.load(g); info(g, o, "r86");
++               if (!strcmp(blk, "r86k")) blockK(g, o, dir); else if (!strcmp(blk, "r86p")) blockP(g, o, dir); else blockJ(g, o, dir); }
++    }
++    therm(o, blk, "after");
++    if (live) { o.tee = nullptr; fclose(live); }
++}
++} // namespace r86
++
+ } // namespace
+ 
+ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * out, size_t cap);
+@@ -7378,12 +8605,13 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     static const char * const known[] = { "hdr", "p2", "p2d", "x1", "x2", "p1", "a", "l1", "l4", "l23", "l5", "l6", "l7", "anon34", "anon42", "x3b", "x3g", "x3c", "x3r",
+                                           "x4i", "x4a", "x4b", "x4f", "x4c", "x4d", "x4e", "x4m", "x4s", "x4r", "x4d_c", "x4e1_c", "x4e2_c", "x4e3_c", "x4k_c",
+                                           "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd", "t1",
+-                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d" };
++                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j" };
+     bool ok = false; for (const char * k : known) ok |= !strcmp(block, k);
+     if (!ok) return -2;
+     if (!strncmp(block, "r46", 3)) { const char * k = getenv("VOLLIE_C3_R46_PROBE"); if (!k || strcmp(k, "1")) { out[0] = 0; return -1; } }   // 0027: its own knob
+     if (!strcmp(block, "r84c") && !r46::q6on()) { out[0] = 0; return -1; }   // 0031: its own knob
+     if (!strcmp(block, "r84d") && !r46::d84::on()) { out[0] = 0; return -1; }   // 0033: its own knob
++    if (!strncmp(block, "r86", 3) && !r86::on()) { out[0] = 0; return -1; }   // 0036: its own knob
+     hdr(o);
+     if (!strcmp(block, "hdr")) {}
+     else if (!strcmp(block, "a")) r32::anchors(o);
+@@ -7405,6 +8633,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     else if (!strncmp(block, "r46", 3)) r46::r46(o, block, dir ? dir : ".");
+     else if (!strcmp(block, "r84c")) r46::r84c(o, dir ? dir : ".");
+     else if (!strcmp(block, "r84d")) r46::r84d(o, dir ? dir : ".");
++    else if (!strncmp(block, "r86", 3)) r86::r86(o, block, dir ? dir : ".");
+     else p1(o, dir ? dir : ".");
+     o.line("%s end s=%.1f", block, secs(t0, clk::now()));
+     return (int) o.n;
