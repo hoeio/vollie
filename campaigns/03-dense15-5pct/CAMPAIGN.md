@@ -176,3 +176,8 @@ choice A is **not** widened. Instead:
 - **Reporting:** A and A′ in separate, labelled columns; an A′ number is never quoted as an A number, and A′ is not a goal claim unless
   the owner decides otherwise, in writing, before a claim round.
 - The +5 % budget, the both-settings rule (`-b 512` and `-ub 1`) and every other term are unchanged and apply to A′ as to A.
+
+*Owner decision 2026-12-23, after memo-28* (choices: keep 12, lower the goal, or close): "12오 유지하고 계속합니다. 캠페인 3는 달성 때까지 계속됩니다."
+The goal stays 12 tok/s on each of the three subjects, budget +5 %, and the campaign stays open until it is reached. The lead had
+put P(12 on all three) at about 0.01 (judgement) and had recommended lowering the goal. No other term changes: device rounds still need a
+pre-registration and are run by the owner, and research still runs in rounds the lead opens (owner, 2026-11-26).

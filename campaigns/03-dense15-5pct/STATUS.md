@@ -1280,3 +1280,10 @@ Report `reports/memo-28-work/tom-t44-gpu-forms.md`. S2 against strip v2 and M ag
 Memo-28's S2 prices do not change: a count is not a speed, and R84's band failed on the same kind of reasoning. T47 must first check a sub-group size of exactly 64 (S2 is wrong otherwise) and identity on the phone. T47's gate (T44 passes) is met; it still needs a pre-registration and the owner's word.
 
 | 2026-12-23 | 122 (lead) | T44 pass: S2 and M bit-identical on the host; S2 1.21 loads per 8 kept weights, M about dense by count (kg 1.6 to 1.67 *estimated*). b1s gates still with Tom; owner's goal and kit decisions open. |
+
+## Update 2026-12-23 (owner: 12 stays, campaign open until reached; R86 drafted)
+
+Owner decision recorded in `CAMPAIGN.md`: the goal stays 12 on all three and campaign 3 continues until it is reached. This answers memo-28 section 6 item 1. Next round: **R86** (draft `prereg/R86-lane-parts-and-b1s-decode-DRAFT.md`), one button: a model-free probe of the parts the lane
+needs (S2 and M, k1zm, GPU beside CPU, padded chain), then b1s against no-sub in decode. Tom builds the probe code; the b1s gates run on. The kit is built only after the gates pass.
+
+| 2026-12-23 | 123 (lead) | Owner keeps 12, campaign open until reached. R86 drafted with lines and predictions; probe code handed to Tom. |

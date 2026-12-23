@@ -1,0 +1,68 @@
+# R86 (DRAFT): the parts a 12 tok/s lane needs, and b1s in real decode
+
+**Status: draft, 2026-12-23, not a pre-registration yet.** It becomes one when section 6 holds the hashes, "DRAFT" leaves the file name and the
+file is committed and pushed before the kit is uploaded. Lines and predictions below were written before any R86 device data and before the code exists.
+
+- **Author:** lead, `claude-opus-5-6`. **Agent models:** tom `claude-opus-5-5` (code, kit); bonnie, ebony `claude-fable-5-2` (memo-28); annie `claude-sonnet-5-5`.
+- **Sources:** memo-28 and its lanes; T43, T44; R80, R84, R85. Bands are *estimated* or judgement.
+- **Owner:** keeps the goal at 12 (2026-12-23).
+
+## 1. One button, two parts
+
+**Part 1, probe, model-free, from the cool start (about 10 min).** Report saved after every block. No persistent kernel (F, patch 0034) in this kit.
+
+| block | cells | why |
+|---|---|---|
+| **K** GPU column kernels | identity of S2 and M on the phone first; then row, `r83m`, S2, M and two attribution cells on S2 (load only, arithmetic only), keep 0.6, shapes 11008 x 4096 and 4096 x 11008, ABBA against row | decides whether the GPU can skip columns |
+| **Z** CPU strips | identity k1zm against K1; then K1, k1zm, dense b1s and pure read, four threads on cpus 4 to 7, cold image as R85's D-COLD, keep 0.6, ABBA | K1's 16.6 GB/s is the CPU's weak link |
+| **P** pair | GPU row beside CPU K1; GPU row beside k1zm; GPU S2 beside k1zm; both sides busy for the whole cell | shared bus |
+| **J** joins | launched join (reference); padded chain [gemv][pad][gemv] with the input written after the first kernel ends; margins 0, 30, 60, 100 us; at least 500 joins per cell; CPU threads working | cheap joins without F |
+
+Pins are held and verified in every CPU cell (T45): a refused or lost pin makes the cell print `void=placement`, and the cell is retried once.
+
+**Part 2, decode (about 65 min).** After a cool-down gate: R80's list with arms **nosub** (`VOLLIE_Q4_NOSUB=1`) and **b1s** (patch 0035's knob on top), Yi, Llama-2, DeepSeek, 2 warm-ups and three ABBA quads each, per-token profile
+with an arm marker and the A78 and X1 clocks. Frozen files, no numerics change.
+
+## 2. Lines
+
+| # | quantity | pass | kill |
+|---|---|---|---|
+| **K** | kg = (t ÷ t_row) ÷ keep at 0.6, median of the two shapes; the better of S2 and M | ≤ 1.30 | > 1.67: GPU column sparsity is closed |
+| **Z** | k1zm ÷ K1, touched GB/s | ≥ 1.25 | < 1.05 |
+| **P** | row beside K1 | K1 ≥ 16 and GPU ≥ 24 GB/s | K1 < 11.7 |
+| **J** | padded chain | misses ≤ 1 % at a margin ≤ 60 us and start after the pad ≤ 5 us | misses > 5 % at 100 us, or the queued kernel does not see the late write |
+| **D** | b1s ÷ nosub decode time, median of quad ratios | ≤ 0.93 on each subject | > 0.97 on two |
+
+Between the lines: reported, the part stays open. b1s goes on choice A's build list if D ≤ 0.97 on at least two subjects **and** tokens are equal on all three; it costs no budget.
+Clock-matched op ratios are reported beside D (R80's clock-mix lesson) and do not change its verdict.
+
+**Void.** Any identity mismatch voids that kernel's timings. S2 is void if its sub-group size is not exactly 64. A GPU cell whose cap stopped it early is void. K needs both shapes. Power saving on, charger in, or a wrong APK hash: round void.
+A part 1 fault does not void part 2, and the reverse. Fewer than 2 complete quads: that subject is "not measured". Heat and clocks are recorded, not voids.
+
+## 3. Predictions (P = lead's judgement)
+
+| # | quantity | centre (80 % band) | P(pass) | P(kill) |
+|---|---|---|---|---|
+| K1 | kg of S2 | 1.5 (1.1 to 2.4) | 0.28 | 0.40 |
+| K2 | kg of M | 1.65 (1.4 to 2.1) | 0.05 | 0.45 |
+| Z | k1zm ÷ K1 | 1.28 (1.05 to 1.55) | 0.55 | 0.10 |
+| P | K1 and GPU row together | 15.5 and 25 GB/s (12.5 to 17.5; 21 to 29) | 0.35 | 0.07 |
+| J | misses at 60 us | 2 % (0.2 to 15 %) | 0.40 | 0.25 |
+| D | time ratio, median subject | 0.92 (0.87 to 0.97) | 0.40 | 0.08 |
+| T | b1s tokens equal nosub's | yes on all three | 0.96 | |
+
+## 4. What each outcome leads to
+
+- **K, Z and J all pass:** build the lane runtime (S2 on the GPU, k1zm on the CPU, padded chain); re-price first with the measured numbers. Even then DeepSeek is the binding subject (memo-28 section 3).
+- **K kills:** the GPU stays on dense rows. That lane was priced at most 12.36 / 10.60 / 10.34 (68 us chain, *estimated*), so 12 then needs a new idea, not this lane, and the lead says so.
+- **J kills:** F or launched joins only; the lane stays near 10 on Yi and 9 to 10 on the others (*estimated*).
+- **Z kills:** K1 stays; prices fall back to 16.6 GB/s.
+- No R86 number is a goal claim.
+
+## 5. The run, for the owner
+
+To be completed with the kit. One run button and one save button; the saved file is named by its own kit number.
+
+## 6. Build under test
+
+To be filled from Tom's build record.
