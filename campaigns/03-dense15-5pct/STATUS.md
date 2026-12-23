@@ -1225,3 +1225,13 @@ refused). 6 of 7 bands hit (u 0.710 missed), Brier 0.112. Both complete runs agr
 with host identity gates; the next kit must handle failed pins; B16 decision open.
 
 | 2026-12-23 | 116 (lead) | R85 final: 19:34 run scored (19:32 void, stopped): D-ID pass, D-HOT confirmed (h 0.819), D-COLD pass (c 1.125, on cpus 1, 2, 5, 6). Row 115's score becomes descriptive. |
+
+## Update 2026-12-23 (b1s runtime patch with Tom; memo-28 opened)
+
+Owner (2026-12-23): Tom does the b1s runtime patch and host gates; research continues, many subagents allowed. This opens one round, **memo-28**, desk work only while Tom's
+perplexity gates run; the 2026-11-26 rule (no automatic re-tasking) otherwise stands. Work files: `reports/memo-28-work/`. Four lanes: **A** Bonnie, best stack at R84 / R85 inputs without the GPU strip
+kernel; **B** Ebony, whether any GPU column-sparse form can reach the kg line, or close the route; **C** Bonnie (second instance), refused CPU pins and whether they slow real decode, joins without F, verdict on F;
+**D** Ebony (second instance), closures worth reopening, new literature and ideas, reachability of the goal. The lead writes the joint memo. The lead session runs on `claude-opus-5-6` today, not
+the pinned `claude-opus-5-5`.
+
+| 2026-12-23 | 117 (lead) | b1s runtime patch handed to Tom (0035, host gates); memo-28 opened with four desk lanes (stack re-price, GPU column forms, CPU pins and joins, fresh scouting). Lead's model corrected to `claude-opus-5-6` in R85 amendment 1. |
