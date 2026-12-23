@@ -1363,3 +1363,10 @@ Queue: the last b1s setting (DeepSeek `-ub 1`) is slow, 3 of 10 chunks after 45 
 Open levers for the lane: HS (E30-3), DT (T54), T48. The owner has been asked whether E30-3 may run before T53; without an answer the owner's order stands (T53 right after b1s).
 
 | 2026-12-23 | 133 (lead) | LV's gain on the lane withdrawn (price error, reproduced); GPU cap is the clock hazard; R86 decision table ready. |
+
+## Update 2026-12-23 22:35 (owner: E30-3 before T53)
+
+Owner, 2026-12-23: "네, HS 품질 검사를 먼저 돌려주세요". The chain was restarted before any of its runs began. **Order after the b1s gates: E30-3, T53, T48, T54, E30-1** (`lead_chain30.sh`, log `lab/c3/chain30/driver.txt`).
+b1s gates: Tom left out one optional arm for time, DeepSeek `-ub 1` no-sub (its log says NOT RUN). The arms the b1s verdict needs (base, unset, b1s, broken control) all stay.
+
+| 2026-12-23 | 134 (lead) | Owner put E30-3 before T53; night chain restarted; one optional b1s arm not run. |
