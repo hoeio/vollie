@@ -1347,3 +1347,10 @@ Perplexity cost unmeasured (range +0.2 to +3 %). HS needs a 33 / 16 / 52 MB tabl
 Queue: the last b1s setting (DeepSeek `-ub 1`) is slow, 3 of 10 chunks after 45 min; T53 still waits for it.
 
 | 2026-12-23 | 131 (lead) | Lane stage 1 (0037) built, host checks pass on a tiny model, reviewed; two copy questions for the owner; b1s gate slow, T53 waiting. |
+
+## Update 2026-12-23 21:55 (E30-3 ready, night chain running)
+
+`reports/memo-30-work/ebony-night.md` section 9. With HS in, Llama-2 binds; every combination that passes 12 on all three does so by 0.1 to 0.5 tok/s, inside the model's error, and with K dead at 1,555 MHz Llama-2 still misses (all *estimated*). E30-3 (perplexity of the shortlist head) is built and smoke-tested on a tiny model only.
+**Order after the b1s gates:** T53, E30-3, T48, T54, E30-1, run by `reports/memo-30-work/lead_chain30.sh` (log `lab/c3/chain30/driver.txt`); nothing new after 08:00. E30-3 goes before T48 because the owner's decision on the HS table depends on it. The kit r52 build follows the b1s verdict.
+
+| 2026-12-23 | 132 (lead) | E30-3 ready and reviewed; one night chain runs all laptop queues in order; Llama-2 is the binding subject once HS is in. |

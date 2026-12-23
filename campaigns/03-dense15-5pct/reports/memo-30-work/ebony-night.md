@@ -321,3 +321,77 @@ else". This would be a third, smaller than either.
 - CSV-Decode, arXiv 2511.21702: https://arxiv.org/html/2511.21702v1 (search summary; its bound class was tested on our heads in memo-17)
 - DynaSpec, arXiv 2510.13847: https://arxiv.org/html/2510.13847v2; MicroSpec, arXiv 2605.26444: https://arxiv.org/pdf/2605.26444 (search summaries; shortlists for a draft model's head, verified by the target model, so the draft family)
 - Repository: memo-17 `ebony-rest.md` section 4; memo-20 `tom-host-tests-20.md` T10 and `tom-t10-out/`; memo-26 `bonnie-b4.md`; R84 result, block C; R81 result (H1); campaign 1 `reports/03_final.md` (R29, R43); memo-26 `tom-p1.md` and `tom_p1_*.sh`; memo-28 `bonnie_price28.py`; CAMPAIGN.md (arm A′, 2026-11-27).
+
+## 9. Addition, later the same night: E30-3 made ready, one wait rule, and what closes Llama-2
+
+*Appended 2026-12-23 after the lead accepted sections 0 to 8. Nothing above is changed. No served model was loaded by me.*
+
+### 9.1 E30-3, ready to queue
+
+**Command (repository root):** `sh campaigns/03-dense15-5pct/reports/memo-30-work/ebony_e303_queue.sh`, then `touch lab/c3/e303/go`.
+
+| item | value |
+|---|---|
+| files | [ebony_e303_queue.sh](ebony_e303_queue.sh), [ebony_e303_dump.cpp](ebony_e303_dump.cpp) (new dump tool), [ebony_e303.py](ebony_e303.py) (analysis), [ebony_wait.sh](ebony_wait.sh) (the wait rule) |
+| why a new dump tool | `tools/c3_head_dump.cpp` is a chat tool: it takes text lines through the chat template and writes `next` only for its own prompts. It cannot be given llama-perplexity's token chunks, so its states could not be checked against llama-perplexity. The new tool (70 lines, same libllama calls for states and logits) tokenises and cuts the text exactly as `tools/perplexity` does and decodes one 512-token chunk at a time |
+| build | one `c++` call against `lab/llama.cpp-c3p1` (libraries copied to `lab/c3/e303/lib`), made by the queue script under `taskpolicy -b nice -n 19` |
+| dump | 48 train chunks and the first 40 test chunks per subject, plain-row path (as `-nr`), 8 threads, positions 255 to 510: the state the head reads, the tokens, and the runtime's own loss per scored position |
+| scored positions | 256 to 510 of each chunk: llama-perplexity's second half, the same positions at `-b 512` and `-ub 1`. The states come from one 512-token decode; argument 5 of the tool (`n_ubatch`) set to 1 gives the one-token path at about 20 times the time. The head form itself does not depend on the batch |
+| train and test | basis and frequent-token list from train chunks 1 to 40; a, b, the mass shifts, μ and the choice of the tail from train chunks 41 to 48; test is only scored |
+| forms | screens `sk512`, `sk256` (the first 256 columns of the same table; T10 quantised rank 256 on its own), `plane`; M 256, 1,024, 4,096; free rows off and on: 18 forms × 3 tails |
+| printed | first the form chosen on train among those reading ≤ 25 % of the head, with its test result; then every form and tail: bytes share, ratio with standard error over chunks, argmax inside S, target inside S, added loss = outside + normaliser |
+| check A (stop) | the tool's running perplexity equals the subject's P1 stock log (`lab/c3/logs/p1/gb-<s>-stock-nr-b512.log`) at every chunk within 0.05 % |
+| check B (stop) | the exact head in numpy gives the tool's running perplexity within 0.3 % at every chunk and 0.15 % after 40 (fp16 states and a float head against the runtime's integer dot on an 8-bit activation) |
+| joint lines | `verdict` picks one form and tail for all subjects on train (lowest worst-subject ratio, ≤ 25 % of bytes, argmax inside S ≥ 0.999 on train) and prints section 5's pass and kill lines on test |
+| time (*estimated* from P1's host logs) | dumps about 17 min per subject (88 chunks at 11 to 12 s), analysis 15 to 25 min: about 2 h for three |
+| memory | dump: the mapped model (4 GB) and a 512-token context. Analysis: about 2.5 GB on DeepSeek (int8 codes 0.42 GB, tables 0.3 GB, per-chunk arrays); the script prints its peak RSS |
+| disk | 185 MB of states per subject while it runs, deleted after its analysis; under 1 MB kept per subject |
+| waits | marker `lab/c3/e303/go`; then every model step through `ebony_wait.sh` |
+| result | `lab/c3/e303/e303-out.txt`, driver log `lab/c3/e303/driver.txt` |
+
+Self-tests run (all under `taskpolicy -b nice -n 19`): `ebony_e303.py --selfcheck` (a synthetic Q6_K-coded head and states: M = V reproduces the stock head on every form and tail; the two parts sum to the added loss; one form equals `ebony_head30.hybrid`; a wrong dump stops at check A and at check B); the lock logic of `ebony_wait.sh` (second taker blocked, release, a dead owner's lock taken over). The dump tool compiles; its smoke test on Tom's tiny random model is in section 9.4.
+
+### 9.2 One wait rule
+
+`ebony_wait.sh` is sourced by `ebony_t54_queue.sh` (changed), `ebony_e301_queue.sh` (new, E30-1) and `ebony_e303_queue.sh`. `model_wait` returns only when no `llama-perplexity`, `c3_colskip.py` (T48), `ebony_lazyv29.py` (T53), `ebony_lvself30.py`, dump tool or E30-3 analysis runs, free memory is 40 % or more, and it holds the lock directory `lab/c3/.model-lock`; `model_done` releases it. The lock is what keeps two of these queues from starting together after waking in the same half minute. The lead's and Tom's scripts do not take the lock; they are seen through the process list.
+
+### 9.3 With HS in, Llama-2 binds: what closes it (*estimated*; desk)
+
+Llama-2's bill today: 1.0335 at `-b 512`, 1.0323 at `-ub 1` (*host*, P1): room 1.6 %.
+
+| rank | lever on Llama-2 | ms saved per token, 2,150 \| 1,555 | perplexity | ms per 1 % | state |
+|---|---|---|---|---|---|
+| 1 | two skipped attention sublayers (E3) | 1.7 at 34 µs joins, 2.2 at measured joins | × 0.9992 alone (*host*, T15) | not limited by the budget | with the rule in one run: unmeasured (T52) |
+| 2 | DT, 2 points | 1.4 \| 1.5 | none by construction | – | T54 decides; P 0.3 |
+| 3 | LV at f 0.5 | 3.5 \| 3.2 (lead's rows) | assumed +0.5 % | about 6 to 7 | T53, E30-1; both inputs unmeasured |
+| 4 | T48, the rule on k or v alone | about 2.5 | ≤ 0.5 point if it passes | ≥ 5 on a pass | queued; on v it overlaps LV |
+| 5 | HS on Llama-2's head | 2.0 \| 3.0 | unknown (E30-3) | beats the rule under +0.8 % \| +1.2 % | – |
+| 6 | more column points | 0.5 per point | 4.9 points per 1 % | 2.5 | lane A's table |
+| 7 | points moved between tensors | 0 | – | 0 | closed (memo-08 T3, T-C) |
+
+**Cheapest combination per case** (rows of `lead-mid29-out.txt`, K1 20.8 GB/s, 34 µs chain; ms taken off the token time; ratios multiplied, which is an assumption; h = HS's own ratio on that subject):
+
+| case | combination | tok/s | perplexity bill against 1.05 |
+|---|---|---|---|
+| K alive, kg 1.5, 2,150 (base 14.79 / 12.13 / 11.65) | HS on DeepSeek only | 14.79 / 12.13 / 12.8 to 13.0 | 1.0390 / 1.0335 / 1.0386 × h_D: needs h_D ≤ 1.011; with three column points given back (1.0259, +1.5 ms, still about 12.6) h_D ≤ 1.0235 |
+| K alive, kg 1.5, 1,555 (13.96 / 11.62 / 10.94) | HS on both MHA subjects + two skipped sublayers on Llama-2 | 13.96 / about 12.3 / 12.4 to 12.5 | 1.0390 / 1.0335 × 0.9992 × h_L = 1.0327 h_L (h_L ≤ 1.0168) / 1.0386 h_D (h_D ≤ 1.011) |
+| the same, without HS on Llama-2 | HS on DeepSeek + LV f 0.5 on Llama-2 | 13.96 / 12.22 / 12.4 to 12.5 | 1.0390 / 1.0335 × LV (LV ≤ 1.016) / 1.0386 h_D |
+| K dead, dense GPU rows, 2,150 (13.09 / 11.13 / 10.81) | HS + LV f 0.5 on both, + two sublayers and DT on Llama-2 | 13.09 / about 12.3 / about 12.3 | Yi 1.0390; Llama-2 1.0335 × 1.005 × 0.9992 × h_L = 1.0379 h_L (h_L ≤ 1.0117); DeepSeek 1.0386 × 1.005 × h_D (h_D ≤ 1.0059), or with three points back 1.0259 × 1.005 × h_D (h_D ≤ 1.0184) at about 12.2 |
+| K dead, 1,555 (12.40 / 10.70 / 10.20) | all four on Llama-2 (HS, LV, DT, two sublayers) | 12.40 / 11.9 / 12.0 to 12.2 | **Llama-2 misses by about 0.6 ms.** It needs one more unmeasured part: lane A's unmasked GPU rows (T49) or F |
+
+- At 2,150 with K alive, HS alone is enough and only DeepSeek needs it. Everywhere else Llama-2 decides, and the cheapest closer is the pair "two skipped sublayers + HS" because neither needs LV's unknown f.
+- Every pass above is by 0.1 to 0.5 tok/s on the binding subject: inside the model's error. I read the table as "which parts are needed", not as predictions.
+- Unmeasured inputs in these rows: h on each subject (E30-3), LV's f and cost (T53, E30-1), E3 with the rule (T52), DT (T54), and all of lane A's hypotheticals in the base rows.
+
+### 9.4 Smoke test of the whole E30-3 path on Tom's tiny random model (*host*; not a served model)
+
+`lab/c3/lane/tiny.gguf` (Tom's `tom_lane_tiny.py`: 259-token byte vocabulary, width 256, F16 head) with its own text `lab/c3/lane/text.txt`, 2 threads, background priority:
+- dump tool, 6 chunks: running perplexity 406.3784, 398.8617, 424.4365, 431.6199, 431.7671, 433.8991; `llama-perplexity -nr` of the P1 build on the same file prints the same six values. **Check A: 0.00003 %.**
+- analysis (the non-Q6_K path: float head, no plane screen): **check B: 0.0063 % at worst, 0.0013 % at the end** (433.8933 against 433.8991); the table prints; a form whose S holds the whole vocabulary gives ratio 1.0000 with both parts 0.
+- Not covered by this: the Q6_K decode path on a real head (covered only by the synthetic self-test and by Tom's `q6k`, which T10 checked against gguf-py), and the time and memory figures, which are estimates.
+- Found and fixed by it: the tool's token buffer was too small for a vocabulary that gives more tokens than characters (now retried at the size the tokenizer asks for); the bytes share of a non-Q6_K head counted elements instead of bytes.
+
+### 9.5 Lead review, 2026-12-23 21:55
+
+- **The wait rule does not close every gap.** `ebony_wait.sh` starts a queue as soon as no model process is running, and the b1s gates, T53 and T48 have a gap of a second or more between their own runs without taking the lock. A queue started beside them could slip in. So the queues are not started by hand: [lead_chain30.sh](lead_chain30.sh) runs them strictly one after another (T53, E30-3, T48, T54, E30-1) and opens nothing after 08:00.
+- **The forms with free rows on are slightly optimistic.** Their "previous step's 256 best exact rows" are taken from the exact logits of the whole vocabulary; a runtime knows exact logits only for the rows it computed. Forms with free rows off (`:0`) do not have this problem. If a `:1` form is chosen, read the `:0` form of the same screen and M beside it before pricing.
