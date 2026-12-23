@@ -241,3 +241,19 @@ On top of 0020. sha256 `9644ea344fb0227e5fac520fe62123ecf52c84e04d7dc8826be89203
 (the block unlinks it itself); report `vollie-c3probe-r51-<time>.json` (kit field r51), uploaded to `r84/<name>` when the build carries the
 results token; kit-page button "Run c3 probe r51 (R84: strip v2, attribution, F under the cap, Q6_K head, b1s CPU)". Native side: c3 0033.
 Details: `campaigns/03-dense15-5pct/reports/memo-27-work/tom-kit-r51.md`.
+
+## 0022-kit-r52.patch: kit r52 (R86: lane parts, then b1s in real decode; one run button, one save button)
+
+On top of 0021. sha256 `8f5a30ae1abc3e749868de8ed05c697e243d261331c7ad5cd6bd26e9020c27c2` (2026-12-23). Changes `pubspec.yaml` (1.52.0+52),
+`lib/research.dart`, `lib/settings_screen.dart`, `test/kit_lines_test.dart`. The research page shows one run button, "Run R86", and one save
+button, "Save R86 results (kit r52) to Downloads" (owner, 2026-12-23: older rounds' run and save buttons are gone). `r86Run`: part 1 is the c3
+probe on blocks `r86k`, `r86z`, `r86p`, `r86j` (`VOLLIE_C3_R86=1` with `VOLLIE_PROBE` and the 16 ms cap around each native call; report saved
+after every block). Then the cool-down gate (r16 headroom, at most 600 s, recorded as `r86.part_gate`). Part 2 is R80's run list with arms
+nosub (`VOLLIE_Q4_NOSUB=1`) and b1s (+ `VOLLIE_Q4_B1S=1`, c3 0035), kind `c3_decode_r86`, saved after every run. Each part has its own prefs
+key (`r86_part1_report`, `r86_part2_report`), so a fault in one keeps the other. Each part is copied to Downloads when it ends. A press first
+exports every r52 report still kept (a key is deleted only after its export succeeded; a failed export stops the press); then a part 1 report
+without a part 2 report means the last attempt ended in or after part 1, so part 1 is skipped and part 2's report says `part1_skipped: true`;
+otherwise the round starts fresh. A user stop in part 1 exports and clears part 1. The save button exports a report only when its own `kit`
+field is r52, named `vollie-c3probe-<kit>-<time to the second>.json` / `vollie-research-<kit>-<time>.json` from that field
+(`Research.r86Plan`, `Research.r86FileName`, unit-tested). No upload. Native side: series `lab/c3/r52series` (kit r51's + c3 0035 + 0036). Details:
+`campaigns/03-dense15-5pct/reports/memo-28-work/tom-kit-r52.md`.

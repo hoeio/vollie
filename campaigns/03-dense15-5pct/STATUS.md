@@ -1317,3 +1317,10 @@ Patch `0036-r86-lane-parts.patch` (on 0033; no persistent kernel), parser `r86re
 chained joins missed on the laptop, so the hit path is first really tested on the phone. T53 (LV screen) waits in a queue behind the b1s gates (`memo-29-work/lead_t53.sh`; owner: "b1s 검사 끝나면 LV 검사 바로 돌려주세요"). Next: app patch with one R86 button; the APK only after the b1s gates pass.
 
 | 2026-12-23 | 127 (lead) | R86 part 1 probe passes its host checks; draft section 7 fixes definitions; T53 queued behind the b1s gates. |
+
+## Update 2026-12-23 (kit r52 app source ready, not built)
+
+`patches/app-c3/0022-kit-r52.patch` (sha256 in `reports/memo-28-work/tom-kit-r52.md`): one R86 run button, one save button that exports only r52 reports named by their own `kit` field. Lead review found and Tom fixed three faults before commit: a second press deleted part 1's report and could block part 2; the stop flag survived into the resume path;
+the screen could turn off at the gate. 49 app tests pass; the prefs and Downloads calls are checked by reading only. Decode parser has the r86 arms and reads the A78 cap from `clk_1hz[5]`. Native patch series applies without conflict. The APK waits for the b1s gates (on DeepSeek, the last subject).
+
+| 2026-12-23 | 128 (lead) | Kit r52 app source and decode parser ready; draft section 8 fixes which run counts; APK waits for the b1s gates. |

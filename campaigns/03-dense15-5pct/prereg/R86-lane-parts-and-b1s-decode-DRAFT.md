@@ -78,3 +78,12 @@ Source: `reports/memo-28-work/tom-r86-probe.md` (patch 0036 on kit r51's tree, k
 - **J, extra void:** any `wrong`, `wrong_hit`, `stale` or `seen_disagree` above 0 voids block J and closes the padded chain until the cause is found.
 - **Known gap:** on the laptop about 99 % of the chained joins missed (read as an Apple driver effect, not proven), so the hit path was checked on few joins. The phone run is its first real test; the run compares every output with a relaunched reference.
 - Part 1 is about 4 min of cells plus gates (*estimated*), not 10.
+
+## 8. Kit r52 and which run counts (2026-12-23, no device data exists)
+
+Source: `reports/memo-28-work/tom-kit-r52.md` (app patch 0022, decode parser `r86report`).
+
+- The gate between the parts waits for the r16 headroom, at most 600 s; a timeout is recorded and is not a void.
+- Arm marker: `q4ns=1` is nosub, `q4ns=2` is b1s. A run whose marker does not match its arm is void.
+- The kit writes two files, one per part. If the app dies in or after part 1, the next press keeps that part 1 report and goes to part 2 (`part1_skipped`). A user stop in part 1 repeats part 1.
+- **Scored, per part:** the earliest report by its `started` field that is not void. Blocks missing from a cut part 1 are "not measured"; a later run may fill only those blocks. Every other later run is descriptive. All files are sent, void ones included.
