@@ -1287,3 +1287,10 @@ Owner decision recorded in `CAMPAIGN.md`: the goal stays 12 on all three and cam
 needs (S2 and M, k1zm, GPU beside CPU, padded chain), then b1s against no-sub in decode. Tom builds the probe code; the b1s gates run on. The kit is built only after the gates pass.
 
 | 2026-12-23 | 123 (lead) | Owner keeps 12, campaign open until reached. R86 drafted with lines and predictions; probe code handed to Tom. |
+
+## Update 2026-12-23 (memo-29 opened)
+
+Owner: "기다리는 동안 새로운 방법 연구도 계속하세요". One joint round, desk work only: lane A (Bonnie) works back from 12 (what each term must reach, the best design if R86 kills GPU column sparsity, where the +5 % budget is best spent); lane B (Ebony) looks for new ways to read
+fewer bytes per token. Files go to `reports/memo-29-work/`. The round ends in one memo with a test list; no automatic follow-up (owner, 2026-11-26).
+
+| 2026-12-23 | 124 (lead) | memo-29 opened (two desk lanes) while the b1s gates and the R86 probe code run. |
