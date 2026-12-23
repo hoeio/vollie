@@ -1331,3 +1331,11 @@ Owner: "연구 및 개발을 다음날 08시까지 멈추지 마세요". Until 2
 **Night plan.** Laptop queue: b1s gates, T53, kit r52 build and checks, T48, T54. Beside it, light work: lane runtime design and host code (Tom), LV's price and the placement gain (Bonnie), DT script and the 1,555 / K-dead gap (Ebony).
 
 | 2026-12-23 | 129 (lead) | Owner: work on without a stop until 2026-12-24 08:00; night plan written. |
+
+## Update 2026-12-23 21:15 (memo-30 lane B filed)
+
+`reports/memo-30-work/ebony-night.md` (all *estimated* unless marked). T54 is ready to queue (DeepSeek's deeper level is 0.50, 12 points instead of 10, because `thr8` has no 0.48; declared before the run). LV needs a per-head eps table and a store bound.
+**HS, sketch shortlist for the output head:** a rank-512 int8 sketch picks 4,096 rows, the served head is exact on those; the greedy token was inside on 0.9997 / 0.9997 / 1.0000 of rows (*host*, T10). DeepSeek's head falls from 10.9 to about 2.8 ms; the S2 kg 1.5 stack goes from 14.79 / 12.13 / 11.65 to about 15.9 / 12.4 / 12.9.
+Perplexity cost unmeasured (range +0.2 to +3 %). HS needs a 33 / 16 / 52 MB table built from the served head and calibration text, **which arm A' does not allow: owner decision before any runtime work.** The host screen E30-3 changes nothing served and runs now.
+
+| 2026-12-23 | 130 (lead) | memo-30 lane B filed: T54 ready, HS shortlist head could close DeepSeek on paper (owner decision needed for its table), E30-3 next. |
