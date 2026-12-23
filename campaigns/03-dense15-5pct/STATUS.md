@@ -1339,3 +1339,11 @@ Owner: "연구 및 개발을 다음날 08시까지 멈추지 마세요". Until 2
 Perplexity cost unmeasured (range +0.2 to +3 %). HS needs a 33 / 16 / 52 MB table built from the served head and calibration text, **which arm A' does not allow: owner decision before any runtime work.** The host screen E30-3 changes nothing served and runs now.
 
 | 2026-12-23 | 130 (lead) | memo-30 lane B filed: T54 ready, HS shortlist head could close DeepSeek on paper (owner decision needed for its table), E30-3 next. |
+
+## Update 2026-12-23 21:45 (lane runtime stage 1, patch 0037)
+
+`reports/memo-30-work/tom-lane-stage1.md`. The GPU and CPU rows of one tensor now run inside a real decode, off by default, not in any kit. *Host*, tiny random-weight model: knob unset identical at all three batch settings; GPU rows equal the emulation (0 mismatches, 6,425 ops); output identical under injected faults. No served model and no phone yet.
+**Two copies the 10 to 12 tok/s stacks need are outside arm A', owner decisions:** a re-laid GPU shard of 1.06 / 1.24 / 1.16 GB, and CPU strips of all seven kinds, about 2.0 to 2.4 GB (both *estimated*). The only plain-layout GPU kernel measured ran at 1.88 GB/s (*device*, R69).
+Queue: the last b1s setting (DeepSeek `-ub 1`) is slow, 3 of 10 chunks after 45 min; T53 still waits for it.
+
+| 2026-12-23 | 131 (lead) | Lane stage 1 (0037) built, host checks pass on a tiny model, reviewed; two copy questions for the owner; b1s gate slow, T53 waiting. |

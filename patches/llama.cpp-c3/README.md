@@ -434,3 +434,18 @@ pins (T45) and prints `void=placement` with one retry. `VOLLIE_C3_R86_TEST` is a
 set by the app. With the knob unset every r86 block returns -1; *host*: hdr, r46a (with and without `VOLLIE_C3_R46_V2=1`), r84c, r84d
 deterministic lines identical to the unpatched r51 tree, knob unset and set. Compiles and links with the NDK r28 kit configuration. Not in
 any kit. Parser: `tools/c3_probe_parse.py` (r86report). Details: `campaigns/03-dense15-5pct/reports/memo-28-work/tom-r86-probe.md`.
+
+## 0037-lane-stage1.patch: lane stage 1, GPU and CPU rows of one tensor inside a real decode (declared numerics change, off unless `VOLLIE_C3_LANE` is set)
+
+Applied after 0006 (needs `vollie-x3emu.h`), on kit r51's series; also applies on kit r52's series (0035, 0036) + 0006. Changes
+`ggml/src/ggml-cpu/ggml-cpu.c` (19 lines in `ggml_compute_forward_mul_mat`) and adds `ggml/src/ggml-cpu/vollie-lane.h`. sha256
+`4c324834eb59a015e92e4b7490f3f7194641b2e8c36557b0d05614622f3d2f32` (2026-12-23). A one-column `MUL_MAT` on plain Q4_0 rows (choice A,
+`--no-repack`) gives rows [0, g) to the GPU (OpenCL through dlopen, the served rows wrapped with `CL_MEM_USE_HOST_PTR`, a dense row
+kernel computing 0006's mode-2 arithmetic) and rows [g, n) to the CPU threads on the stock kernel. Thread 0 launches before the Q8_0
+step and joins after its own rows. Any fault (no device, build or enqueue error, event error, cap trip) computes the g rows on the CPU
+with 0006's arithmetic, so the output does not depend on the GPU having run. Knobs: `VOLLIE_C3_LANE` (`1` GPU, `emu` CPU emulation of
+the GPU rows), `VOLLIE_C3_LANE_SPLIT` (default 0.34; `f,name=f`), `VOLLIE_C3_LANE_CAP_MS` (50), `VOLLIE_C3_LANE_JOIN` / `_KERN`
+(stage 1 has only `launched` / `row`), `VOLLIE_C3_LANE_TEST` (host hook). *Host* checks on a tiny random-weight GGUF: knob unset
+equals the build without 0037 at `-ub 1`, `-ub 32`, `-b 512`; split 1.0 equals `VOLLIE_X3_EMU=2`; GPU (Apple) equals the emulation bit
+for bit; injected faults give identical per-chunk values. Not in any kit; no served-model check run yet. Details:
+`campaigns/03-dense15-5pct/reports/memo-30-work/tom-lane-stage1.md`.
