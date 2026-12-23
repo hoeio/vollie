@@ -1207,3 +1207,12 @@ DeepSeek; Yi follows (`tom_p1_stage3.sh`). This is a quality result only: B16's 
 | 2026-12-23 | 113 (lead) | `results.csv`: missing quotes added around the model field of five rows (R69 x2, R72, S3 DeepSeek, R74), whose commas shifted the columns; no value changed, all rows now have 14 fields (owner's request). |
 
 | 2026-12-23 | 114 (lead) | Owner ran the r51 probe (more than once) but sent the 2026-12-08 R81 report (sha `9d52f16a…`, already filed). Cause, from the app source: the c3 probe is stored under its own key and exported by "Save c3 probe to Downloads"; "Save research results", placed right under the run buttons, exports the last decode run and names it with the current kit. The probe also saves itself to Downloads at the end. R85 not scored, data expected on the phone. `R85-amendment-1.md`: the earliest non-void run is scored. Next kit: one save button (this round's), file named by the report's own `kit`. |
+
+## Update 2026-12-23 (R85 scored: b1s passes cold, core cell void)
+
+Source `reports/R85-result.md` (*device*). **D-ID pass** (100,000 rows identical). **D-COLD pass:** b1s ÷ no-sub c = 1.130 (line 1.08; predicted 1.09). **D-HOT void:** the pin
+to cpu 4 failed and the thread ran on cpu 7. For the same reason the cold cells ran on cpus 3, 5, 6, 7 (one A55 in place of an A78), the same in all scored cells, so c counts with
+that caveat. Provisional: only one r51 report received; an earlier non-void run would replace it (amendment 1). Next by section 5: Tom's b1s runtime patch
+(off by default, per-chunk identity on three subjects, host), Bonnie prices c. The next kit must handle a failed pin. B16 decision still open.
+
+| 2026-12-23 | 115 (lead) | R85 scored: D-ID pass, D-COLD pass (c 1.130), D-HOT void (pin to cpu 4 failed; cold ran on 3, 5, 6, 7); 5 of 5 scored bands hit. Next: b1s runtime patch and host identity gates. |
