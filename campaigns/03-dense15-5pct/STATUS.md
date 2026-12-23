@@ -1235,3 +1235,14 @@ kernel; **B** Ebony, whether any GPU column-sparse form can reach the kg line, o
 the pinned `claude-opus-5-5`.
 
 | 2026-12-23 | 117 (lead) | b1s runtime patch handed to Tom (0035, host gates); memo-28 opened with four desk lanes (stack re-price, GPU column forms, CPU pins and joins, fresh scouting). Lead's model corrected to `claude-opus-5-6` in R85 amendment 1. |
+
+## Update 2026-12-23 (memo-28 lane B reported; R84 reading corrected; lead model repinned)
+
+- **Correction to the R84 block of 2026-12-22:** "a strip kernel at row-kernel speed gives kg 1.67" is wrong; equal bytes per second is kg 1.074, and 1.67 is the dense row kernel (note in `R84-result.md`).
+  R84's kill stands: it closed strip v2, not every GPU column form.
+- **Lane B** (`reports/memo-28-work/ebony-gpu-strip.md`): strip loses on the load path (*inferred*: buffer loads and per-lane reloads against the row kernel's image reads and broadcast). Two unbuilt forms,
+  S2 (image weights + broadcast; kg 1.5, band 1.1 to 2.2) and M (row kernel with a column mask; 1.4, 1.2 to 1.8), *estimated*; P(best ≤ 1.63) 0.6 (judgement). Proposed: host identity test, then one model-free device block;
+  the route closes if the best form is above 1.67. Not decided: waits for the other lanes.
+- Owner (2026-12-23): the lead's pin is now `claude-opus-5-6` (`CLAUDE.md`, `.claude/agents/clyde.md`); other pins unchanged.
+
+| 2026-12-23 | 118 (lead) | memo-28 lane B in: GPU forms S2 and M proposed (kg 1.5 / 1.4 *estimated*); R84's "1.67 at row speed" corrected to 1.074; lead repinned to `claude-opus-5-6`. |

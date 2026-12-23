@@ -85,3 +85,8 @@ Lead reading (not a score):
 - Thermal: from the second pass of 11008 × 4096 seed 2 the phone throttled (thermal level 3, then 4: GPU max 676 then 608 MHz, big
   cores capped at 1,785 MHz); all 4096 × 11008 cells ran throttled. Not a void (clocks below maximum). kg on the unthrottled cells
   alone (11008 × 4096 seed 1, 840 MHz) is 2.82: the kill does not depend on the throttle.
+
+*Correction 2026-12-23 (found by Ebony, memo-28 lane B; checked by the lead): the lead reading above says a strip kernel that only matched the row kernel's bytes per second would sit at
+kg 1.67. That is wrong. kg = (t_strip ÷ t_row) ÷ keep, so at equal bytes per second kg = (15.590 ÷ 24.188) ÷ 0.6 = **1.074** (*estimated*, arithmetic). kg 1.67 = 1 ÷ 0.6 is the dense
+row kernel itself: above it, skipping gains nothing. The 12-lines 1.63 (DeepSeek) and 1.89 (Llama-2) therefore need about 66 % and 57 % of the row kernel's bytes per second, not a kernel
+faster per byte than it. The measured kg values, the kill and the Z5 prices are unchanged.*
