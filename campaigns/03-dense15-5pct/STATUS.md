@@ -1216,3 +1216,12 @@ that caveat. Provisional: only one r51 report received; an earlier non-void run 
 (off by default, per-chunk identity on three subjects, host), Bonnie prices c. The next kit must handle a failed pin. B16 decision still open.
 
 | 2026-12-23 | 115 (lead) | R85 scored: D-ID pass, D-COLD pass (c 1.130), D-HOT void (pin to cpu 4 failed; cold ran on 3, 5, 6, 7); 5 of 5 scored bands hit. Next: b1s runtime patch and host identity gates. |
+
+## Update 2026-12-23 (R85 final: the 2026-12-22 19:34 run is scored)
+
+Two earlier r51 reports arrived. 19:32 is void (stopped after block A), so by amendment 1 the **19:34 run is scored** and the 2026-12-23 run is descriptive. *Device*: **D-ID pass**;
+**D-HOT core gain confirmed**, h 0.819 on the A78 (6.75 / 5.06 / 4.14 cycles per block stock / no-sub / b1s); **D-COLD pass**, c 1.125, on cpus 1, 2, 5, 6 (pins to 4 and 7
+refused). 6 of 7 bands hit (u 0.710 missed), Brier 0.112. Both complete runs agree on c (1.125, 1.130), neither on the intended cpus 4 to 7. Next actions unchanged: b1s runtime patch
+with host identity gates; the next kit must handle failed pins; B16 decision open.
+
+| 2026-12-23 | 116 (lead) | R85 final: 19:34 run scored (19:32 void, stopped): D-ID pass, D-HOT confirmed (h 0.819), D-COLD pass (c 1.125, on cpus 1, 2, 5, 6). Row 115's score becomes descriptive. |
