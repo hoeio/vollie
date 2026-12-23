@@ -1,0 +1,56 @@
+per join, us (GPU rate share s = 0.34 is R84 A2 (8.60 of 25.21 GB/s, *device*); 0.50 is a bus-bound GPU)
+  s=0.34  A0 R76 form, warm                               135.3
+  s=0.34  A0 R76 form, cold launch                        307.1
+  s=0.34  A1 lead-only stall, warm                         72.2
+  s=0.34  A1 lead-only stall, cold launch                 115.1
+  s=0.34  A2 padded chain, margin 30 us, miss 1 %          34.0
+  s=0.34  A2 padded chain, margin 60 us, miss 1 %          44.2
+  s=0.34  A2 padded chain, margin 60 us, miss 10 %         58.2
+  s=0.34  F (modelled, never completed on the phone)        4.7
+  s=0.50  A0 R76 form, warm                               153.1
+  s=0.50  A0 R76 form, cold launch                        324.9
+  s=0.50  A1 lead-only stall, warm                         95.9
+  s=0.50  A1 lead-only stall, cold launch                 138.8
+  s=0.50  A2 padded chain, margin 30 us, miss 1 %          38.9
+  s=0.50  A2 padded chain, margin 60 us, miss 1 %          53.9
+  s=0.50  A2 padded chain, margin 60 us, miss 10 %         67.9
+  s=0.50  F (modelled, never completed on the phone)        4.7
+
+per layer (us) and per token (ms) by joins per layer; then tok/s on Z5 at the measured kg (with F: 12.99 / 10.32 / 10.17), F swapped for the arrangement
+  arrangement | joins/layer | us per layer | ms per token Yi/Llama-2/DeepSeek | ms above F | tok/s without F
+  -- s = 0.34
+  F, 4 joins                                           | 4 |     28 |  0.90 /  0.90 /  0.86 |  0.00 /  0.00 /  0.00 | 12.99 / 10.32 / 10.17
+  A0 warm, `o` cold                                    | 4 |    713 | 22.82 / 22.82 / 21.39 | 21.92 / 21.92 / 20.53 | 10.11 /  8.42 /  8.41
+  A0 all warm                                          | 4 |    541 | 17.32 / 17.32 / 16.24 | 16.42 / 16.42 / 15.38 | 10.71 /  8.82 /  8.79
+  A1 all warm                                          | 4 |    289 |  9.24 /  9.24 /  8.66 |  8.34 /  8.34 /  7.80 | 11.72 /  9.50 /  9.42
+  A2 margin 30, miss 1 %, first join of a token cold   | 4 |    138 |  4.43 /  4.43 /  4.16 |  3.53 /  3.53 /  3.29 | 12.42 /  9.96 /  9.84
+  A2 margin 60, miss 10 %                              | 4 |    235 |  7.50 /  7.50 /  7.04 |  6.60 /  6.60 /  6.18 | 11.96 /  9.66 /  9.57
+  A0 warm, `o` cold                                    | 3 |    578 | 18.49 / 18.49 / 17.33 | 17.59 / 17.59 / 16.47 | 10.57 /  8.73 /  8.71
+  A0 all warm                                          | 3 |    406 | 12.99 / 12.99 / 12.18 | 12.09 / 12.09 / 11.32 | 11.23 /  9.18 /  9.12
+  A1 all warm                                          | 3 |    217 |  6.93 /  6.93 /  6.50 |  6.03 /  6.03 /  5.63 | 12.05 /  9.72 /  9.62
+  A2 margin 30, miss 1 %, first join of a token cold   | 3 |    104 |  3.34 /  3.34 /  3.14 |  2.44 /  2.44 /  2.27 | 12.59 / 10.07 /  9.94
+  A2 margin 60, miss 10 %                              | 3 |    176 |  5.64 /  5.64 /  5.29 |  4.74 /  4.74 /  4.43 | 12.24 /  9.84 /  9.73
+  A0 warm, `o` cold                                    | 2 |    442 | 14.16 / 14.16 / 13.27 | 13.26 / 13.26 / 12.41 | 11.08 /  9.08 /  9.03
+  A0 all warm                                          | 2 |    271 |  8.66 /  8.66 /  8.12 |  7.76 /  7.76 /  7.26 | 11.80 /  9.55 /  9.47
+  A1 all warm                                          | 2 |    144 |  4.62 /  4.62 /  4.33 |  3.72 /  3.72 /  3.47 | 12.39 /  9.94 /  9.82
+  A2 margin 30, miss 1 %, first join of a token cold   | 2 |     70 |  2.26 /  2.26 /  2.12 |  1.35 /  1.35 /  1.26 | 12.77 / 10.18 / 10.04
+  A2 margin 60, miss 10 %                              | 2 |    118 |  3.78 /  3.78 /  3.55 |  2.88 /  2.88 /  2.68 | 12.52 / 10.02 /  9.90
+  -- s = 0.50
+  F, 4 joins                                           | 4 |     28 |  0.90 /  0.90 /  0.86 |  0.00 /  0.00 /  0.00 | 12.99 / 10.32 / 10.17
+  A0 warm, `o` cold                                    | 4 |    784 | 25.09 / 25.09 / 23.53 | 24.19 / 24.19 / 22.66 |  9.88 /  8.26 /  8.27
+  A0 all warm                                          | 4 |    612 | 19.60 / 19.60 / 18.37 | 18.70 / 18.70 / 17.51 | 10.45 /  8.65 /  8.63
+  A1 all warm                                          | 4 |    384 | 12.27 / 12.27 / 11.51 | 11.37 / 11.37 / 10.64 | 11.32 /  9.24 /  9.18
+  A2 margin 30, miss 1 %, first join of a token cold   | 4 |    159 |  5.08 /  5.08 /  4.77 |  4.18 /  4.18 /  3.91 | 12.32 /  9.89 /  9.78
+  A2 margin 60, miss 10 %                              | 4 |    274 |  8.77 /  8.77 /  8.22 |  7.87 /  7.87 /  7.36 | 11.79 /  9.55 /  9.46
+  A0 warm, `o` cold                                    | 3 |    631 | 20.20 / 20.20 / 18.93 | 19.29 / 19.29 / 18.07 | 10.39 /  8.61 /  8.59
+  A0 all warm                                          | 3 |    459 | 14.70 / 14.70 / 13.78 | 13.80 / 13.80 / 12.91 | 11.02 /  9.03 /  8.99
+  A1 all warm                                          | 3 |    288 |  9.20 /  9.20 /  8.63 |  8.30 /  8.30 /  7.76 | 11.73 /  9.51 /  9.43
+  A2 margin 30, miss 1 %, first join of a token cold   | 3 |    120 |  3.84 /  3.84 /  3.60 |  2.94 /  2.94 /  2.74 | 12.51 / 10.02 /  9.89
+  A2 margin 60, miss 10 %                              | 3 |    206 |  6.59 /  6.59 /  6.19 |  5.69 /  5.69 /  5.32 | 12.10 /  9.75 /  9.65
+  A0 warm, `o` cold                                    | 2 |    478 | 15.30 / 15.30 / 14.34 | 14.39 / 14.39 / 13.48 | 10.94 /  8.99 /  8.94
+  A0 all warm                                          | 2 |    306 |  9.80 /  9.80 /  9.19 |  8.90 /  8.90 /  8.32 | 11.64 /  9.45 /  9.38
+  A1 all warm                                          | 2 |    192 |  6.14 /  6.14 /  5.75 |  5.23 /  5.23 /  4.89 | 12.16 /  9.79 /  9.69
+  A2 margin 30, miss 1 %, first join of a token cold   | 2 |     81 |  2.59 /  2.59 /  2.44 |  1.69 /  1.69 /  1.57 | 12.71 / 10.14 / 10.01
+  A2 margin 60, miss 10 %                              | 2 |    138 |  4.42 /  4.42 /  4.15 |  3.52 /  3.52 /  3.28 | 12.42 /  9.96 /  9.84
+
+self-check: A0 warm at s = 0.5 equals memo-19's warm stage overhead with the GPU last (34 + 13.3 + 111 x 0.5 + 50): 153.1

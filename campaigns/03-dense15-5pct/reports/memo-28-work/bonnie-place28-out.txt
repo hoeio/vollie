@@ -1,0 +1,558 @@
+==================== PART A: decode runs (research kits)
+
+-- r27_2026-11-18.json kit r27 started 2026-11-18T17:56:18.095793 | runs 48 | with c2-pool 48 | with core_ctl 0
+   masks: {'f0,f0,f0': 38, 'ff,ff,ff': 10}
+   runs with a failed sched_setaffinity (e>0): 0 of 48; refused cpu: {}
+     runs with a big core isolated before and no failure: 0
+   graph starts off the mask: 0 of 4752 (runs with any: 0; with more than 1: 0); on an A55: 31; runs with two workers on one cpu: 10
+   thread_samples (decode, running DartWorker threads): 3 of 266 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 0
+
+-- r28_2026-11-18.json kit r28 started 2026-11-18T21:02:16.269949 | runs 72 | with c2-pool 72 | with core_ctl 0
+   masks: {'f0,f0,f0': 72}
+   runs with a failed sched_setaffinity (e>0): 0 of 72; refused cpu: {}
+     runs with a big core isolated before and no failure: 0
+   graph starts off the mask: 0 of 7128 (runs with any: 0; with more than 1: 0); on an A55: 0; runs with two workers on one cpu: 13
+   thread_samples (decode, running DartWorker threads): 0 of 440 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 0
+
+-- r28_2026-11-19.json kit r28 started 2026-11-19T15:22:58.214424 | runs 72 | with c2-pool 72 | with core_ctl 0
+   masks: {'f0,f0,f0': 72}
+   runs with a failed sched_setaffinity (e>0): 0 of 72; refused cpu: {}
+     runs with a big core isolated before and no failure: 0
+   graph starts off the mask: 0 of 7128 (runs with any: 0; with more than 1: 0); on an A55: 0; runs with two workers on one cpu: 6
+   thread_samples (decode, running DartWorker threads): 0 of 441 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 0
+
+-- r30-chain-0-c2-c2-2026-11-20T2059.json kit r30 started 2026-11-20T20:59:58.102150 | runs 72 | with c2-pool 72 | with core_ctl 0
+   masks: {'f0,f0,f0': 72}
+   runs with a failed sched_setaffinity (e>0): 0 of 72; refused cpu: {}
+     runs with a big core isolated before and no failure: 0
+   graph starts off the mask: 0 of 7128 (runs with any: 0; with more than 1: 0); on an A55: 0; runs with two workers on one cpu: 8
+   thread_samples (decode, running DartWorker threads): 0 of 430 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 0
+
+-- r31_2026-11-21T1122.json kit r31 started 2026-11-21T11:22:12.403683 | runs 72 | with c2-pool 72 | with core_ctl 0
+   masks: {'f0,f0,f0': 72}
+   runs with a failed sched_setaffinity (e>0): 0 of 72; refused cpu: {}
+     runs with a big core isolated before and no failure: 0
+   graph starts off the mask: 0 of 7128 (runs with any: 0; with more than 1: 0); on an A55: 0; runs with two workers on one cpu: 14
+   thread_samples (decode, running DartWorker threads): 0 of 435 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 0
+
+-- vollie-research-r40-2026-12-01T1426.json kit r40 started 2026-12-01T14:26:27.113836 | runs 39 | with c2-pool 39 | with core_ctl 39
+   core_ctl before the run: a big core isolated in 31 of 39 runs; which cpu: {6: 15, 4: 9, 5: 7}
+   core_ctl after the run : {4: 5, 6: 3, 5: 4}
+   masks: {'10,20,40,80': 39}
+   runs with a failed sched_setaffinity (e>0): 29 of 39; refused cpu: {6: 14, 4: 9, 5: 6, 7: 3}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '9 of 9', 5: '6 of 6', 6: '14 of 14', 7: '0 of 3'}
+     runs with a big core isolated before and no failure: 2
+   graph starts off the mask: 32 of 5148 (runs with any: 29; with more than 1: 3); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 439 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 16 of 2152
+
+-- vollie-research-r40-2026-12-01T1759.json kit r40 started 2026-12-01T17:59:44.301132 | runs 39 | with c2-pool 39 | with core_ctl 39
+   core_ctl before the run: a big core isolated in 34 of 39 runs; which cpu: {5: 14, 4: 8, 6: 12}
+   core_ctl after the run : {4: 2, 6: 4, 5: 1}
+   masks: {'10,20,40,80': 39}
+   runs with a failed sched_setaffinity (e>0): 35 of 39; refused cpu: {5: 15, 4: 7, 6: 13, 7: 3}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '7 of 7', 5: '14 of 15', 6: '12 of 13', 7: '0 of 3'}
+     runs with a big core isolated before and no failure: 1
+   graph starts off the mask: 38 of 5148 (runs with any: 35; with more than 1: 3); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 447 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 4 of 1707
+
+-- vollie-research-r42-2026-12-03T0023.json kit r42 started 2026-12-03T00:23:39.358326 | runs 39 | with c2-pool 39 | with core_ctl 39
+   core_ctl before the run: a big core isolated in 30 of 39 runs; which cpu: {6: 10, 4: 8, 5: 12}
+   core_ctl after the run : {5: 8, 6: 5, 4: 5}
+   masks: {'10,20,40,80': 39}
+   runs with a failed sched_setaffinity (e>0): 28 of 39; refused cpu: {6: 8, 4: 8, 5: 12}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '8 of 8', 5: '11 of 12', 6: '7 of 8'}
+     runs with a big core isolated before and no failure: 4
+   graph starts off the mask: 28 of 5148 (runs with any: 28; with more than 1: 0); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 460 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 1 of 1161
+
+-- vollie-research-r43-2026-12-04T1555.json kit r43 started 2026-12-04T15:55:40.113345 | runs 42 | with c2-pool 42 | with core_ctl 42
+   core_ctl before the run: a big core isolated in 35 of 42 runs; which cpu: {4: 13, 6: 9, 5: 13}
+   core_ctl after the run : {6: 6, 4: 10, 5: 5}
+   masks: {'10,20,40,80': 42}
+   runs with a failed sched_setaffinity (e>0): 26 of 42; refused cpu: {4: 9, 7: 2, 6: 7, 5: 10}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '8 of 9', 5: '9 of 10', 6: '7 of 7', 7: '0 of 2'}
+     runs with a big core isolated before and no failure: 11
+   graph starts off the mask: 28 of 5544 (runs with any: 26; with more than 1: 2); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 491 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 1372
+
+-- vollie-research-r44-2026-12-05T1937.json kit r44 started 2026-12-05T19:37:45.896613 | runs 42 | with c2-pool 42 | with core_ctl 42
+   core_ctl before the run: a big core isolated in 37 of 42 runs; which cpu: {6: 10, 5: 12, 4: 15}
+   core_ctl after the run : {4: 5, 6: 5, 5: 7}
+   masks: {'10,20,40,80': 42}
+   runs with a failed sched_setaffinity (e>0): 31 of 42; refused cpu: {6: 9, 5: 11, 4: 11, 7: 2}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '11 of 11', 5: '10 of 11', 6: '9 of 9', 7: '0 of 2'}
+     runs with a big core isolated before and no failure: 7
+   graph starts off the mask: 33 of 5544 (runs with any: 31; with more than 1: 2); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 500 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 1234
+
+-- vollie-residency-r41-2026-12-02T2124.json kit r41 started 2026-12-02T21:24:19.131758 | runs 39 | with c2-pool 39 | with core_ctl 39
+   core_ctl before the run: a big core isolated in 37 of 39 runs; which cpu: {6: 14, 5: 16, 4: 7}
+   core_ctl after the run : {5: 5, 4: 9, 6: 8}
+   masks: {'10,20,40,80': 39}
+   runs with a failed sched_setaffinity (e>0): 36 of 39; refused cpu: {6: 14, 5: 18, 4: 4}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '4 of 4', 5: '16 of 18', 6: '14 of 14'}
+     runs with a big core isolated before and no failure: 3
+   graph starts off the mask: 36 of 5148 (runs with any: 36; with more than 1: 0); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 463 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 2 of 1309
+
+-- vollie-research-r45-2026-12-08T1445.json kit r45 started 2026-12-08T14:45:35.982686 | runs 42 | with c2-pool 42 | with core_ctl 42
+   core_ctl before the run: a big core isolated in 37 of 42 runs; which cpu: {5: 14, 6: 12, 4: 11}
+   core_ctl after the run : {6: 8, 5: 5, 4: 3}
+   masks: {'10,20,40,80': 42}
+   runs with a failed sched_setaffinity (e>0): 24 of 42; refused cpu: {5: 8, 6: 10, 4: 6, 7: 2}
+     refusals by cpu, and how many of them had that cpu isolated in the sample before the run: {4: '6 of 6', 5: '7 of 8', 6: '10 of 10', 7: '0 of 2'}
+     runs with a big core isolated before and no failure: 14
+   graph starts off the mask: 26 of 5544 (runs with any: 24; with more than 1: 2); on an A55: 0; runs with two workers on one cpu: 0
+   thread_samples (decode, running DartWorker threads): 0 of 488 on an A55; clk_1hz seconds with policy 7 <= 1,000 MHz while policy 4 >= 1,400: 0 of 1214
+
+==================== PART A2: does it reach decode? per kit and model, scored-phase runs with c2-pool
+kit file model arm | n | tps median min max | runs off>1 | tps median clean / off>1 | corr(tps, decode max run-queue wait ms/token) | wait ms/token median, max | x1 idle s
+r27 r27_2026-11-18 granite    num    | 20 |  22.91   9.42  23.55 |  0 |  22.91 /    nan | -0.93 |  0.01 10.87 | 0
+r27 r27_2026-11-18 olmoe      off    | 20 |  23.43  15.24  25.56 |  0 |  23.43 /    nan | -0.76 |  0.16  5.76 | 0
+r28 r28_2026-11-18 granite    num    | 26 |  22.94  19.72  23.74 |  0 |  22.94 /    nan | -0.69 |  0.01  0.48 | 0
+r28 r28_2026-11-18 olmoe      num    | 10 |  25.47  23.22  27.97 |  0 |  25.47 /    nan | -0.46 |  0.05  2.68 | 0
+r28 r28_2026-11-18 olmoe      off    | 26 |  23.30  16.25  25.48 |  0 |  23.30 /    nan | -0.45 |  0.12  1.50 | 0
+r28 r28_2026-11-19 granite    num    | 26 |  23.50  20.51  23.77 |  0 |  23.50 /    nan | -0.59 |  0.00  0.77 | 0
+r28 r28_2026-11-19 olmoe      num    | 10 |  27.25  25.74  28.37 |  0 |  27.25 /    nan | -0.39 |  0.01  0.13 | 0
+r28 r28_2026-11-19 olmoe      off    | 26 |  25.37  23.00  25.66 |  0 |  25.37 /    nan | -0.66 |  0.00  0.33 | 0
+r30 -2026-11-20T2059 granite    num    | 26 |  23.76  20.31  23.90 |  0 |  23.76 /    nan | -0.99 |  0.00  1.05 | 0
+r30 -2026-11-20T2059 olmoe      num    | 10 |  28.48  27.45  28.62 |  0 |  28.48 /    nan |  0.10 |  0.00  0.02 | 0
+r30 -2026-11-20T2059 olmoe      off    | 26 |  25.56  25.26  25.63 |  0 |  25.56 /    nan | -0.09 |  0.00  0.00 | 0
+r31 _2026-11-21T1122 granite    num    | 26 |  23.39  12.55  23.79 |  0 |  23.39 /    nan | -0.91 |  0.00 12.70 | 0
+r31 _2026-11-21T1122 olmoe      num    | 10 |  27.21  23.28  28.49 |  0 |  27.21 /    nan | -0.88 |  0.01  1.00 | 0
+r31 _2026-11-21T1122 olmoe      off    | 26 |  25.31  17.61  25.56 |  0 |  25.31 /    nan | -0.92 |  0.03  4.16 | 0
+r40 -2026-12-01T1426 deepseek7b off    | 11 |   1.38   1.17   3.06 |  1 |   1.37 /   1.63 |  0.34 | 24.94 57.34 | 5
+r40 -2026-12-01T1426 llama2-7b  off    | 11 |   1.24   0.14   1.56 |  1 |   1.25 /   0.14 | -0.91 | 29.26 351.72 | 5
+r40 -2026-12-01T1426 yi15-6b    off    | 11 |   4.42   1.97   6.00 |  0 |   4.42 /    nan | -0.41 | 15.56 45.62 | 0
+r40 -2026-12-01T1759 deepseek7b off    | 11 |   1.41   1.09   3.29 |  2 |   1.41 /   1.93 | -0.40 | 24.47 97.43 | 2
+r40 -2026-12-01T1759 llama2-7b  off    | 11 |   3.06   2.04   4.12 |  1 |   2.94 /   4.12 | -0.58 | 23.42 50.62 | 0
+r40 -2026-12-01T1759 yi15-6b    off    | 11 |   5.13   3.02   5.78 |  0 |   5.13 /    nan | -0.51 |  5.51 11.85 | 1
+r41 -2026-12-02T2124 deepseek7b off    | 12 |   4.41   3.32   4.78 |  0 |   4.41 /    nan | -0.47 |  0.78 28.61 | 0
+r41 -2026-12-02T2124 llama2-7b  off    | 12 |   4.64   3.72   4.76 |  0 |   4.64 /    nan | -0.93 |  0.78 23.13 | 0
+r41 -2026-12-02T2124 yi15-6b    off    | 12 |   5.34   3.99   5.39 |  0 |   5.34 /    nan | -0.86 |  0.08  8.20 | 2
+r42 -2026-12-03T0023 deepseek7b off    | 11 |   4.75   4.57   5.52 |  0 |   4.75 /    nan | -0.20 |  2.43  4.61 | 0
+r42 -2026-12-03T0023 llama2-7b  off    | 11 |   4.66   4.07   4.77 |  0 |   4.66 /    nan | -0.97 |  0.49 10.64 | 1
+r42 -2026-12-03T0023 yi15-6b    off    | 11 |   6.23   5.26   6.53 |  0 |   6.23 /    nan |  0.11 |  1.27  6.86 | 0
+r43 -2026-12-04T1555 deepseek7b r1     |  6 |   4.48   4.31   4.57 |  1 |   4.54 /   4.33 | -0.74 |  1.98  4.80 | 0
+r43 -2026-12-04T1555 deepseek7b stock  |  6 |   4.61   3.97   5.21 |  0 |   4.61 /    nan | -0.65 |  3.14 20.94 | 0
+r43 -2026-12-04T1555 llama2-7b  r1     |  6 |   4.43   4.06   4.59 |  0 |   4.43 /    nan | -0.95 |  2.44  6.12 | 0
+r43 -2026-12-04T1555 llama2-7b  stock  |  6 |   4.43   3.83   4.63 |  0 |   4.43 /    nan | -0.95 |  1.74  9.70 | 0
+r43 -2026-12-04T1555 yi15-6b    r1     |  6 |   5.21   5.06   5.60 |  0 |   5.21 /    nan | -0.37 |  1.86  6.78 | 0
+r43 -2026-12-04T1555 yi15-6b    stock  |  6 |   5.27   3.96   5.35 |  0 |   5.27 /    nan | -0.83 |  1.44 17.64 | 0
+r44 -2026-12-05T1937 deepseek7b nosub  |  6 |   5.35   5.22   5.41 |  2 |   5.35 /   5.32 |  0.32 |  1.18 13.40 | 0
+r44 -2026-12-05T1937 deepseek7b stock  |  6 |   4.70   4.31   5.57 |  0 |   4.70 /    nan | -0.62 |  1.14  8.12 | 0
+r44 -2026-12-05T1937 llama2-7b  nosub  |  6 |   5.19   3.06   5.46 |  0 |   5.19 /    nan | -0.99 |  1.47 15.55 | 0
+r44 -2026-12-05T1937 llama2-7b  stock  |  6 |   4.47   4.17   4.69 |  0 |   4.47 /    nan | -0.28 |  1.61  8.72 | 0
+r44 -2026-12-05T1937 yi15-6b    nosub  |  6 |   6.13   4.97   6.93 |  0 |   6.13 /    nan | -0.91 |  1.57 37.90 | 0
+r44 -2026-12-05T1937 yi15-6b    stock  |  6 |   5.56   5.01   6.12 |  0 |   5.56 /    nan | -0.70 |  1.18  5.40 | 0
+r45 -2026-12-08T1445 deepseek7b base   |  6 |   5.11   4.73   5.47 |  1 |   4.99 /   5.47 | -0.87 |  1.16  8.16 | 0
+r45 -2026-12-08T1445 deepseek7b m17    |  6 |   5.44   3.59   5.54 |  0 |   5.44 /    nan | -0.96 |  3.87 12.40 | 0
+r45 -2026-12-08T1445 llama2-7b  base   |  6 |   5.13   4.94   5.39 |  1 |   5.10 /   5.25 | -0.67 |  2.37 11.14 | 0
+r45 -2026-12-08T1445 llama2-7b  m17    |  6 |   4.88   3.95   5.50 |  0 |   4.88 /    nan | -0.20 |  3.53  8.24 | 0
+r45 -2026-12-08T1445 yi15-6b    base   |  6 |   5.92   5.67   6.21 |  0 |   5.92 /    nan | -0.89 |  2.99 15.69 | 0
+r45 -2026-12-08T1445 yi15-6b    m17    |  6 |   6.37   6.26   6.52 |  0 |   6.37 /    nan | -0.96 |  2.72  5.56 | 0
+scored-phase runs with c2-pool: 531; with more than one graph start off the mask: 10
+
+==================== PART A3: the failed pin in decode runs: where does the refused thread run, and what does it cost?
+r40 pos=1 yi15-6b_off_wu tps=1.64 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1054/1085/3154/1264
+r40 pos=3 yi15-6b_off_q tps=1.97 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2924/1042/990/898
+r40 pos=4 yi15-6b_off_q tps=2.76 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=730/857/2061/1208
+r40 pos=5 yi15-6b_off_q tps=3.39 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=613/612/1625/787
+r40 pos=6 yi15-6b_off_q tps=6.00 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=507/533/1513/674
+r40 pos=7 yi15-6b_off_q tps=4.42 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=960/329/311/817
+r40 pos=8 yi15-6b_off_q tps=2.91 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1262/2253/906/1435
+r40 pos=9 yi15-6b_off_q tps=5.50 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1677/560/558/775
+r40 pos=10 yi15-6b_off_q tps=4.85 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1316/658/310/367
+r40 pos=11 yi15-6b_off_q tps=2.83 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1156/2051/711/1237
+r40 pos=12 yi15-6b_off_q tps=4.66 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=326/873/220/374
+r40 pos=13 yi15-6b_off_prof tps=5.84 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=860/284/256/421
+r40 pos=14 llama2-7b_off_wu tps=0.46 iso_before=[4] iso_after=[] refused=[4, 7] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e1:c6=1,c7=32 prefill_wq_ms=954/1240/1014/1384
+r40 pos=16 llama2-7b_off_q tps=0.14 iso_before=[6] iso_after=[] refused=[6, 7] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e1:c4=1,c7=32 prefill_wq_ms=2042/1614/1749/2414
+r40 pos=17 llama2-7b_off_q tps=1.20 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=824/860/2477/1196
+r40 pos=19 llama2-7b_off_q tps=1.46 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1097/847/2587/1022
+r40 pos=22 llama2-7b_off_q tps=1.24 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1275/1053/2871/1029
+r40 pos=23 llama2-7b_off_q tps=1.23 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=1695/1106/3055/1266
+r40 pos=24 llama2-7b_off_q tps=0.95 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1476/3117/1170/1102
+r40 pos=25 llama2-7b_off_q tps=1.47 iso_before=[6] iso_after=[6] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1287/962/2700/985
+r40 pos=27 deepseek7b_off_wu tps=0.80 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1593/1980/4002/1160
+r40 pos=31 deepseek7b_off_q tps=1.33 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2897/1025/1202/738
+r40 pos=32 deepseek7b_off_q tps=1.25 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=1337/1391/3212/1034
+r40 pos=33 deepseek7b_off_q tps=1.22 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s2:e0:c7=33 prefill_wq_ms=1692/1472/1978/1521
+r40 pos=35 deepseek7b_off_q tps=1.38 iso_before=[5] iso_after=[5] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=923/2517/917/1102
+r40 pos=36 deepseek7b_off_q tps=2.70 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s2:e0:c7=33 prefill_wq_ms=1600/1889/1759/1715
+r40 pos=37 deepseek7b_off_q tps=1.63 iso_before=[4] iso_after=[] refused=[4, 7] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e1:c6=1,c7=32 prefill_wq_ms=983/1027/861/1224
+r40 pos=38 deepseek7b_off_q tps=3.06 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=806/872/2014/693
+r40 pos=39 deepseek7b_off_prof tps=1.55 iso_before=[4] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2348/1102/953/607
+r40 pos=1 yi15-6b_off_wu tps=3.71 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1274/3307/1266/1375
+r40 pos=2 yi15-6b_off_wu tps=4.95 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2284/560/506/755
+r40 pos=3 yi15-6b_off_q tps=5.13 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=974/779/2173/1016
+r40 pos=4 yi15-6b_off_q tps=3.99 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=988/886/2793/1288
+r40 pos=5 yi15-6b_off_q tps=5.05 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s2:e0:c7=33 prefill_wq_ms=2424/1519/1516/2768
+r40 pos=6 yi15-6b_off_q tps=5.22 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=600/1491/448/720
+r40 pos=7 yi15-6b_off_q tps=5.35 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1664/353/666/828
+r40 pos=8 yi15-6b_off_q tps=5.78 iso_before=[] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=861/997/2193/1100
+r40 pos=9 yi15-6b_off_q tps=3.02 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1865/2520/883/1290
+r40 pos=10 yi15-6b_off_q tps=3.60 iso_before=[] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=922/2620/709/1343
+r40 pos=11 yi15-6b_off_q tps=5.34 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=451/1027/194/597
+r40 pos=13 yi15-6b_off_prof tps=5.23 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=570/657/1741/663
+r40 pos=14 llama2-7b_off_wu tps=1.20 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1250/2533/891/1122
+r40 pos=15 llama2-7b_off_wu tps=1.19 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=6585/770/851/4470
+r40 pos=16 llama2-7b_off_q tps=2.23 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=830/1206/2746/1319
+r40 pos=17 llama2-7b_off_q tps=3.06 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1368/2530/864/1030
+r40 pos=18 llama2-7b_off_q tps=3.81 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=945/951/2749/1236
+r40 pos=19 llama2-7b_off_q tps=3.54 iso_before=[6] iso_after=[6] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=2190/1054/2708/1163
+r40 pos=20 llama2-7b_off_q tps=2.10 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1753/516/678/707
+r40 pos=21 llama2-7b_off_q tps=3.10 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2178/639/533/1090
+r40 pos=22 llama2-7b_off_q tps=2.04 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1696/2254/869/1195
+r40 pos=23 llama2-7b_off_q tps=2.07 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=968/541/1973/825
+r40 pos=24 llama2-7b_off_q tps=3.49 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=3144/1005/1091/1293
+r40 pos=25 llama2-7b_off_q tps=2.81 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=589/528/1964/1393
+r40 pos=26 llama2-7b_off_prof tps=4.12 iso_before=[5] iso_after=[] refused=[5, 7] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e1:c4=1,c7=32 prefill_wq_ms=798/988/615/677
+r40 pos=27 deepseek7b_off_wu tps=4.19 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=775/946/384/560
+r40 pos=28 deepseek7b_off_wu tps=2.22 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=970/1146/431/736
+r40 pos=29 deepseek7b_off_q tps=2.76 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1629/3270/1276/1401
+r40 pos=30 deepseek7b_off_q tps=1.34 iso_before=[6] iso_after=[6] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1118/1253/2607/921
+r40 pos=32 deepseek7b_off_q tps=1.82 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=1104/1000/2520/863
+r40 pos=33 deepseek7b_off_q tps=2.51 iso_before=[5] iso_after=[] refused=[5, 7] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e1:c6=1,c7=32 prefill_wq_ms=938/1558/902/1349
+r40 pos=34 deepseek7b_off_q tps=1.09 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=772/1716/483/691
+r40 pos=36 deepseek7b_off_q tps=1.36 iso_before=[5] iso_after=[6] refused=[5, 7] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e1:c4=1,c7=32 prefill_wq_ms=1480/1920/1437/1340
+r40 pos=37 deepseek7b_off_q tps=1.51 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1637/1072/3338/1073
+r40 pos=38 deepseek7b_off_q tps=1.36 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1118/867/2247/929
+r42 pos=1 yi15-6b_off_wu tps=6.42 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=767/638/2220/1346
+r42 pos=2 yi15-6b_off_wu tps=5.26 iso_before=[] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=30/3/16/0
+r42 pos=4 yi15-6b_off_q tps=6.49 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=80/34/16/14
+r42 pos=5 yi15-6b_off_q tps=6.24 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=50/16/41/68
+r42 pos=6 yi15-6b_off_q tps=6.33 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=8/11/15/26
+r42 pos=7 yi15-6b_off_q tps=6.14 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=167/57/7/51
+r42 pos=8 yi15-6b_off_q tps=6.16 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=844/189/133/102
+r42 pos=9 yi15-6b_off_q tps=6.23 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=245/49/33/52
+r42 pos=10 yi15-6b_off_q tps=6.26 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=437/281/132/84
+r42 pos=12 yi15-6b_off_q tps=5.97 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=120/53/7/28
+r42 pos=13 yi15-6b_off_prof tps=5.26 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=364/43/24/6
+r42 pos=14 llama2-7b_off_wu tps=4.75 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=45/13/9/0
+r42 pos=16 llama2-7b_off_q tps=4.66 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1743/86/239/328
+r42 pos=17 llama2-7b_off_q tps=4.77 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=82/7/4/14
+r42 pos=20 llama2-7b_off_q tps=4.77 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=139/32/24/8
+r42 pos=21 llama2-7b_off_q tps=4.68 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=76/13/17/26
+r42 pos=23 llama2-7b_off_q tps=4.67 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=180/25/19/14
+r42 pos=24 llama2-7b_off_q tps=4.07 iso_before=[4] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2311/129/52/809
+r42 pos=25 llama2-7b_off_q tps=4.76 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=20/5/2/9
+r42 pos=26 llama2-7b_off_prof tps=4.61 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=175/252/112/22
+r42 pos=27 deepseek7b_off_wu tps=4.65 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=348/34/8/7
+r42 pos=28 deepseek7b_off_wu tps=4.69 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=349/59/278/170
+r42 pos=31 deepseek7b_off_q tps=4.75 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=392/9/46/7
+r42 pos=33 deepseek7b_off_q tps=5.12 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=893/472/309/307
+r42 pos=34 deepseek7b_off_q tps=5.49 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=694/244/484/359
+r42 pos=36 deepseek7b_off_q tps=5.32 iso_before=[] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=46/17/10/37
+r42 pos=37 deepseek7b_off_q tps=5.52 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=15/23/19/46
+r42 pos=38 deepseek7b_off_q tps=4.74 iso_before=[5] iso_after=[5] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=116/18/16/31
+r43 pos=1 yi15-6b_off_wu tps=4.53 iso_before=[4] iso_after=[6] refused=[4, 7] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e1:c5=1,c7=32 prefill_wq_ms=2310/1579/2107/2467
+r43 pos=2 yi15-6b_off_wu tps=5.01 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1670/298/976/586
+r43 pos=3 yi15-6b_r79_stock tps=5.31 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=477/97/21/22
+r43 pos=4 yi15-6b_r79_r1 tps=5.06 iso_before=[] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=745/300/50/695
+r43 pos=5 yi15-6b_r79_r1 tps=5.21 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=417/30/30/34
+r43 pos=6 yi15-6b_r79_stock tps=5.35 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=225/8/15/32
+r43 pos=7 yi15-6b_r79_r1 tps=5.23 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=235/41/122/9
+r43 pos=9 yi15-6b_r79_stock tps=4.87 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1054/228/187/898
+r43 pos=11 yi15-6b_r79_stock tps=5.27 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1489/356/343/477
+r43 pos=12 yi15-6b_r79_r1 tps=5.20 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=680/17/18/24
+r43 pos=13 yi15-6b_r79_r1 tps=5.60 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=463/246/92/159
+r43 pos=14 yi15-6b_r79_stock tps=3.96 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2637/2618/518/1901
+r43 pos=15 llama2-7b_off_wu tps=4.28 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1355/1795/661/1109
+r43 pos=16 llama2-7b_off_wu tps=3.92 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1767/319/661/871
+r43 pos=18 llama2-7b_r79_stock tps=4.18 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=808/723/1502/791
+r43 pos=24 llama2-7b_r79_stock tps=4.44 iso_before=[4] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=564/112/76/126
+r43 pos=28 llama2-7b_r79_r1 tps=4.58 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=673/377/1228/1020
+r43 pos=29 deepseek7b_off_wu tps=3.67 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1197/561/206/696
+r43 pos=30 deepseek7b_off_wu tps=3.30 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2452/3841/1492/2068
+r43 pos=31 deepseek7b_r79_stock tps=4.50 iso_before=[4] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1307/239/240/754
+r43 pos=35 deepseek7b_r79_r1 tps=4.43 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=173/108/241/133
+r43 pos=37 deepseek7b_r79_stock tps=5.21 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=133/237/131/73
+r43 pos=38 deepseek7b_r79_r1 tps=4.33 iso_before=[6] iso_after=[] refused=[6, 7] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e1:c5=1,c7=32 prefill_wq_ms=652/212/761/640
+r43 pos=39 deepseek7b_r79_stock tps=4.64 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=261/165/323/103
+r43 pos=40 deepseek7b_r79_r1 tps=4.55 iso_before=[] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1311/276/279/766
+r43 pos=41 deepseek7b_r79_r1 tps=4.54 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=389/652/113/606
+r44 pos=1 yi15-6b_off_wu tps=5.35 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=512/402/1423/766
+r44 pos=3 yi15-6b_r80_stock tps=5.01 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1656/569/348/273
+r44 pos=5 yi15-6b_r80_nosub tps=4.97 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=197/25/9/35
+r44 pos=6 yi15-6b_r80_stock tps=5.76 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1579/250/344/477
+r44 pos=7 yi15-6b_r80_nosub tps=6.02 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=2055/335/494/264
+r44 pos=8 yi15-6b_r80_stock tps=6.12 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=60/52/16/13
+r44 pos=9 yi15-6b_r80_stock tps=5.03 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=3007/913/1083/688
+r44 pos=10 yi15-6b_r80_nosub tps=5.16 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=196/17/4/33
+r44 pos=13 yi15-6b_r80_nosub tps=6.93 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=76/17/14/36
+r44 pos=14 yi15-6b_r80_stock tps=5.37 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s2:e0:c7=33 prefill_wq_ms=120/10/14/18
+r44 pos=15 llama2-7b_off_wu tps=4.66 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=199/35/417/364
+r44 pos=16 llama2-7b_off_wu tps=4.73 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=75/34/187/221
+r44 pos=17 llama2-7b_r80_nosub tps=3.06 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=3372/565/669/1924
+r44 pos=18 llama2-7b_r80_stock tps=4.67 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c6=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=703/82/15/302
+r44 pos=19 llama2-7b_r80_stock tps=4.42 iso_before=[] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1054/1035/322/720
+r44 pos=20 llama2-7b_r80_nosub tps=5.16 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1772/511/211/278
+r44 pos=21 llama2-7b_r80_stock tps=4.69 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=575/154/183/57
+r44 pos=25 llama2-7b_r80_nosub tps=5.04 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2742/407/464/1123
+r44 pos=26 llama2-7b_r80_stock tps=4.43 iso_before=[5] iso_after=[5] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=889/1186/454/757
+r44 pos=27 llama2-7b_r80_stock tps=4.51 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=841/180/951/639
+r44 pos=28 llama2-7b_r80_nosub tps=5.46 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=102/30/13/40
+r44 pos=29 deepseek7b_off_wu tps=4.64 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=390/58/26/128
+r44 pos=31 deepseek7b_r80_stock tps=4.53 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1869/230/221/11
+r44 pos=32 deepseek7b_r80_nosub tps=5.37 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=513/13/84/35
+r44 pos=35 deepseek7b_r80_nosub tps=5.24 iso_before=[4] iso_after=[] refused=[4, 7] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e1:c6=1,c7=32 prefill_wq_ms=446/94/135/829
+r44 pos=36 deepseek7b_r80_stock tps=4.57 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=1833/301/381/147
+r44 pos=37 deepseek7b_r80_stock tps=5.57 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=120/5/28/23
+r44 pos=38 deepseek7b_r80_nosub tps=5.41 iso_before=[5] iso_after=[6] refused=[5, 7] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e1:c4=1,c7=32 prefill_wq_ms=123/0/4/16
+r44 pos=39 deepseek7b_r80_stock tps=4.83 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=336/18/13/39
+r44 pos=40 deepseek7b_r80_nosub tps=5.38 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=424/21/29/34
+r44 pos=41 deepseek7b_r80_nosub tps=5.22 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=409/25/18/17
+r41 pos=1 yi15-6b_r78_wu tps=5.30 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1616/824/2653/1020
+r41 pos=3 yi15-6b_r78_b2on tps=5.21 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=464/18/29/19
+r41 pos=4 yi15-6b_r78_b2off_hold tps=5.39 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=12/22/1/24
+r41 pos=5 yi15-6b_r78_b2off_chunk tps=3.99 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s2:e0:c7=33 prefill_wq_ms=4266/4500/2141/4427
+r41 pos=6 yi15-6b_r78_b2on tps=5.38 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=330/51/49/21
+r41 pos=7 yi15-6b_r78_b2off_tpass tps=5.39 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=48/3/25/15
+r41 pos=8 yi15-6b_r78_b2on tps=5.38 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=19/10/22/23
+r41 pos=9 yi15-6b_r78_b2on tps=5.39 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=34/14/11/0
+r41 pos=10 yi15-6b_r78_b2off_hold tps=5.38 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=43/0/11/0
+r41 pos=11 yi15-6b_r78_prof tps=5.09 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=441/334/1224/564
+r41 pos=12 yi15-6b_r78_profnw tps=5.26 iso_before=[] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=764/26/8/27
+r41 pos=13 yi15-6b_r78_r15 tps=5.31 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=541/77/99/34
+r41 pos=14 yi15-6b_r78_r30 tps=5.21 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=32/10/25/30
+r41 pos=15 llama2-7b_r78_wu tps=4.31 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=87/0/1/5
+r41 pos=16 llama2-7b_r78_b2on tps=4.59 iso_before=[4] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=792/42/55/301
+r41 pos=17 llama2-7b_r78_b2off_chunk tps=4.62 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=539/450/1352/738
+r41 pos=19 llama2-7b_r78_b2on tps=4.67 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=461/409/216/227
+r41 pos=20 llama2-7b_r78_b2off_hold tps=4.71 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=35/57/28/142
+r41 pos=21 llama2-7b_r78_b2on tps=4.76 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=47/10/16/6
+r41 pos=22 llama2-7b_r78_b2on tps=3.72 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=2053/330/1043/970
+r41 pos=23 llama2-7b_r78_b2off_chunk tps=4.73 iso_before=[5] iso_after=[4] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=94/132/91/133
+r41 pos=24 llama2-7b_r78_prof tps=4.67 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=31/22/14/28
+r41 pos=25 llama2-7b_r78_profnw tps=3.78 iso_before=[] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1259/268/112/658
+r41 pos=27 llama2-7b_r78_r30 tps=4.43 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=198/429/194/509
+r41 pos=28 deepseek7b_r78_wu tps=4.45 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=153/0/5/1
+r41 pos=29 deepseek7b_r78_b2on tps=4.46 iso_before=[6] iso_after=[4] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=35/20/17/19
+r41 pos=30 deepseek7b_r78_b2off_tpass tps=4.43 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=47/14/13/13
+r41 pos=31 deepseek7b_r78_b2off_hold tps=4.12 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=538/415/761/186
+r41 pos=32 deepseek7b_r78_b2on tps=3.98 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=51/9/10/4
+r41 pos=33 deepseek7b_r78_b2off_chunk tps=4.66 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=743/213/191/457
+r41 pos=34 deepseek7b_r78_b2on tps=4.78 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=23/20/3/10
+r41 pos=36 deepseek7b_r78_b2off_tpass tps=4.28 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=1921/313/1104/1102
+r41 pos=37 deepseek7b_r78_prof tps=4.61 iso_before=[6] iso_after=[6] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=256/131/509/512
+r41 pos=38 deepseek7b_r78_profnw tps=3.32 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1648/468/1743/1342
+r41 pos=39 deepseek7b_r78_r15 tps=4.37 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=562/391/1039/382
+r41 pos=40 deepseek7b_r78_r30 tps=4.40 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=625/1352/252/914
+r45 pos=1 yi15-6b_off_wu tps=4.69 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=2362/4085/1265/1794
+r45 pos=2 yi15-6b_off_wu tps=4.75 iso_before=[5] iso_after=[6] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1075/549/196/544
+r45 pos=3 yi15-6b_r81_base tps=6.02 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=130/17/15/39
+r45 pos=4 yi15-6b_r81_m17 tps=6.41 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=632/17/69/41
+r45 pos=5 yi15-6b_r81_m17 tps=6.26 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=199/41/59/32
+r45 pos=6 yi15-6b_r81_base tps=5.96 iso_before=[6] iso_after=[5] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=2240/715/1608/1026
+r45 pos=7 yi15-6b_r81_m17 tps=6.52 iso_before=[4] iso_after=[] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=134/1/42/13
+r45 pos=8 yi15-6b_r81_base tps=5.67 iso_before=[4] iso_after=[5] refused=[4] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=783/16/53/158
+r45 pos=10 yi15-6b_r81_m17 tps=6.38 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c6=32,c7=1 80:s1:e0:c7=33 prefill_wq_ms=263/45/20/24
+r45 pos=11 yi15-6b_r81_base tps=5.87 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=155/19/4/31
+r45 pos=12 yi15-6b_r81_m17 tps=6.37 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=50/63/26/21
+r45 pos=13 yi15-6b_r81_m17 tps=6.28 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c5=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=740/56/57/308
+r45 pos=15 llama2-7b_off_wu tps=4.52 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1073/220/745/538
+r45 pos=16 llama2-7b_off_wu tps=4.67 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c4=1,c5=32 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=459/357/127/172
+r45 pos=17 llama2-7b_r81_m17 tps=4.10 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1992/486/1466/1557
+r45 pos=19 llama2-7b_r81_base tps=5.08 iso_before=[] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=347/23/18/33
+r45 pos=20 llama2-7b_r81_m17 tps=4.63 iso_before=[5] iso_after=[] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c6=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1203/724/273/535
+r45 pos=21 llama2-7b_r81_base tps=5.25 iso_before=[6] iso_after=[] refused=[6, 7] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c5=1,c6=32 80:s1:e1:c5=1,c7=32 prefill_wq_ms=489/245/598/395
+r45 pos=24 llama2-7b_r81_base tps=5.10 iso_before=[6] iso_after=[] refused=[6] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e0:c7=33 prefill_wq_ms=1224/379/849/515
+r45 pos=34 deepseek7b_r81_base tps=5.47 iso_before=[6] iso_after=[5] refused=[6, 7] hist=10:s1:e0:c4=33 20:s1:e0:c5=33 40:s1:e1:c4=1,c6=32 80:s1:e1:c5=1,c7=32 prefill_wq_ms=253/38/7/12
+r45 pos=35 deepseek7b_r81_m17 tps=5.54 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1475/423/488/509
+r45 pos=36 deepseek7b_r81_base tps=4.73 iso_before=[4] iso_after=[6] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=1533/437/488/678
+r45 pos=37 deepseek7b_r81_base tps=5.37 iso_before=[4] iso_after=[4] refused=[4] hist=10:s1:e1:c4=32,c7=1 20:s1:e0:c5=33 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=522/2/24/340
+r45 pos=42 deepseek7b_r81_base tps=4.90 iso_before=[5] iso_after=[5] refused=[5] hist=10:s1:e0:c4=33 20:s1:e1:c5=32,c7=1 40:s1:e0:c6=33 80:s1:e0:c7=33 prefill_wq_ms=984/1153/281/756
+
+==================== PART A5: R73 to R81 (single-cpu masks 0x10,0x20,0x40,0x80): decode time against run-queue wait, within model and arm
+kits r42              runs  33 | max-thread wait ms/token: median 1.29 mean 1.89 p90 4.61 max 10.64 | wait / token time: median 0.0078 mean 0.0096 | slope of ms/token on max-thread wait 2.10, on summed wait 1.42 | ms/token per involuntary switch -0.094
+kits r43              runs  36 | max-thread wait ms/token: median 1.86 mean 3.80 p90 9.70 max 20.94 | wait / token time: median 0.0093 mean 0.0169 | slope of ms/token on max-thread wait 2.32, on summed wait 1.55 | ms/token per involuntary switch 0.305
+kits r44              runs  36 | max-thread wait ms/token: median 1.32 mean 4.28 p90 13.40 max 37.90 | wait / token time: median 0.0061 mean 0.0206 | slope of ms/token on max-thread wait 1.81, on summed wait 1.49 | ms/token per involuntary switch 0.551
+kits r45              runs  36 | max-thread wait ms/token: median 2.93 mean 4.26 p90 10.87 max 15.69 | wait / token time: median 0.0163 mean 0.0217 | slope of ms/token on max-thread wait 2.89, on summed wait 2.48 | ms/token per involuntary switch 0.458
+kits r42+r43+r44+r45  runs 141 | max-thread wait ms/token: median 1.83 mean 3.59 p90 8.72 max 37.90 | wait / token time: median 0.0094 mean 0.0174 | slope of ms/token on max-thread wait 2.07, on summed wait 1.65 | ms/token per involuntary switch 0.434
+kits r28+r30+r31      runs 248 | max-thread wait ms/token: median 0.00 mean 0.16 p90 0.23 max 12.70 | wait / token time: median 0.0001 mean 0.0029 | slope of ms/token on max-thread wait 3.09, on summed wait 1.24 | ms/token per involuntary switch 0.649
+
+==================== PART A6: R81 base arm, memo-23 slow tokens (> 1.10 x the run median, tokens 2 to 32) against the run's placement fields
+run | tps | slow tokens | their excess ms per metric token | wait ms/token max-thread, sum | involuntary switches per token | graph starts off mask | refused pins | isolated before | per-token fields available: ['ab', 'tok', 'us', 'majflt', 'minflt', 'mhz4', 'mhz7', 'prompt', 'blk', 'threads', 'ops', 'barriers', 'syncs', 'skipped', 'pairs', 'head', 'router', 'mm', 'mmid', 'attn', 'other', 'wait']
+yi15-6b_r81_base.0      6.02 |  0 |  0.00 |  2.11  3.90 |   3.2 | 1 | 1 | [6]
+yi15-6b_r81_m17.0       6.41 |  2 |  1.03 |  2.45  2.82 |   4.3 | 1 | 1 | [6]
+yi15-6b_r81_m17.1       6.26 |  6 |  4.17 |  5.56  7.36 |   9.5 | 1 | 1 | [6]
+yi15-6b_r81_base.1      5.96 |  3 |  1.87 |  2.55  5.50 |  35.8 | 1 | 1 | [6]
+yi15-6b_r81_m17.2       6.52 |  0 |  0.00 |  0.12  0.14 |   0.4 | 1 | 1 | [4]
+yi15-6b_r81_base.2      5.67 |  2 |  1.93 | 15.69 22.50 | 164.8 | 1 | 1 | [4]
+yi15-6b_r81_base.3      5.89 |  7 |  6.98 |  6.80  9.44 |  12.1 | 0 | 0 | [4]
+yi15-6b_r81_m17.3       6.38 |  3 |  1.78 |  1.97  2.71 |   2.4 | 1 | 1 | [6]
+yi15-6b_r81_base.4      5.87 |  1 |  0.66 |  3.42  6.50 |   5.9 | 1 | 1 | [5]
+yi15-6b_r81_m17.4       6.37 |  4 |  3.18 |  3.00  4.76 |   5.7 | 1 | 1 | [5]
+yi15-6b_r81_m17.5       6.28 |  2 |  1.35 |  3.97  4.85 |   4.3 | 1 | 1 | [4]
+yi15-6b_r81_base.5      6.21 |  0 |  0.00 |  0.02  0.03 |   0.4 | 0 | 0 | [4]
+llama2-7b_r81_m17.0     4.10 |  0 |  0.00 |  2.80  7.46 |  80.2 | 1 | 1 | [6]
+llama2-7b_r81_base.0    5.16 |  0 |  0.00 |  1.10  2.09 |  10.7 | 0 | 0 | [5]
+llama2-7b_r81_base.1    5.08 |  6 |  5.81 |  9.51 11.67 |  17.9 | 1 | 1 | []
+llama2-7b_r81_m17.1     4.63 |  1 |  0.93 |  3.84  7.11 |  34.7 | 1 | 1 | [5]
+llama2-7b_r81_base.2    5.25 |  0 |  0.00 |  1.28  2.61 |  11.9 | 2 | 2 | [6]
+llama2-7b_r81_m17.2     5.50 |  0 |  0.00 |  0.55  1.03 |   4.3 | 0 | 0 | [4]
+llama2-7b_r81_m17.3     5.13 |  5 |  5.99 |  8.24 14.59 |  13.8 | 0 | 0 | [5]
+llama2-7b_r81_base.3    5.10 |  0 |  0.00 |  1.61  4.22 |   8.9 | 1 | 1 | [6]
+llama2-7b_r81_m17.4     5.39 |  2 |  1.24 |  3.21  4.01 |  12.5 | 0 | 0 | [5]
+llama2-7b_r81_base.4    5.39 |  4 |  3.97 |  3.13  6.68 |  14.1 | 0 | 0 | [4]
+llama2-7b_r81_base.5    4.94 |  3 |  2.74 | 11.14 18.50 |  21.9 | 0 | 0 | [5]
+llama2-7b_r81_m17.5     3.95 |  3 |  2.88 |  5.32 13.36 |  83.7 | 0 | 0 | [5]
+deepseek7b_r81_base.0   5.24 |  0 |  0.00 |  0.49  0.86 |   2.5 | 0 | 0 | [6]
+deepseek7b_r81_m17.0    5.45 |  4 |  3.30 |  2.32  5.44 |   6.0 | 0 | 0 | []
+deepseek7b_r81_m17.1    3.92 |  2 |  1.19 | 12.40 19.97 |  68.3 | 0 | 0 | [6]
+deepseek7b_r81_base.1   5.47 |  0 |  0.00 |  0.22  0.36 |   3.0 | 2 | 2 | [6]
+deepseek7b_r81_m17.2    5.54 |  1 |  1.53 |  2.20  2.90 |   6.8 | 1 | 1 | [4]
+deepseek7b_r81_base.2   4.73 |  7 |  5.80 |  7.44 12.53 |  29.9 | 1 | 1 | [4]
+deepseek7b_r81_base.3   5.37 |  0 |  0.00 |  0.21  0.36 |   1.8 | 1 | 1 | [4]
+deepseek7b_r81_m17.3    3.59 |  3 |  1.86 | 10.87 25.34 | 131.4 | 0 | 0 | [5]
+deepseek7b_r81_base.4   4.99 |  3 |  2.20 |  1.83  5.28 |  11.7 | 0 | 0 | []
+deepseek7b_r81_m17.4    5.45 |  4 |  2.75 |  2.86  5.86 |   5.1 | 0 | 0 | [4]
+deepseek7b_r81_m17.5    5.43 |  3 |  2.23 |  4.89  6.31 |   8.1 | 0 | 0 | []
+deepseek7b_r81_base.5   4.90 |  5 |  4.67 |  8.16 15.23 |  15.6 | 1 | 1 | [5]
+36 runs: corr(slow-token excess, max-thread wait) = 0.52; slope 0.27 ms of excess per ms of wait; mean excess 2.00, mean wait 4.26 ms per token
+
+==================== PART A4: core_ctl settings seen (policy 4 = A78 x3, policy 7 = X1)
+    282  core_ctl4: enable=1 min=2 max=3 up=60 60 60 down=30 30 30 task_thres=3 offline_delay_ms=100
+    241  core_ctl4 need/active before: 2/2
+     41  core_ctl4 need/active before: 3/3
+    282  core_ctl7: enable=1 min=0 max=1 up=60 down=30 task_thres=1 offline_delay_ms=100
+    282  core_ctl7 need/active before: 1/1
+    282  online: '0-7'
+    282  sysfs isolated: ''
+
+==================== PART B: probe kits
+
+-- r69-c3probe-r29-2026-11-22T1646.json r29 2026-11-22T16:46:52.671551
+   cpu_ok cells                                  28
+   cpu_ok cells with a worker off                7
+   cells with cpu_ok short, by block: {'p2 kern=read': 1, 'p2 kern=q4x4': 2, 'p2hot core=x1': 1, 'p2col kern=stock': 1, 'x1 streams=1': 1, 'x1gpu gpu_kern=read': 1}
+
+-- r69b-c3probe-r29-2026-11-22T1705.json r29 2026-11-22T17:05:46.158020
+   cpu_ok cells                                  28
+   cpu_ok cells with a worker off                8
+   cells with cpu_ok short, by block: {'p2 kern=read': 2, 'p2 kern=q4x4': 2, 'p2hot core=x1': 1, 'p2col kern=stock': 1, 'x1 streams=1': 1, 'x1gpu gpu_kern=read': 1}
+
+-- r72-c3probe-r33-2026-11-22T1759.json r33 2026-11-22T17:59:55.291025
+   cpu_ok cells                                  241
+   cpu_ok cells with a worker off                103
+   thr threads                                   380
+   thr threads with off-core checks              101
+   thr off cpu=7                                 95
+   thr off, all checks off                       101
+   thr off, last seen on an A55                  101
+   thr off cpu=4                                 2
+   thr off cpu=5                                 2
+   thr off cpu=6                                 2
+   cells with cpu_ok short, by block: {'a kern=read': 1, 'l1 kern=stock_before': 5, 'l1 kern=k1': 19, 'l1 kern=k1m': 19, 'l1 kern=k1m4': 19, 'l1 kern=lists': 3, 'l1 kern=stock_after': 3, 'l4 subj=yi15-6b': 8, 'l4 subj=llama2-7b': 8, 'l4 subj=deepseek7b': 8, 'l2 kern=read': 3, 'l2 kern=q4x4': 2, 'l3 kern=q4x4_hot': 4, 'x1gpu gpu_kern=read': 1}
+
+-- r74-c3probe-r34-2026-11-23T1743.json r34 2026-11-23T17:43:06.349863
+   thr threads                                   48
+
+-- r75a1-c3probe-r36-2026-11-24T1345.json r36 2026-11-24T13:45:29.070878
+   thr threads                                   152
+   thr threads with off-core checks              1
+   thr off cpu=4                                 1
+   thr off, all checks off                       0
+   thr off, last seen on an A55                  0
+
+-- vollie-c3probe-r35-2026-11-24T1035.json r35 2026-11-24T10:35:52.565703
+   thr threads                                   5
+
+-- vollie-c3probe-r37-2026-11-26T1953.json r37 2026-11-26T19:53:31.213991
+   thr threads                                   229
+   c5 canaries                                   59
+   spin7 canaries                                59
+   spin7 pin accepted, thread elsewhere          25
+   spin7 at an A55                               0
+   spin4 canaries                                59
+   spin4 pin refused                             29
+   spin4 at an A55                               25
+
+-- vollie-c3probe-r38-2026-11-28T1617.json r38 2026-11-28T16:17:24.853771
+   cpu_ok cells                                  68
+   cpu_ok cells with a worker off                43
+   thr threads                                   170
+   thr threads with off-core checks              65
+   thr off cpu=4                                 23
+   thr off, all checks off                       65
+   thr off, last seen on an A55                  65
+   c5 canaries                                   86
+   spin7 canaries                                86
+   spin4 canaries                                86
+   thr off cpu=6                                 16
+   spin4 pin refused                             29
+   spin4 at an A55                               27
+   spin7 pin accepted, thread elsewhere          21
+   spin7 at an A55                               44
+   thr off cpu=7                                 23
+   spin7 pin refused                             53
+   thr off cpu=5                                 3
+   c5 pin refused                                19
+   c5 at an A55                                  19
+   c5 pin accepted, thread elsewhere             2
+   cells with cpu_ok short, by block: {'ud arm': 43}
+
+-- vollie-c3probe-r43-2026-12-04T1707.json r43 2026-12-04T17:07:44.835295
+   c5 canaries                                   21
+   spin7 canaries                                21
+   spin4 canaries                                21
+   spin4 pin refused                             7
+   spin4 at an A55                               6
+   cpu_ok cells                                  9
+   cpu_ok cells with a worker off                6
+   thr threads                                   27
+   thr threads with off-core checks              11
+   thr off cpu=4                                 3
+   thr off, all checks off                       11
+   thr off, last seen on an A55                  11
+   spin7 pin refused                             12
+   spin7 at an A55                               8
+   thr off cpu=7                                 5
+   spin7 pin accepted, thread elsewhere          6
+   thr off cpu=6                                 2
+   c5 pin refused                                8
+   c5 at an A55                                  8
+   thr off cpu=5                                 1
+   c5 pin accepted, thread elsewhere             1
+   cells with cpu_ok short, by block: {'ud arm': 6}
+
+-- vollie-c3probe-r46-2026-12-16T1920.json r46 2026-12-16T19:20:54.182066
+   thr threads                                   1
+
+-- vollie-c3probe-r51-2026-12-22T1934.json r51 2026-12-22T19:34:56.635333
+   pinned= lines                                 3
+   d_hot cells                                   12
+   d_hot cells with off reps                     6
+   pinned=0 cpu=7                                1
+   d_cold cells                                  9
+   d_cold cells off 4,5,6,7                      9
+   d_cold placements (start>end per thread): {'2>0,5>5,6>6,1>2': 1, '0>0,5>5,6>6,2>1': 1, '0>2,5>5,6>6,2>1': 1, '2>2,5>5,6>6,1>1': 4, '2>2,5>5,6>6,1>0': 1, '2>2,5>5,6>6,0>0': 1}
+
+-- vollie-c3probe-r51-2026-12-23T1031.json r51 2026-12-23T10:31:09.691464
+   pinned= lines                                 3
+   pinned=0 cpu=4                                2
+   d_hot cells                                   12
+   d_hot cells with off reps                     6
+   d_cold cells                                  9
+   d_cold cells off 4,5,6,7                      9
+   d_cold placements (start>end per thread): {'2>0,5>5,6>6,7>7': 1, '1>3,5>5,6>6,7>7': 1, '3>3,5>5,6>6,7>7': 6, '2>2,5>5,6>6,7>7': 1}
+
+-- r13_2026-11-07.json r13 2026-11-07T18:57:31.816883
+   pinned= lines                                 2
+
+-- r13b_2026-11-07.json r13b 2026-11-07T20:40:46.627272
+   cpu_ok cells                                  2
+
+-- r14_2026-11-08.json r14 2026-11-08T13:24:01.730737
+   cpu_ok cells                                  2
+
+-- r15_2026-11-08.json r15 2026-11-08T17:06:16.608753
+   cpu_ok cells                                  2
+
+==================== PART A7: who waits? decode run-queue wait by worker index (w0 = the calling Dart thread, cpu 4), R78 to R81, scored runs; and the other DartWorker threads
+  w0 (cpu 4): mean wait 3.15 ms/token, involuntary switches 6.7 per token, on-cpu 183.2 ms/token, runs 141, the run's largest waiter in 103
+  w1 (cpu 5): mean wait 1.16 ms/token, involuntary switches 2.5 per token, on-cpu 185.5 ms/token, runs 141, the run's largest waiter in 19
+  w2 (cpu 6): mean wait 1.02 ms/token, involuntary switches 2.2 per token, on-cpu 185.5 ms/token, runs 141, the run's largest waiter in 14
+  w3 (cpu 7): mean wait 0.64 ms/token, involuntary switches 7.4 per token, on-cpu 185.5 ms/token, runs 141, the run's largest waiter in 5
+  DartWorker threads that are not pool threads, sampled after each of 165 runs: last cpu {'cpu 0': 18, 'cpu 1': 4, 'cpu 2': 5, 'cpu 3': 6, 'cpu 4': 189, 'cpu 5': 134, 'cpu 6': 159, 'cpu 7': 32}; nice {-10: 547}

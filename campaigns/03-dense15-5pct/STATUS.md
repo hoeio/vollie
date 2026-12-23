@@ -1246,3 +1246,14 @@ the pinned `claude-opus-5-5`.
 - Owner (2026-12-23): the lead's pin is now `claude-opus-5-6` (`CLAUDE.md`, `.claude/agents/clyde.md`); other pins unchanged.
 
 | 2026-12-23 | 118 (lead) | memo-28 lane B in: GPU forms S2 and M proposed (kg 1.5 / 1.4 *estimated*); R84's "1.67 at row speed" corrected to 1.074; lead repinned to `claude-opus-5-6`. |
+
+## Update 2026-12-23 (memo-28 lanes C and D reported; joint memo waits for A and Tom)
+
+- **Lane C** (`reports/memo-28-work/bonnie-placement-joins.md`). Refused pins come from Qualcomm core control isolating one A78 (*device*; the lead checked `core_ctl/global_state` in the reports: in kit r40's
+  2026-12-01 14:26 session every refusal of cpus 4 to 6, 29 of 29, was the isolated cpu). Refusals of cpu 7 stay unexplained. Decode recovers at the next graph start, so misplacement does not explain slow decode; probes, which pin once, are hit
+  (all R85 D-COLD cells). Decode pays through run-queue waits; a pin fix is worth 1 to 4 % (*estimated*). Joins without F: "padded chain" 34 to 68 µs per join (*estimated*, unbuilt). Recommends no device round for 0034 alone.
+- **Lane D** (`reports/memo-28-work/ebony-scout.md`). Judges the goal not reachable as written (P about 0.01; CPU-only 0). Best new item: **k1zm**, an SDOT form of K1 with b1s's float step, bit-identical, never built. No literature route found.
+  Would carry b1s at ×0.89 to 0.96 op time in decode, not 1 ÷ 1.125 on every op.
+- Nothing is decided. The lead writes the joint memo when lane A's report and Tom's gates are in.
+
+| 2026-12-23 | 119 (lead) | memo-28 lanes C and D in: pins refused by core control (one A78 isolated), decode gain 1 to 4 % (*estimated*); goal judged P 0.01; k1zm proposed. Waiting for lane A and Tom. |
