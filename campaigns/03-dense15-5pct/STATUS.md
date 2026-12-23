@@ -1272,3 +1272,11 @@ Report `reports/memo-28-work/tom-t43-k1zm.md`, bench `tools/c3_k1zm_bench.c`. k1
 line 0.15, K1 0.177 (*estimated*). The count model reads low: with the biases seen on R85 and K1 the device band is 0.174 to 0.240 (*estimated*). Memo-28's prices do not change; no speed was measured, and the phone build has not been run. Lead checked the hashes and both logs.
 
 | 2026-12-23 | 121 (lead) | T43 pass: k1zm bit-identical to K1 (*host*), 0.141 cycles per kept weight (*estimated*); speed unmeasured. T44 and the b1s gates still with Tom. |
+
+## Update 2026-12-23 (T44: S2 and M pass on the host; M looks weak)
+
+Report `reports/memo-28-work/tom-t44-gpu-forms.md`. S2 against strip v2 and M against the row kernel with the dropped inputs zeroed: 0 differing elements in 12 of 12 cases each (*host*, broadcast and half rounding emulated). S2 needs 1.21 loads per lane per 8 kept weights at keep 0.6
+(line 1.25, strip v2 3.16; count). M passes identity, but it does 0.993 of the dense row kernel's operations: if the Adreno compiler behaves like clang, its kg is about 1.6 to 1.67 (*estimated*), not lane B's 1.4. S2 is therefore the main cell of T47 and M a side cell.
+Memo-28's S2 prices do not change: a count is not a speed, and R84's band failed on the same kind of reasoning. T47 must first check a sub-group size of exactly 64 (S2 is wrong otherwise) and identity on the phone. T47's gate (T44 passes) is met; it still needs a pre-registration and the owner's word.
+
+| 2026-12-23 | 122 (lead) | T44 pass: S2 and M bit-identical on the host; S2 1.21 loads per 8 kept weights, M about dense by count (kg 1.6 to 1.67 *estimated*). b1s gates still with Tom; owner's goal and kit decisions open. |

@@ -1,0 +1,50 @@
+# loads = img + gld + lld per lane per 8 kept weights; bc per 8 kept weights shown apart; ops = all classes per kept weight
+# row skips nothing: its "kept" weights are all weights. M: loads include texels whose other columns are dropped
+M=11008 K=4096 keep 1.0 [divergent block at 1] tex_frac 1.0000 ns 32.00
+  row    loads/8kw 1.387 (img 1.250 gld 0.125 lld 0.012) bc/8kw 4.000 | ops/kw 7.766 (alu 6.999 mem 0.175 bc 0.500 adr 0.019 ctl 0.073)
+  m      loads/8kw 1.512 (img 1.250 gld 0.250 lld 0.012) bc/8kw 4.000 | ops/kw 11.128 (alu 8.455 mem 0.190 bc 0.500 adr 0.035 ctl 1.948)
+  strip2 loads/8kw 3.097 (img 0.000 gld 3.094 lld 0.003) bc/8kw 0.000 | ops/kw 8.027 (alu 7.149 mem 0.387 bc 0.000 adr 0.387 ctl 0.103)
+  r83m   loads/8kw 3.097 (img 0.000 gld 3.094 lld 0.003) bc/8kw 0.000 | ops/kw 8.199 (alu 7.145 mem 0.387 bc 0.000 adr 0.387 ctl 0.279)
+  s2     loads/8kw 1.128 (img 1.000 gld 0.125 lld 0.003) bc/8kw 2.000 | ops/kw 7.839 (alu 7.149 mem 0.141 bc 0.250 adr 0.016 ctl 0.283)
+M=11008 K=4096 keep 1.0 [divergent block at lane share] tex_frac 1.0000 ns 32.00
+  row    loads/8kw 1.152 (img 1.016 gld 0.125 lld 0.012) bc/8kw 4.000 | ops/kw 7.678 (alu 6.955 mem 0.146 bc 0.500 adr 0.019 ctl 0.059)
+  m      loads/8kw 1.277 (img 1.016 gld 0.250 lld 0.012) bc/8kw 4.000 | ops/kw 11.041 (alu 8.411 mem 0.161 bc 0.500 adr 0.035 ctl 1.934)
+  strip2 loads/8kw 3.097 (img 0.000 gld 3.094 lld 0.003) bc/8kw 0.000 | ops/kw 8.027 (alu 7.149 mem 0.387 bc 0.000 adr 0.387 ctl 0.103)
+  r83m   loads/8kw 3.097 (img 0.000 gld 3.094 lld 0.003) bc/8kw 0.000 | ops/kw 8.199 (alu 7.145 mem 0.387 bc 0.000 adr 0.387 ctl 0.279)
+  s2     loads/8kw 1.097 (img 1.000 gld 0.094 lld 0.003) bc/8kw 2.000 | ops/kw 7.828 (alu 7.147 mem 0.137 bc 0.250 adr 0.012 ctl 0.281)
+M=11008 K=4096 keep 0.6 [divergent block at 1] tex_frac 0.9739 ns 19.20
+  row    loads/8kw 1.387 (img 1.250 gld 0.125 lld 0.012) bc/8kw 4.000 | ops/kw 7.766 (alu 6.999 mem 0.175 bc 0.500 adr 0.019 ctl 0.073)
+  m      loads/8kw 2.476 (img 2.040 gld 0.417 lld 0.020) bc/8kw 4.000 | ops/kw 12.858 (alu 9.081 mem 0.312 bc 0.500 adr 0.058 ctl 2.908)
+  strip2 loads/8kw 3.161 (img 0.000 gld 3.156 lld 0.005) bc/8kw 0.000 | ops/kw 8.117 (alu 7.165 mem 0.396 bc 0.000 adr 0.395 ctl 0.162)
+  r83m   loads/8kw 3.161 (img 0.000 gld 3.156 lld 0.005) bc/8kw 0.000 | ops/kw 8.248 (alu 7.158 mem 0.396 bc 0.000 adr 0.395 ctl 0.298)
+  s2     loads/8kw 1.213 (img 1.000 gld 0.208 lld 0.005) bc/8kw 2.000 | ops/kw 7.899 (alu 7.165 mem 0.152 bc 0.250 adr 0.027 ctl 0.305)
+M=11008 K=4096 keep 0.6 [divergent block at lane share] tex_frac 0.9739 ns 19.20
+  row    loads/8kw 1.152 (img 1.016 gld 0.125 lld 0.012) bc/8kw 4.000 | ops/kw 7.678 (alu 6.955 mem 0.146 bc 0.500 adr 0.019 ctl 0.059)
+  m      loads/8kw 2.085 (img 1.649 gld 0.417 lld 0.020) bc/8kw 4.000 | ops/kw 12.712 (alu 9.007 mem 0.263 bc 0.500 adr 0.058 ctl 2.883)
+  strip2 loads/8kw 3.161 (img 0.000 gld 3.156 lld 0.005) bc/8kw 0.000 | ops/kw 8.117 (alu 7.165 mem 0.396 bc 0.000 adr 0.395 ctl 0.162)
+  r83m   loads/8kw 3.161 (img 0.000 gld 3.156 lld 0.005) bc/8kw 0.000 | ops/kw 8.248 (alu 7.158 mem 0.396 bc 0.000 adr 0.395 ctl 0.298)
+  s2     loads/8kw 1.140 (img 1.000 gld 0.135 lld 0.005) bc/8kw 2.000 | ops/kw 7.872 (alu 7.160 mem 0.143 bc 0.250 adr 0.018 ctl 0.301)
+M=4096 K=11008 keep 1.0 [divergent block at 1] tex_frac 1.0000 ns 32.00
+  row    loads/8kw 1.379 (img 1.250 gld 0.125 lld 0.004) bc/8kw 4.000 | ops/kw 7.746 (alu 6.990 mem 0.173 bc 0.500 adr 0.017 ctl 0.066)
+  m      loads/8kw 1.504 (img 1.250 gld 0.250 lld 0.004) bc/8kw 4.000 | ops/kw 11.107 (alu 8.444 mem 0.189 bc 0.500 adr 0.033 ctl 1.941)
+  strip2 loads/8kw 3.095 (img 0.000 gld 3.094 lld 0.001) bc/8kw 0.000 | ops/kw 8.022 (alu 7.146 mem 0.387 bc 0.000 adr 0.387 ctl 0.102)
+  r83m   loads/8kw 3.095 (img 0.000 gld 3.094 lld 0.001) bc/8kw 0.000 | ops/kw 8.194 (alu 7.142 mem 0.387 bc 0.000 adr 0.387 ctl 0.278)
+  s2     loads/8kw 1.126 (img 1.000 gld 0.125 lld 0.001) bc/8kw 2.000 | ops/kw 7.835 (alu 7.146 mem 0.141 bc 0.250 adr 0.016 ctl 0.282)
+M=4096 K=11008 keep 1.0 [divergent block at lane share] tex_frac 1.0000 ns 32.00
+  row    loads/8kw 1.145 (img 1.016 gld 0.125 lld 0.004) bc/8kw 4.000 | ops/kw 7.658 (alu 6.946 mem 0.144 bc 0.500 adr 0.017 ctl 0.052)
+  m      loads/8kw 1.270 (img 1.016 gld 0.250 lld 0.004) bc/8kw 4.000 | ops/kw 11.019 (alu 8.400 mem 0.159 bc 0.500 adr 0.033 ctl 1.927)
+  strip2 loads/8kw 3.095 (img 0.000 gld 3.094 lld 0.001) bc/8kw 0.000 | ops/kw 8.022 (alu 7.146 mem 0.387 bc 0.000 adr 0.387 ctl 0.102)
+  r83m   loads/8kw 3.095 (img 0.000 gld 3.094 lld 0.001) bc/8kw 0.000 | ops/kw 8.194 (alu 7.142 mem 0.387 bc 0.000 adr 0.387 ctl 0.278)
+  s2     loads/8kw 1.095 (img 1.000 gld 0.094 lld 0.001) bc/8kw 2.000 | ops/kw 7.823 (alu 7.144 mem 0.137 bc 0.250 adr 0.012 ctl 0.280)
+M=4096 K=11008 keep 0.6 [divergent block at 1] tex_frac 0.9724 ns 19.20
+  row    loads/8kw 1.379 (img 1.250 gld 0.125 lld 0.004) bc/8kw 4.000 | ops/kw 7.746 (alu 6.990 mem 0.173 bc 0.500 adr 0.017 ctl 0.066)
+  m      loads/8kw 2.461 (img 2.037 gld 0.417 lld 0.007) bc/8kw 4.000 | ops/kw 12.821 (alu 9.062 mem 0.309 bc 0.500 adr 0.054 ctl 2.897)
+  strip2 loads/8kw 3.158 (img 0.000 gld 3.156 lld 0.002) bc/8kw 0.000 | ops/kw 8.110 (alu 7.160 mem 0.395 bc 0.000 adr 0.395 ctl 0.160)
+  r83m   loads/8kw 3.158 (img 0.000 gld 3.156 lld 0.002) bc/8kw 0.000 | ops/kw 8.240 (alu 7.154 mem 0.395 bc 0.000 adr 0.395 ctl 0.297)
+  s2     loads/8kw 1.210 (img 1.000 gld 0.208 lld 0.002) bc/8kw 2.000 | ops/kw 7.891 (alu 7.160 mem 0.151 bc 0.250 adr 0.026 ctl 0.303)
+M=4096 K=11008 keep 0.6 [divergent block at lane share] tex_frac 0.9724 ns 19.20
+  row    loads/8kw 1.145 (img 1.016 gld 0.125 lld 0.004) bc/8kw 4.000 | ops/kw 7.658 (alu 6.946 mem 0.144 bc 0.500 adr 0.017 ctl 0.052)
+  m      loads/8kw 2.071 (img 1.647 gld 0.417 lld 0.007) bc/8kw 4.000 | ops/kw 12.675 (alu 8.989 mem 0.260 bc 0.500 adr 0.054 ctl 2.872)
+  strip2 loads/8kw 3.158 (img 0.000 gld 3.156 lld 0.002) bc/8kw 0.000 | ops/kw 8.110 (alu 7.160 mem 0.395 bc 0.000 adr 0.395 ctl 0.160)
+  r83m   loads/8kw 3.158 (img 0.000 gld 3.156 lld 0.002) bc/8kw 0.000 | ops/kw 8.240 (alu 7.154 mem 0.395 bc 0.000 adr 0.395 ctl 0.297)
+  s2     loads/8kw 1.137 (img 1.000 gld 0.135 lld 0.002) bc/8kw 2.000 | ops/kw 7.864 (alu 7.156 mem 0.142 bc 0.250 adr 0.017 ctl 0.299)
