@@ -1302,3 +1302,11 @@ the byte limit whatever the kernels do. Largest gaps: Yi joins (17.2 ms); Llama-
 **Next host test: T48** (rule on k alone, v alone), tool only, queued behind the b1s gates because it is a perplexity run. T49 to T52 wait for R86.
 
 | 2026-12-23 | 125 (lead) | memo-29 lane A filed: byte limit and gaps per subject; T48 queued after the b1s gates; lane B still out. |
+
+## Update 2026-12-23 (memo-29 closed)
+
+`reports/memo-29-toward-12.md` (all *estimated*). New idea **LV** (lazy value rows: `attn_v` computed only when a later query asks for it) aims at the dense k, v bytes that keep Llama-2 and DeepSeek over the byte limit. The lead priced the stacks lane B left out: with LV at f 0.5, S2 at its centre kg 1.5, K1 20.8 GB/s and
+34 us joins give 14.79 / 12.80 / 12.21 at 2,150 (base 11.65 on DeepSeek), so 12 no longer needs kg 1.3. f and the perplexity cost are unmeasured; at 1,555 it does not pass. If R86 kills GPU column sparsity, nothing priced reaches 12. P(12 on all three) about 0.02 (judgement).
+**Host queue after the b1s gates, one at a time:** T53 (LV screen, about 1 h), T48 (rule on k alone, v alone), T54 (DT oracle).
+
+| 2026-12-23 | 126 (lead) | memo-29 closed: LV and DT are new, LV lets the centre kg reach 12 at 2,150 on paper; T53, T48, T54 queued. |
