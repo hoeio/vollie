@@ -1265,3 +1265,10 @@ together: 12 on all three needs S2 at kg 1.1, K1 at 20.8 GB/s and 34 µs joins (
 beside dense b1s; P1 matters only on a lane. T43 (k1zm) and T44 (S2, M) handed to Tom instances on the host, lines in memo section 5. **Owner decisions open:** the goal (keep, lower, close); the next device kit (b1s decode arm T46, GPU block T47 if T44 passes).
 
 | 2026-12-23 | 120 (lead) | memo-28 joint memo: no measured stack reaches 12 on all three; combined unbuilt parts reach it only at 2,150, P 0.01; T43, T44 started on the host; owner to decide the goal and the next kit. |
+
+## Update 2026-12-23 (T43: k1zm passes on the host)
+
+Report `reports/memo-28-work/tom-t43-k1zm.md`, bench `tools/c3_k1zm_bench.c`. k1zm against P1's K1 kernel: 0 mismatches over 6,082,560 rows (*host*); both broken variants caught. A78 count 0.141 cycles per kept weight at keep 0.60 (0.146 if LD1R takes a V pipe),
+line 0.15, K1 0.177 (*estimated*). The count model reads low: with the biases seen on R85 and K1 the device band is 0.174 to 0.240 (*estimated*). Memo-28's prices do not change; no speed was measured, and the phone build has not been run. Lead checked the hashes and both logs.
+
+| 2026-12-23 | 121 (lead) | T43 pass: k1zm bit-identical to K1 (*host*), 0.141 cycles per kept weight (*estimated*); speed unmeasured. T44 and the b1s gates still with Tom. |
