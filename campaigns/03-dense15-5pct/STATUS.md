@@ -1324,3 +1324,10 @@ chained joins missed on the laptop, so the hit path is first really tested on th
 the screen could turn off at the gate. 49 app tests pass; the prefs and Downloads calls are checked by reading only. Decode parser has the r86 arms and reads the A78 cap from `clk_1hz[5]`. Native patch series applies without conflict. The APK waits for the b1s gates (on DeepSeek, the last subject).
 
 | 2026-12-23 | 128 (lead) | Kit r52 app source and decode parser ready; draft section 8 fixes which run counts; APK waits for the b1s gates. |
+
+## Update 2026-12-23 (owner: no stop until 08:00 on 2026-12-24)
+
+Owner: "연구 및 개발을 다음날 08시까지 멈추지 마세요". Until 2026-12-24 08:00 KST the lead opens the next item as soon as one ends; at 08:00 the rule of 2026-11-26 (no automatic follow-up) applies again. Unchanged: one model process at a time on the laptop, no phone run, no upload without the owner's token, budgets and lines as written.
+**Night plan.** Laptop queue: b1s gates, T53, kit r52 build and checks, T48, T54. Beside it, light work: lane runtime design and host code (Tom), LV's price and the placement gain (Bonnie), DT script and the 1,555 / K-dead gap (Ebony).
+
+| 2026-12-23 | 129 (lead) | Owner: work on without a stop until 2026-12-24 08:00; night plan written. |
