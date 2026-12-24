@@ -1,0 +1,117 @@
+memo-31, Bonnie: lane price with R86's numbers. All tok/s and ms *estimated*; inputs *device* unless said. Yi / Llama-2 / DeepSeek.
+self-test passed: the lead's 10.39 / 8.88 / 8.71, R81's base arm, memo-28's dense-lane row
+
+== 1. what the model charges per launched join, and R86 block J ==
+  model constants (R76 x4sg p50, R75): launch + flush 34 us warm / 206 cold, write 13.3, host wait less device time 111, slack 50
+  in R86's definition (gemv n END to gemv n+1 START = the GPU's idle gap) the model has 208 us per warm join (380 cold);
+    R86 J launched p50 199.9 and 232.2 us (mean of the two 216.1): model / measured 0.964. R76's own dgap_us p50 was 148 and 249 in its two cheap rows.
+  of the 208 us every CPU thread stalls for 97; in the other 111 the CPU still reads its rows alone (memo-28 lane C's A0: 135 to 153 us of loss per join).
+  the model is a p50 model: R76 x4sc pos 7 was 1.212 ms as the sum of p50s and 1.296 ms as the mean; the model gives 1.202. Mean less model: 94 us on one join.
+  R86 J launched p50 200, p90 534: a log-normal through both has mean 268 us (+68 over the p50); *estimated*, the mean was not printed
+  R86 J launched p50 232, p90 740: a log-normal through both has mean 350 us (+117 over the p50); *estimated*, the mean was not printed
+  -> tail charge used here: +85 us per join (10 % / 90 %: +160 / +30), added to the slack (all threads wait).
+  the lead's row (S2 kg 1.614 on every shape, K1 12.95 beside and alone, Ag 30.1, 4 joins, no tail): 2,150 10.39 / 8.88 / 8.71 | 1,555 9.99 / 8.60 / 8.32
+  + K1 alone at 17.41 (R86 Z), beside S2 at 14.39                                                 2,150 10.76 / 9.20 / 9.01 | 1,555 10.33 / 8.88 / 8.59
+  + S2 by shape from the measured us (tall 1.428, wide 1.801 -> `down` on rows, square 1.614)     2,150 10.53 / 9.08 / 8.90 | 1,555 10.10 / 8.77 / 8.49
+  + 14 us per further queued kernel (grouped joins)                                               2,150 10.38 / 8.97 / 8.79 | 1,555 9.96 / 8.66 / 8.40
+  + tail 85 us per join  = stack (d), centre                                                      2,150 9.30 / 8.15 / 8.05 | 1,555 8.96 / 7.89 / 7.72
+    the same with one launch per tensor (7 per layer, as patch 0037)                              2,150 8.42 / 6.97 / 6.98 | 1,555 8.08 / 6.70 / 6.63
+  sustained state, GPU clock as in R86 block P's later cells (S2 follows the clock; rows are bus-bound until about 700 MHz):
+    stack (d) at 2150/676  8.76 / 7.68 / 7.60     stack (b) 7.90 / 7.09 / 7.17
+    stack (d) at 2150/540  8.24 / 7.25 / 7.17     stack (b) 7.95 / 7.13 / 7.22
+    stack (d) at 1555/676  8.46 / 7.49 / 7.29     stack (b) 7.59 / 6.86 / 6.84
+    stack (d) at 1555/540  7.98 / 7.07 / 6.87     stack (b) 7.56 / 6.83 / 6.82
+  check of the S2 clock rule against P cell 3 (S2 beside k1zm, GPU 540 to 676): measured 9,894 kernels in 10.00 s = 1011 us; alone at 840 it took 767 us; x 840 / 640 = 1006 us
+
+== 2. validation: the model's CPU-only pass against R86 part 2's nosub decode (*device*) ==
+  token ms by clock (median token of the report's per-clock rows):
+    Yi        A78 2,227: model  143.6, measured  133.5 (n 166); model / measured 1.076
+    Llama-2   A78 1,881: model  169.2, measured  152.6 (n 159); model / measured 1.109
+    Llama-2   A78 2,227: model  162.1, measured  149.5 (n 21); model / measured 1.084
+    Llama-2   A78 1,555: model  178.2, measured  173.0 (n 6); model / measured 1.030
+    DeepSeek  A78 1,881: model  169.5, measured  152.5 (n 140); model / measured 1.111
+    DeepSeek  A78 2,227: model  161.8, measured  151.2 (n 43); model / measured 1.070
+  decode tok/s at the measured clock mix: model 6.68 / 5.61 / 5.66 without the token-1 excess, 6.53 / 5.40 / 5.45 with it; measured 7.23 / 6.27 / 6.29
+    model / measured tok/s: 0.92 / 0.89 / 0.90 (token-1 excess 0) | 0.90 / 0.86 / 0.87 (with it)
+  Q4_0 bytes per mat-vec time in the measured decode: 27.0 / 26.7 / 26.7 GB/s; the model's CPU-alone rate in the lane (ca) at 2,150 is 25.4 to 25.5, at 1,555 24.4
+  reading: exact at 1,555 by construction (R81); 7 to 11 % too slow at 1,785 and 2,150. The clock helps the CPU more than the model's coupling says.
+  the lane model against block P (K1 beside GPU rows): its bus rule gave the CPU 19.5 GB/s, so K1 kept its 16.6; measured 12.95 (0.78). Dense CPU rows beside the GPU were not measured in R86 (R76: 20.7; model 18.1).
+  carried into the band: +-5 % on ms per token (10 / 90 %), centre unchanged; and the share of the modelled gain realised, 0.6 / 0.85 / 1.0 (judgement; R85 -> R86 b1s realised 0.3 to 0.55 of its predicted gain, K1 beside the GPU 0.78 of its rate).
+
+== 3. stacks ==
+  CPU only in the model, + H1, token-1 excess 0:  2,150 6.81 / 5.88 / 6.02 | 1,555 6.18 / 5.36 / 5.46   (measured today, b1s, gated start: 7.55 / 6.44 / 6.53)
+  (a) stage 1 as built: plain 18-byte blocks wrapped in place, one launch per tensor, CPU rows stock, no KS. The GPU rate of the plain kernel is the unknown:
+      plain kernel  1.88 GB/s: 2,150 7.01 / 6.05 / 6.19 | 1,555 6.54 / 5.68 / 5.75 | GPU share of the body 0.00 / 0.00 / 0.00   <- R69's naive plain kernel (*device*)
+      plain kernel  5.00 GB/s: 2,150 7.01 / 6.05 / 6.19 | 1,555 6.54 / 5.68 / 5.75 | GPU share of the body 0.00 / 0.00 / 0.00
+      plain kernel  8.00 GB/s: 2,150 7.01 / 6.05 / 6.19 | 1,555 6.54 / 5.68 / 5.75 | GPU share of the body 0.00 / 0.00 / 0.00
+      plain kernel 12.00 GB/s: 2,150 7.01 / 6.05 / 6.19 | 1,555 6.54 / 5.68 / 5.75 | GPU share of the body 0.00 / 0.00 / 0.00
+      plain kernel 16.00 GB/s: 2,150 7.01 / 6.05 / 6.19 | 1,555 6.62 / 5.73 / 5.80 | GPU share of the body 0.00 / 0.00 / 0.00
+      plain kernel 20.00 GB/s: 2,150 7.30 / 6.27 / 6.39 | 1,555 6.90 / 5.95 / 6.01 | GPU share of the body 0.36 / 0.31 / 0.31
+      plain kernel 24.23 GB/s: 2,150 7.62 / 6.50 / 6.61 | 1,555 7.22 / 6.17 / 6.22 | GPU share of the body 0.39 / 0.33 / 0.33
+      a GPU share of 0 means the design leaves every row on the CPU: the lane is then CPU-only + H1 + PD.
+
+  reference for the realised-gain factor: 2,150 state = today's measured 7.55 / 6.44 / 6.53; 1,555 state = the model's CPU-only + H1 + PD, x 1.03 for b1s: 6.36 / 5.52 / 5.62
+
+  (b) dense GPU rows from a re-laid copy, CPU rows stock dense, KS, launched joins
+    state 2150: model centre (GPU 840, grouped joins, tail in) 8.24 / 7.41 / 7.47 | one launch per tensor 7.62 / 6.50 / 6.61 | GPU states 840: 8.24 / 7.41 / 7.47; 676: 7.90 / 7.09 / 7.17
+       band (median; 80 %): 7.73 (7.16 to 8.38) / 6.79 (6.15 to 7.46) / 6.87 (6.26 to 7.51)
+       GPU copy 1.63 / 1.95 / 1.81 GB (share of the body 0.52 / 0.53 / 0.53)
+       P(faster than today's on all three) 0.64; P(at least 5 % faster on all three) 0.33; per subject 0.65 / 0.75 / 0.75
+       slowest subject: P 0.6 value 6.66, P 0.5 value 6.79, P 0.3 value 7.07, P 0.8 value 6.36
+       P(slowest subject at or above x): 6.5: 0.71, 7.0: 0.35, 7.5: 0.09, 8.0: 0.01, 8.5: 0.00
+       sensitivity tail  10 % / 90 % value, ms per token: +8.0 / +9.9 / +9.3 | -7.3 / -7.3 / -6.8
+       sensitivity gbus  10 % / 90 % value, ms per token: +0.7 / +0.7 / +0.9 | -0.4 / -0.8 / -0.4
+       sensitivity S     10 % / 90 % value, ms per token: +5.4 / +6.3 / +6.2 | -1.5 / -2.0 / -1.6
+    state 1555: model centre (GPU 840, grouped joins, tail in) 7.90 / 7.15 / 7.12 | one launch per tensor 7.22 / 6.17 / 6.22 | GPU states 840: 7.90 / 7.15 / 7.12; 676: 7.59 / 6.86 / 6.84; 540: 7.56 / 6.83 / 6.82
+       band (median; 80 %): 7.15 (6.58 to 7.85) / 6.36 (5.71 to 7.05) / 6.38 (5.78 to 7.03)
+       GPU copy 1.67 / 1.98 / 1.86 GB (share of the body 0.54 / 0.54 / 0.54)
+       slowest subject: P 0.6 value 6.22, P 0.5 value 6.36, P 0.3 value 6.64, P 0.8 value 5.91
+       P(slowest subject at or above x): 6.5: 0.40, 7.0: 0.11, 7.5: 0.01, 8.0: 0.00, 8.5: 0.00
+
+  (c) = b + column rule on the CPU rows as K1 strips (GPU rows dense)
+    state 2150: model centre (GPU 840, grouped joins, tail in) 8.51 / 7.60 / 7.59 | one launch per tensor 7.94 / 6.67 / 6.70 | GPU states 840: 8.51 / 7.60 / 7.59; 676: 8.30 / 7.40 / 7.40
+       band (median; 80 %): 8.10 (7.53 to 8.82) / 7.03 (6.37 to 7.76) / 7.05 (6.40 to 7.74)
+       GPU copy 1.52 / 1.87 / 1.76 GB (share of the body 0.49 / 0.51 / 0.51)
+       P(faster than today's on all three) 0.83; P(at least 5 % faster on all three) 0.59; per subject 0.89 / 0.87 / 0.84
+       slowest subject: P 0.6 value 6.89, P 0.5 value 7.03, P 0.3 value 7.32, P 0.8 value 6.58
+       P(slowest subject at or above x): 6.5: 0.84, 7.0: 0.52, 7.5: 0.20, 8.0: 0.04, 8.5: 0.00
+       sensitivity tail  10 % / 90 % value, ms per token: +6.5 / +9.7 / +9.3 | -7.3 / -7.3 / -6.8
+       sensitivity gbus  10 % / 90 % value, ms per token: +2.7 / +3.0 / +3.3 | -2.2 / -2.0 / -1.7
+       sensitivity S     10 % / 90 % value, ms per token: +0.0 / +0.7 / +0.3 | +0.0 / +0.0 / +0.0
+       sensitivity k1b   10 % / 90 % value, ms per token: +3.3 / +3.6 / +3.8 | -3.7 / -3.7 / -3.3
+    state 1555: model centre (GPU 840, grouped joins, tail in) 8.24 / 7.39 / 7.30 | one launch per tensor 7.64 / 6.42 / 6.38 | GPU states 840: 8.24 / 7.39 / 7.30; 676: 8.03 / 7.22 / 7.10; 540: 7.57 / 6.77 / 6.66
+       band (median; 80 %): 7.49 (6.86 to 8.28) / 6.57 (5.88 to 7.36) / 6.49 (5.84 to 7.23)
+       GPU copy 1.54 / 1.89 / 1.77 GB (share of the body 0.50 / 0.52 / 0.52)
+       slowest subject: P 0.6 value 6.35, P 0.5 value 6.49, P 0.3 value 6.79, P 0.8 value 6.05
+       P(slowest subject at or above x): 6.5: 0.49, 7.0: 0.19, 7.5: 0.04, 8.0: 0.00, 8.5: 0.00
+
+  (d) = c + S2 on the GPU (tall and square shapes; `down` stays on rows; the rule on every row)
+    state 2150: model centre (GPU 840, grouped joins, tail in) 9.30 / 8.15 / 8.05 | one launch per tensor 8.42 / 6.97 / 6.98 | GPU states 840: 9.30 / 8.15 / 8.05; 676: 8.76 / 7.68 / 7.60
+       band (median; 80 %): 8.45 (7.72 to 9.36) / 7.26 (6.48 to 8.10) / 7.25 (6.52 to 8.03)
+       GPU copy 1.64 / 1.92 / 1.81 GB (share of the body 0.53 / 0.53 / 0.53)
+       P(faster than today's on all three) 0.89; P(at least 5 % faster on all three) 0.74; per subject 0.95 / 0.91 / 0.90
+       slowest subject: P 0.6 value 7.08, P 0.5 value 7.24, P 0.3 value 7.57, P 0.8 value 6.72
+       P(slowest subject at or above x): 6.5: 0.89, 7.0: 0.65, 7.5: 0.34, 8.0: 0.11, 8.5: 0.02
+       sensitivity tail  10 % / 90 % value, ms per token: +8.7 / +9.9 / +9.3 | -7.3 / -7.3 / -6.8
+       sensitivity gbus  10 % / 90 % value, ms per token: +0.5 / +1.6 / +1.4 | -0.5 / -0.6 / -1.0
+       sensitivity S     10 % / 90 % value, ms per token: +0.0 / +0.8 / +0.7 | +0.0 / +0.0 / +0.0
+       sensitivity k1b   10 % / 90 % value, ms per token: +2.9 / +3.6 / +3.3 | -2.5 / -2.7 / -2.9
+       sensitivity s2    10 % / 90 % value, ms per token: +2.2 / +1.7 / +1.6 | -1.3 / -0.8 / -0.8
+    state 1555: model centre (GPU 840, grouped joins, tail in) 8.96 / 7.89 / 7.72 | one launch per tensor 8.08 / 6.70 / 6.63 | GPU states 840: 8.96 / 7.89 / 7.72; 676: 8.46 / 7.49 / 7.29; 540: 7.98 / 7.07 / 6.87
+       band (median; 80 %): 7.77 (7.02 to 8.73) / 6.77 (5.99 to 7.66) / 6.65 (5.95 to 7.46)
+       GPU copy 1.66 / 1.96 / 1.82 GB (share of the body 0.53 / 0.54 / 0.53)
+       slowest subject: P 0.6 value 6.49, P 0.5 value 6.65, P 0.3 value 6.98, P 0.8 value 6.17
+       P(slowest subject at or above x): 6.5: 0.60, 7.0: 0.29, 7.5: 0.09, 8.0: 0.02, 8.5: 0.00
+
+== 4. memory (GB = 1e9 bytes; *estimated* from the designs above and the *device* residency numbers quoted in the memo) ==
+  (b) GPU copy as kgsl pages 1.90 / 2.27 / 2.11 | CPU strips (anonymous) 0.00 / 0.00 / 0.00 | served pages still read 1.70 / 1.81 / 1.96 | total 3.60 / 4.08 / 4.07 | pinned or anonymous 1.90 / 2.27 / 2.11 | above today's 0.27 / 0.32 / 0.30
+      if the GPU's served rows also had to stay resident: 5.23 / 6.02 / 5.87
+      at a GPU share of 0.34: kgsl 1.24 / 1.45 / 1.35, total 3.51 / 3.96 / 3.96
+  (c) GPU copy as kgsl pages 1.77 / 2.19 / 2.05 | CPU strips (anonymous) 1.59 / 1.77 / 1.66 | served pages still read 0.22 / 0.11 / 0.35 | total 3.58 / 4.06 / 4.06 | pinned or anonymous 3.37 / 3.96 / 3.71 | above today's 0.25 / 0.31 / 0.29
+      if the GPU's served rows also had to stay resident: 6.70 / 7.71 / 7.47
+      at a GPU share of 0.34: kgsl 1.24 / 1.45 / 1.35, total 3.51 / 3.96 / 3.96
+  (d) GPU copy as kgsl pages 1.91 / 2.24 / 2.11 | CPU strips (anonymous) 1.47 / 1.72 / 1.61 | served pages still read 0.22 / 0.11 / 0.35 | total 3.60 / 4.07 / 4.07 | pinned or anonymous 3.39 / 3.96 / 3.72 | above today's 0.27 / 0.32 / 0.30
+      if the GPU's served rows also had to stay resident: 6.72 / 7.72 / 7.48
+      at a GPU share of 0.34: kgsl 1.24 / 1.45 / 1.35, total 3.51 / 3.96 / 3.96
+  held on this phone (*device*): 3.4 GB anonymous (R72 anon34); 0.85 GPU + 2.6 anonymous (R74); 1.50 GPU (1.75 kgsl) + 2.6 anonymous, VmRSS 4.11, MemAvailable 0.41 to 0.51 after (R75 x4r);
+     3.33 / 3.75 / 3.77 file-backed in all 36 scored decodes of R86 part 2. Not held: 4.2 GB anonymous (R72 anon42).

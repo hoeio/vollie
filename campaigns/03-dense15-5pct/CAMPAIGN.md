@@ -194,3 +194,4 @@ Lead's reading:
 - **Arm L counts for the lowered goal.** This changes the 2026-11-27 rule ("the goal is judged on A") for arm L only. Choice A and arm A′ are unchanged; every number names its arm.
 - **Residency gate (told to the owner with the question):** a run counts as a speed only if the served pages it reads and the copies stay in memory through the run; otherwise it is "not resident".
 - The size of the copies is written in each pre-registration. Budget +5 % at both settings is unchanged.
+- *Correction 2026-12-24 (lead, from `reports/memo-31-work/bonnie-lane31.md` section 5):* the GPU copy is 1.5 to 2.0 GB at the share the lane needs (about 0.5), not 1.1 to 1.2 GB (*estimated*). The owner decided on the smaller figure and has been told of the larger one.

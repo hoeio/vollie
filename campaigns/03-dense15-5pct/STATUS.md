@@ -1462,3 +1462,13 @@ Owner's words and the lead's reading are at the end of [CAMPAIGN.md](CAMPAIGN.md
 New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derived in-memory copies, and its speed counts for the lowered goal, with a residency gate. Tom's stage 2 follows the branch with copies; Bonnie prices the memory. The goal number is still open.
 
 | 2026-12-24 | 144 (lead) | Owner allows derived copies for the lane and counts them for the goal: arm L. |
+
+## Update 2026-12-24 (memo-31: Bonnie's lane price)
+
+[reports/memo-31-work/bonnie-lane31.md](reports/memo-31-work/bonnie-lane31.md), output reproduced by the lead. Everything here is *estimated* or judgement.
+- **The 10.39 / 8.88 / 8.71 in R86-result.md is too high:** it leaves out the joins' slow tail. Repriced centre 9.30 / 8.15 / 8.05; with the judgement factors the median is **8.45 / 7.26 / 7.25** (2,150 state, full stack d).
+- Dense GPU rows only (stack b, no column rule): 7.73 / 6.79 / 6.87. Today: 7.55 / 6.44 / 6.53 (*device*).
+- Memory: 3.6 / 4.1 / 4.1 GB in all, against 4.11 GB held once (R75) and 4.2 GB not held (R72). P(resident on all three) about 0.5 to 0.55. The GPU's served pages must be left cold.
+- Her goal number: **7.0** on each (P 0.65 if resident, about 0.36 jointly). The lead proposes a number to the owner when Ebony's and Tom's reports are in.
+
+| 2026-12-24 | 145 (lead) | Bonnie's lane price filed: median 8.45 / 7.26 / 7.25, memory at the edge on two subjects, goal number 7.0 suggested; copy size corrected to 1.5 to 2.0 GB. |

@@ -91,3 +91,5 @@ subjects, and only Yi has it. **T: tokens equal on all three.**
 
 Best measured decode in this round: 7.55 / 6.44 / 6.53 tok/s (*device*, b1s, median of 6). The best lane the measured parts support: 10.39 / 8.88 / 8.71 (*estimated*, not built).
 The goal is 12 on each. **It is out of reach with every lever priced so far, on all three subjects.** The direction is the owner's decision.
+
+*Correction 2026-12-24 (lead): the lane price 10.39 / 8.88 / 8.71 above is too high; it leaves out the tail of the joins. See `memo-31-work/bonnie-lane31.md` (centre 9.30 / 8.15 / 8.05, median 8.45 / 7.26 / 7.25, estimated).*
