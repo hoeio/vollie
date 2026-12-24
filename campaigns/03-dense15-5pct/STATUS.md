@@ -1410,3 +1410,10 @@ Chain (`lead_chain30b.sh`): E30-3 on DeepSeek, T48 references, T54, E30-1. The n
 **Next:** R86 (owner: token for kit r52, tag `prereg-R86` on `8875741`, run). HS gets no runtime work and the owner is not asked about its table until R86 shows K alive. No host test is queued; no follow-up round is opened (rule of 2026-11-26).
 
 | 2026-12-24 | 138 (lead) | T48 kill, T54 closes DT, E30-3 between; 12 on all three now depends on R86's K; laptop queue empty. |
+
+## Update 2026-12-24 (kit r52 uploaded)
+
+Kit r52 is on `HoeioUser/vollie-kits` as `r52/` (APK, `BUILD-r52.txt`, `SHA256SUMS`; Hugging Face commit `86108a46`). All three files were downloaded again and match the hashes in the R86 pre-registration, section 6 (APK `90ee9966…5803`).
+**Waiting for the owner:** tag `prereg-R86` on `8875741`, then the R86 run (pre-registration section 5).
+
+| 2026-12-24 | 139 (lead) | Kit r52 uploaded and verified by re-download; R86 waits for the tag and the run. |
