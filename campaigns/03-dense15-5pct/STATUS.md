@@ -1482,3 +1482,15 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 - Handed to Tom, after his running checks: E31-1 and E31-3 (host), and E31-2 as an optional cell in the first lane probe. E31-4 and E31-5 wait for the owner.
 
 | 2026-12-24 | 146 (lead) | Ebony's memo-31 lane filed: no route back to 12; K1g and GD handed to Tom as tests; W2b waits for the owner's word. |
+
+**Update 2026-12-25 (lead, log row 147): Tom's lane work filed, memo-31 closed** ([memo-31](reports/memo-31-lane-and-ideas.md)). The lead recomputed Tom's gates from the raw logs.
+
+- Done: tag `prereg-R86` is on the remote at `8875741` (owner, 2026-12-24); it is no longer waited for.
+- 0037 on the served models (*host*): knob unset identical in 9 of 9 cells (40 chunks); GPU = emulation with 0 mismatches; emulated lane ÷ stock 0.9982 / 1.0010 / 0.9995 at 40 chunks, `-ub 1`. A screen; the full-set gate is not started.
+- 0038, the first phone cell (identity, copy at design size, CPU rows beside the GPU, 30 s residency), is written and host-checked. Not in a kit; app wiring and parser are open.
+- E31-1 (K1g = K1) passes. E31-3 (rule on the GPU's rows only) is running on the laptop; no result yet.
+- Caution: stock `-ub 1` perplexity depends on `-t`; both sides of a gate use the same `-t`.
+- **Waiting for the owner:** (1) the goal number, proposed 7.0 tok/s on each subject; (2) whether width 2 may be reopened, first as a cost measurement only.
+- **Next (lead):** write the number into CAMPAIGN.md, pre-register R87 around 0038, build kit r54, then upload.
+
+| 2026-12-25 | 147 (lead) | Tom's lane checks pass on the host, 0038 written, memo-31 closed; goal number 7.0 and width 2 put to the owner; E31-3 running. |

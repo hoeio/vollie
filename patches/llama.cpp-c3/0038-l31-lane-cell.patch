@@ -1,0 +1,286 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -8591,6 +8591,258 @@ void r86(Out & o, const char * blk, const char * dir) {
+     therm(o, blk, "after");
+     if (live) { o.tee = nullptr; fclose(live); }
+ }
++
++// ---- 0038 (memo-31, Tom): block l31, the lane's first phone cell for arm L (probe only, off unless VOLLIE_C3_L31=1)
++// No graph calls this. Cells:
++//   id    Adreno bit-identity of the re-laid row kernel with 0006's emulation (vollie-x3emu.h vollie_x3emu_row_ref_t, ported
++//         below): "up" = upstream's gemv_noshuffle_q4_0_f32 with upstream's options (the kernel R84 / R86 P measured), "nm" = the
++//         same source with "#pragma OPENCL FP_CONTRACT OFF" first and without -cl-mad-enable, "bad" = a broken control (low
++//         nibble decoded as (w & 15) ^ 1) that must mismatch. Each against mode 2 (multiply and add rounded apart) and mode 1 (fma),
++//         rows compared bit for bit; scale modes file-like / finite up to 8188 / subnormal / +-0 and +-8188, inputs normal / tiny / large.
++//   src   VOLLIE_C3_L31_FILE = a served model file (the app passes its path). Its bytes are cut into 25,362,432 B chunks (one
++//         11008 x 4096 Q4_0 matrix each; the content is treated as Q4_0 rows, so values are arbitrary, rates are not); rows
++//         [0, g) of every chunk are the GPU's, [g, 11008) the CPU's, g = VOLLIE_C3_L31_SPLIT (0.5) x 11008 rounded down to 128.
++//         VOLLIE_C3_L31_SRC_GB limits the span used (default the whole file). No file: only `id` runs (void=nofile).
++//   copy  the GPU's rows of every chunk re-laid (upstream's noshuffle layout, as 0005's make_hmat) into device buffers
++//         (COPY_HOST_PTR): the design size of arm L (about 1.9 GB for a 3.8 GB file at 0.5). Building stops early if MemAvailable
++//         falls under VOLLIE_C3_L31_MINAVAIL_MB (400). Then the GPU's served pages get MADV_COLD (VOLLIE_C3_L31_DROP=cold, default;
++//         pageout or none), and the CPU's ranges are touched once (one byte per page), as the kit's touch would do for them only.
++//   rate  10 s cells (VOLLIE_C3_L31_SECS), ABBA: G, Cn, Cb, Pn, Pb, Pb, Pn, Cb, Cn, G, then Gnm. G = the GPU row kernel alone over all
++//         copies; Cn / Cb = four CPU threads (cpus 4-7, pins held, 0036's pin_hold) on the CPU's file-backed rows with 0017's no-sub
++//         dot / 0035's b1s (d84's copies); Pn / Pb = both at once. GPU dispatches: 0029/0030's pre-flight, batches inside the cap,
++//         deadline on every wait, a launch over the cap voids the cell.
++//   res   Pn for 30 s (VOLLIE_C3_L31_RES_SECS), a mem line every 5 s.
++// Every cell prints major / minor faults, and the mem lines print RssAnon, RssFile, VmSwap, MemAvailable, SwapFree, kgsl
++// (page_alloc and /sys/class/kgsl/kgsl/proc/<pid>/*), zram mm_stat, and mincore() resident fractions of the CPU's and the GPU's
++// served ranges. VOLLIE_C3_R86_TEST=kbad:l31 (0036's host hook, never set by the app) puts the broken kernel in place of "up" in `id`.
++bool l31on() { const char * k = getenv("VOLLIE_C3_L31"); return k && !strcmp(k, "1"); }
++double l31f(const char * n, double d) { const char * e = getenv(n); return e && *e ? atof(e) : d; }
++long st_kb(const char * file, const char * key) {
++    FILE * f = fopen(file, "r"); if (!f) return -1; char l[256]; long v = -1; const size_t n = strlen(key);
++    while (fgets(l, sizeof l, f)) if (!strncmp(l, key, n) && l[n] == ':') { v = atol(l + n + 1); break; }
++    fclose(f); return v;
++}
++std::string kgsl_proc() {
++    char p[96]; snprintf(p, sizeof p, "/sys/class/kgsl/kgsl/proc/%d", (int) getpid()); DIR * d = opendir(p); if (!d) return "e" + std::to_string(errno);
++    std::string r; for (dirent * e; (e = readdir(d));) { if (e->d_name[0] == '.') continue; r += (r.empty() ? "" : ";") + std::string(e->d_name) + ":" + san(rdl((std::string(p) + "/" + e->d_name).c_str()), 24); }
++    closedir(d); return r.empty() ? "-" : r;
++}
++typedef std::vector<std::pair<size_t, size_t>> Ranges;   // [offset, length) inside the mapping
++double resid(const uint8_t * map, const Ranges & rg) {
++    const size_t pg = (size_t) sysconf(_SC_PAGESIZE); size_t tot = 0, in = 0; std::vector<unsigned char> v;
++    for (const auto & r : rg) {
++        const uintptr_t a = ((uintptr_t) map + r.first) & ~(uintptr_t)(pg - 1), e = ((uintptr_t) map + r.first + r.second + pg - 1) & ~(uintptr_t)(pg - 1);
++        v.resize((e - a) / pg);
++#if defined(__APPLE__)
++        if (mincore((void *) a, e - a, (char *) v.data())) return -1;
++#else
++        if (mincore((void *) a, e - a, v.data())) return -1;
++#endif
++        for (unsigned char c : v) in += c & 1; tot += v.size();
++    }
++    return tot ? (double) in / tot : -1;
++}
++struct L31M { const uint8_t * map = nullptr; Ranges cpu, gpu; };
++void memline(Out & o, const char * when, const L31M & m) {
++    struct rusage ru; getrusage(RUSAGE_SELF, &ru);
++    o.line("l31 mem when=%s rss_anon_kb=%ld rss_file_kb=%ld vm_swap_kb=%ld mem_avail_kb=%ld swap_free_kb=%ld majflt=%ld minflt=%ld cpu_resident=%.4f gpu_served_resident=%.4f "
++           "kgsl_page_alloc=%s kgsl_proc=%s zram_mm_stat=%s", when, st_kb("/proc/self/status", "RssAnon"), st_kb("/proc/self/status", "RssFile"), st_kb("/proc/self/status", "VmSwap"),
++           st_kb("/proc/meminfo", "MemAvailable"), st_kb("/proc/meminfo", "SwapFree"), (long) ru.ru_majflt, (long) ru.ru_minflt, m.map ? resid(m.map, m.cpu) : -1.0, m.map ? resid(m.map, m.gpu) : -1.0,
++           san(kg("page_alloc"), 24).c_str(), kgsl_proc().c_str(), san(rdl("/sys/block/zram0/mm_stat"), 120).c_str());
++}
++// rows [0, M) of plain Q4_0 rows (K inputs) into upstream's noshuffle layout (0005 make_hmat's conversion, from bytes)
++void hm_from(HMat & h, const uint8_t * rows, int M, int K) {
++    const int nb = K / QK; h.M = M; h.kin = K; h.w.clear(); h.q.assign((size_t) K / 4 * M, 0); h.d.assign((size_t) nb * M, 0);
++    for (int i = 0; i < M; i++) for (int b = 0; b < nb; b++) {
++        const uint8_t * blk = rows + ((size_t) i * nb + b) * 18; uint8_t q8[16];
++        for (int j = 0; j < 8; j++) { const uint8_t x0 = blk[2 + 2 * j], x1 = blk[2 + 2 * j + 1]; q8[j] = (uint8_t)((x0 & 0x0F) | ((x1 & 0x0F) << 4)); q8[j + 8] = (uint8_t)(((x0 & 0xF0) >> 4) | (x1 & 0xF0)); }
++        uint16_t dd; memcpy(&dd, blk, 2); h.d[(size_t) b * M + i] = dd;
++        for (int j = 0; j < 8; j++) h.q[(size_t)(b * 8 + j) * M + i] = (uint16_t)(q8[2 * j] | q8[2 * j + 1] << 8);
++    }
++}
++// 0006's reference (vollie_x3emu_row_ref_t, Q4_0): weight = half((q - 8) d), four partials by block mod 4, ((a0 + a1) + a2) + a3
++float emu_row(const uint8_t * row, const float * x, int nb, int mode) {
++    float acc[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
++    for (int k = 0; k < nb; k++) {
++        const uint8_t * b = row + (size_t) k * 18; uint16_t dh; memcpy(&dh, b, 2); const float d = f16(dh); float * a = &acc[k & 3];
++        for (int i = 0; i < 32; i++) {
++            const int q = i < 16 ? (b[2 + i] & 0xF) : (b[2 + i - 16] >> 4);
++            const float w = f16(h16((float)(q - 8) * d));
++            if (mode == 1) *a = fmaf(w, x[k * 32 + i], *a); else { const float p = w * x[k * 32 + i]; *a = *a + p; }
++        }
++    }
++    return ((acc[0] + acc[1]) + acc[2]) + acc[3];
++}
++// scales: 0 file-like (0.002..0.022), 1 any finite fp16 with |d| <= 8188 (so (q - 8) d stays finite in half: 8 x 8188 = 65504),
++// 2 subnormal, 3 +-0 / +-8188 / file-like mixed
++uint16_t l31_scale(Rng & r, int m) {
++    uint16_t h;
++    if (m == 1) { do h = (uint16_t) r.u(); while ((h & 0x7c00) == 0x7c00 || std::fabs(f16(h)) > 8188.0f); return h; }
++    if (m == 2) return (uint16_t)((r.u() & 0x3ff) | (r.u() & 0x8000));
++    if (m == 3) { const uint32_t u = r.u() % 4; if (u == 0) return (r.u() & 1) ? 0x8000 : 0x0000; if (u == 1) return h16((r.u() & 1) ? -8188.0f : 8188.0f); }
++    const float v = (0.002f + 0.02f * (float)(r.u() & 1023) / 1023.f) * ((r.u() & 1) ? 1.f : -1.f); return h16(v);
++}
++std::string l31_om(Gpu & g) {   // the row kernel's options: GpuK::make's (upstream's on the device, T44's shim on the host)
++#if defined(VOLLIE_R46_HOST_TEST)
++    (void) g; return "-cl-std=CL1.2 -DHOST_SHIM -cl-mad-enable -DSIMDGROUP_WIDTH=64";
++#else
++    return kopts(g, KERNS[0]);
++#endif
++}
++std::string l31_nmopt(Gpu & g) { std::string s = l31_om(g); for (size_t i; (i = s.find("-cl-mad-enable")) != std::string::npos;) s.erase(i, 14); return s; }
++const std::string & l31_nmsrc() { static const std::string s = std::string("#pragma OPENCL FP_CONTRACT OFF\n") + SRC_M; return s; }
++void l31_id(Gpu & g, Out & o, const std::string & dir, GpuK & G, H knm) {
++    const std::string om = l31_om(g), onm = l31_nmopt(g), & snm = l31_nmsrc();
++    std::string sbad = SRC_M; { const std::string a = "#define NIB0(w) (w & 0x000F)"; const size_t i = sbad.find(a); if (i != std::string::npos) sbad.replace(i, a.size(), "#define NIB0(w) ((w & 0x000F) ^ 1)"); else o.line("l31 id error=bad_source"); }
++    P46 pbad = build(g, o, dir, "l31bad", sbad.c_str(), om.c_str()); const H kbad = kern(g, pbad, "kernel_gemv_noshuffle_q4_0_f32");
++    (void) onm; (void) snm;
++    o.line("l31 id src kern=bad bytes=%zu sha256=%s", sbad.size(), sha256(sbad).c_str());
++    const bool inj = test().kbad == "l31";
++    struct KK { const char * name; H k; } ks[3] = { { "up", inj ? kbad : G.row() }, { "nm", knm }, { "bad", kbad } };
++    const int M = 512, shapes[2] = { 4096, 11008 }; bool hung = false;
++    struct Cfg { int sm, xm; const char * id; } cfg[6] = { { 0, 0, "file_normal" }, { 1, 0, "finite8188_normal" }, { 2, 0, "subnormal_normal" }, { 3, 0, "zero_8188_normal" }, { 0, 1, "file_tiny" }, { 0, 2, "file_large" } };
++    for (int K : shapes) for (const Cfg & c : cfg) {
++        if (hung) break;
++        const int nb = K / QK; Rng r(31000 + 7 * K + c.sm * 3 + c.xm); std::vector<uint8_t> w((size_t) M * nb * 18);
++        for (size_t b = 0; b < (size_t) M * nb; b++) { const uint16_t s = l31_scale(r, c.sm); memcpy(&w[b * 18], &s, 2); for (int j = 0; j < 16; j += 8) { const uint64_t v = r.u(); memcpy(&w[b * 18 + 2 + j], &v, 8); } }
++        std::vector<float> x = xin(K, c.sm * 10 + c.xm); for (float & v : x) v *= c.xm == 1 ? 1e-30f : c.xm == 2 ? 1e4f : 1.0f;
++        HMat h; hm_from(h, w.data(), M, K); GMat gm; XIn xr; cl_int e = up(g, gm, h); H dst = nullptr;
++        if (!e) e = xin_img(g, xr, x); if (!e) dst = buf(g, (size_t) M * 4, nullptr, e);
++        std::vector<float> r2(M), r1(M); for (int i = 0; i < M; i++) { r2[i] = emu_row(&w[(size_t) i * nb * 18], x.data(), nb, 2); r1[i] = emu_row(&w[(size_t) i * nb * 18], x.data(), nb, 1); }
++        long nan_ref = 0; for (float v : r2) nan_ref += std::isnan(v);
++        for (const KK & kk : ks) {
++            if (!kk.k || e) { o.line("l31 id cell k=%d cfg=%s kern=%s void=%s err=%d", K, c.id, kk.name, e ? "alloc" : "absent", e); continue; }
++            const PF f = preflight(g, [&](const GL & l, H * ev) { return lrow(g, kk.k, gm, xr, dst, (int) l.n, nullptr, ev); }, kept(x, 1.0));
++            if (f.hang) { hung = true; o.line("l31 id hang k=%d cfg=%s kern=%s at=pf", K, c.id, kk.name); break; }
++            if (f.trip) { o.line("l31 id cell k=%d cfg=%s kern=%s void=cap proj_us=%.1f", K, c.id, kk.name, f.proj); continue; }
++            const std::vector<float> y = once(g, [&](H * ev) { return lrow(g, kk.k, gm, xr, dst, K, nullptr, ev); }, dst, M, hung);
++            if (hung) { o.line("l31 id hang k=%d cfg=%s kern=%s at=num", K, c.id, kk.name); break; }
++            long m2 = 0, m1 = 0, nanb = 0;
++            for (int i = 0; i < M; i++) { const bool bn = std::isnan(y[i]) && std::isnan(r2[i]); nanb += bn; m2 += !bn && memcmp(&y[i], &r2[i], 4) != 0; m1 += !(std::isnan(y[i]) && std::isnan(r1[i])) && memcmp(&y[i], &r1[i], 4) != 0; }
++            const bool ctl = !strcmp(kk.name, "bad");
++            o.line("l31 id cell k=%d m=%d cfg=%s kern=%s mis_mode2=%ld mis_mode1=%ld nan_both=%ld nan_ref=%ld pf_us=%.2f %s=%s", K, M, c.id, kk.name, m2, m1, nanb, nan_ref, f.us,
++                   ctl ? "caught" : "match", ctl ? (m2 > 0 && m1 > 0 ? "1" : "0") : m2 == 0 ? "mode2" : m1 == 0 ? "mode1" : "none");
++        }
++        release(g, gm); rel(g, xr.img); rel(g, xr.b); rel(g, dst);
++    }
++    if (kbad) g.cl.ReleaseKernel(kbad); if (pbad.prg) g.cl.ReleaseProgram(pbad.prg);
++}
++// one CPU worker: holds cpu, walks the CPU's rows of its chunks (chunk slot, slot + nslot, ...) with d84's dot k (1 no-sub, 2 b1s)
++struct LW { double b = 0; long calls = 0, offc = 0; Pin pin; };
++void l31_cpu(const uint8_t * map, const std::vector<size_t> & offs, int grows, int cpu, int slot, int nslot, int k, std::atomic<int> & ph, LW & w) {
++    constexpr int N = 4096, NB = N / QK, MR = 11008; const size_t rb = (size_t) NB * 18;
++    w.pin = pin_hold(cpu); d84::G gg; std::vector<d84::block_q8_0> y(NB); d84::fill_y(gg, y.data(), NB, 0, 0);
++    std::vector<int32_t> c(4 * NB); std::vector<float> dy(NB), out(MR);
++    d84::prep(N, y.data(), c.data(), dy.data(), k == 2 ? d84::MAGIC : 0);
++    size_t i = (size_t) slot < offs.size() ? slot : 0;
++    while (ph.load() < 2) {
++        const uint8_t * base = map + offs[i];
++        for (long r0 = grows; r0 < MR && ph.load() < 2; r0 += 64) {
++            const long r1 = std::min<long>(r0 + 64, MR); d84::rows_k(k, N, base, rb, r0, r1, y.data(), c.data(), dy.data(), out.data());
++            if (ph.load() == 1) { w.b += (double)(r1 - r0) * rb; w.calls++; }
++        }
++        if (off(cpu, where())) w.offc++;
++        i += nslot; if (i >= offs.size()) i = (size_t) slot < offs.size() ? slot : 0;
++    }
++}
++void l31(Out & o, const std::string & dir) {
++    cond(o);
++    Gpu g; if (!g.init()) { o.line("l31 error=%s", g.err.c_str()); return; }
++    XC.load(g); info(g, o, "l31"); Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, false);
++    L31M mm; memline(o, "start", mm);
++    const std::string onm = l31_nmopt(g); P46 pnm = build(g, o, dir, "l31nm", l31_nmsrc().c_str(), onm.c_str()); const H knm = kern(g, pnm, "kernel_gemv_noshuffle_q4_0_f32");
++    o.line("l31 src kern=nm bytes=%zu sha256=%s opts=%s built=%d", l31_nmsrc().size(), sha256(l31_nmsrc()).c_str(), san(onm, 300).c_str(), knm ? 1 : 0);
++    l31_id(g, o, dir, G, knm);
++    const char * fp = getenv("VOLLIE_C3_L31_FILE");
++    auto fin = [&] { if (knm) g.cl.ReleaseKernel(knm); if (pnm.prg) g.cl.ReleaseProgram(pnm.prg); G.release(g); };
++    if (!fp || !*fp) { o.line("l31 src void=nofile"); fin(); return; }
++    const int fd = open(fp, O_RDONLY); struct stat sb; if (fd < 0 || fstat(fd, &sb)) { o.line("l31 src void=open errno=%d", errno); if (fd >= 0) close(fd); fin(); return; }
++    const char * bn = strrchr(fp, '/'); bn = bn ? bn + 1 : fp;
++    const size_t fsz = (size_t) sb.st_size; uint8_t * map = (uint8_t *) mmap(nullptr, fsz, PROT_READ, MAP_SHARED, fd, 0); close(fd);
++    if (map == MAP_FAILED) { o.line("l31 src void=mmap errno=%d", errno); fin(); return; }
++    constexpr int K = 4096, MR = 11008; const size_t rb = (size_t)(K / QK) * 18, C = (size_t) MR * rb;
++    const double f = l31f("VOLLIE_C3_L31_SPLIT", 0.5), sgb = l31f("VOLLIE_C3_L31_SRC_GB", 0), mina = l31f("VOLLIE_C3_L31_MINAVAIL_MB", 400);
++    const int grows = std::max(128, std::min(MR - 128, (int)(f * MR) / 128 * 128));
++    const size_t span = sgb > 0 ? std::min(fsz, (size_t)(sgb * 1e9)) : fsz, nch = span / C;
++    const char * dropk = getenv("VOLLIE_C3_L31_DROP"); const std::string drop = dropk && *dropk ? dropk : "cold";
++    std::vector<size_t> offs; for (size_t i = 0; i < nch; i++) { offs.push_back(i * C); mm.gpu.push_back({ i * C, (size_t) grows * rb }); mm.cpu.push_back({ i * C + (size_t) grows * rb, (size_t)(MR - grows) * rb }); }
++    mm.map = map;
++    o.line("l31 src file=%s bytes=%zu span=%zu chunks=%zu chunk_b=%zu split=%.3f gpu_rows=%d cpu_rows=%d gpu_mb=%.1f cpu_mb=%.1f drop=%s minavail_mb=%.0f test=%s", san(bn, 80).c_str(), fsz, span, nch, C, f,
++           grows, MR - grows, nch * grows * rb / 1e6, nch * (MR - grows) * rb / 1e6, drop.c_str(), mina, T.text.c_str());
++    memline(o, "mapped", mm);
++    // copy: the GPU's rows of every chunk, re-laid, one device buffer pair per chunk
++    std::vector<GMat> cps; cl_int e = 0; const auto tc = clk::now(); int low = 0;
++    for (size_t i = 0; i < nch && !e; i++) {
++        const long av = st_kb("/proc/meminfo", "MemAvailable"); if (av >= 0 && av < mina * 1024) { low = 1; break; }
++        HMat h; hm_from(h, map + offs[i], grows, K); GMat gm; e = up(g, gm, h); if (!e) cps.push_back(gm); else release(g, gm);
++    }
++    o.line("l31 copy chunks=%zu of=%zu gpu_copy_mb=%.1f secs=%.2f stopped=%s err=%d", cps.size(), nch, cps.size() * (double) grows * rb / 1e6, secs(tc, clk::now()), low ? "lowmem" : e ? "err" : "no", e);
++    memline(o, "copied", mm);
++    int dropped = 0;
++#if defined(__linux__)
++    {   const int adv = drop == "pageout" ? 21 /*MADV_PAGEOUT*/ : drop == "cold" ? 20 /*MADV_COLD*/ : -1; const size_t pg = (size_t) sysconf(_SC_PAGESIZE);
++        if (adv >= 0) for (const auto & r : mm.gpu) { const uintptr_t a = ((uintptr_t) map + r.first + pg - 1) & ~(uintptr_t)(pg - 1), z = ((uintptr_t) map + r.first + r.second) & ~(uintptr_t)(pg - 1);
++                                                     if (z > a && madvise((void *) a, z - a, adv) == 0) dropped++; } }
++#endif
++    volatile uint64_t sink = 0; const auto tt = clk::now(); const size_t pgs = (size_t) sysconf(_SC_PAGESIZE);
++    for (const auto & r : mm.cpu) for (size_t p = 0; p < r.second; p += pgs) sink += map[r.first + p];
++    o.line("l31 drop mode=%s ranges=%zu dropped=%d touch_cpu_s=%.2f", drop.c_str(), mm.gpu.size(), dropped, secs(tt, clk::now()));
++    memline(o, "touched", mm);
++    const H krow = G.row(); XIn xr; H dst = nullptr; const std::vector<float> x = xin(K, 1);
++    if (!e && !cps.empty()) e = xin_img(g, xr, x); if (!e) dst = buf(g, (size_t) grows * 4, nullptr, e);
++    PF pf; if (krow && !e && !cps.empty()) pf = preflight(g, [&](const GL & l, H * ev) { return lrow(g, krow, cps[0], xr, dst, (int) l.n, nullptr, ev); }, kept(x, 1.0));
++    o.line("l31 pf kern=up stage=%d pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", pf.stage, pf.us, pf.proj, cap_us(), pf.trip, pf.hang, pf.err);
++    const bool ready = krow && !e && !cps.empty() && !pf.trip && !pf.hang;
++    if (!ready) o.line("l31 rate void=not_ready row=%d err=%d copies=%zu trip=%d hang=%d", krow ? 1 : 0, e, cps.size(), pf.trip, pf.hang);
++    const double tbg = (double) grows * rb; const int nbat = std::max(1, std::min(8, (int)(cap_us() / std::max(pf.proj, 1.0))));
++    bool hung = pf.hang != 0;
++    // one cell: GPU feeder (0036 block P's, cycling the copies) and / or four CPU workers, secs long; tick(t) once a second
++    auto cell = [&](const char * id, H kg_, int ck, double sec, const std::function<void(double)> & tick) {
++        std::atomic<int> ph{0}; long gn = 0; double gdev = 0, gmax = 0; int trip = 0, ghang = 0; cl_int ge = 0; LW w[4]; Aff aff; Samp s;
++        struct rusage r0, r1; std::thread feeder; std::vector<std::thread> wk;
++        if (kg_) feeder = std::thread([&] {
++            pin_cpus({ 0, 1, 2, 3 }); size_t ci = 0; std::vector<H> prev, cur; bool prevm = false;
++            auto drain = [&](std::vector<H> & v, bool meas) {
++                if (v.empty()) return;
++                const cl_int sv = spin_ev(v.back()); if (sv == EV_DL) { ghang = 1; return; } if (sv < 0 && !ge) ge = sv;
++                for (H ev : v) { const double t = evs(g, ev) * 1e6; gmax = std::max(gmax, t); if (t > cap_us()) trip = 1; if (meas) { gn++; gdev += t; } g.cl.ReleaseEvent(ev); }
++                v.clear();
++            };
++            while (ph.load() < 2 && !trip && !ghang && !ge) {
++                const bool meas = ph.load() == 1; cur.assign(nbat, nullptr);
++                for (int j = 0; j < nbat && !ge; j++) { ge = lrow(g, kg_, cps[ci], xr, dst, K, nullptr, &cur[j]); ci = (ci + 1) % cps.size(); }
++                if (!ge) ge = XC.Flush(g.qp);
++                drain(prev, prevm); prev.swap(cur); prevm = meas && ph.load() == 1;
++            }
++            if (!ghang) drain(prev, false);
++        });
++        if (ck > 0) for (int i = 0; i < 4; i++) wk.emplace_back([&, i] { l31_cpu(map, offs, grows, 4 + i, i, 4, ck, ph, w[i]); });
++        pin_cpus({ 0, 1, 2, 3 }); sleep_s(1.0); getrusage(RUSAGE_SELF, &r0); s.start(); const auto t0 = clk::now(); ph = 1;
++        for (int t = 1; t <= (int) sec && !ghang; t++) { sleep_s(1.0); tick(t); }
++        ph = 2; const double wl = secs(t0, clk::now()); s.end(); getrusage(RUSAGE_SELF, &r1);
++        if (feeder.joinable()) feeder.join(); for (auto & t : wk) t.join();
++        hung |= ghang != 0;
++        double cb = 0; long offc = 0; bool pl = true; std::string pins = "-", thr = "-"; char bb[64];
++        if (ck > 0) { pins.clear(); thr.clear();
++            for (int i = 0; i < 4; i++) { cb += w[i].b; offc += w[i].offc; pl &= w[i].pin.st != 0 && !w[i].offc; pins += (i ? "," : "") + std::to_string(4 + i) + ":" + pstr(w[i].pin);
++                                          snprintf(bb, sizeof bb, "%s%.2f", i ? "/" : "", w[i].b / wl / 1e9); thr += bb; } }
++        const char * vd = ghang ? "hang" : trip ? "cap" : ge ? "err" : !pl ? "placement" : "0";
++        o.line("l31 cell id=%s gpu=%s cpu=%s secs=%.2f gpu_launches=%ld gpu_gbs=%.2f gpu_dev_gbs=%.2f gpu_busy=%.3f cpu_gbs=%.2f cpu_gbs_thr=%s pins=%s off_calls=%ld batch=%d max_us=%.1f "
++               "majflt=%ld minflt=%ld trip=%d hang=%d err=%d void=%s %s", id, kg_ ? (kg_ == knm ? "nm" : "up") : "-", ck == 1 ? "nosub" : ck == 2 ? "b1s" : "-", wl, gn, gn * tbg / wl / 1e9,
++               gdev > 0 ? gn * tbg / gdev / 1e3 : -1, gdev / 1e6 / wl, cb / wl / 1e9, thr.c_str(), pins.c_str(), offc, nbat, gmax, (long)(r1.ru_majflt - r0.ru_majflt), (long)(r1.ru_minflt - r0.ru_minflt),
++               trip, ghang, ge, vd, clk46(s, th).c_str());
++    };
++    const double cs = l31f("VOLLIE_C3_L31_SECS", 10), rs_ = l31f("VOLLIE_C3_L31_RES_SECS", 30);
++    struct CD { const char * id; int gpu, ck; } seq[11] = { { "G", 1, 0 }, { "Cn", 0, 1 }, { "Cb", 0, 2 }, { "Pn", 1, 1 }, { "Pb", 1, 2 }, { "Pb", 1, 2 }, { "Pn", 1, 1 }, { "Cb", 0, 2 }, { "Cn", 0, 1 }, { "G", 1, 0 }, { "Gnm", 2, 0 } };
++    for (const CD & c : seq) { if (!ready || hung) break; if (c.gpu == 2 && !knm) { o.line("l31 cell id=Gnm void=absent"); continue; }
++                              cell(c.id, c.gpu == 1 ? krow : c.gpu == 2 ? knm : nullptr, c.ck, cs, [](double) {}); }
++    if (ready && !hung) { memline(o, "res_start", mm);
++        cell("res", krow, 1, rs_, [&](double t) { if ((int) t % 5 == 0) { char w[32]; snprintf(w, sizeof w, "res_t%d", (int) t); memline(o, w, mm); } }); }
++    if (hung) o.line("l31 hang block_stopped=1");
++    memline(o, "end", mm);
++    if (!hung) { for (auto & m : cps) release(g, m); rel(g, xr.img); rel(g, xr.b); rel(g, dst); }
++    munmap(map, fsz); (void) sink; fin();
++}
+ } // namespace r86
+ 
+ } // namespace
+@@ -8605,13 +8857,14 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     static const char * const known[] = { "hdr", "p2", "p2d", "x1", "x2", "p1", "a", "l1", "l4", "l23", "l5", "l6", "l7", "anon34", "anon42", "x3b", "x3g", "x3c", "x3r",
+                                           "x4i", "x4a", "x4b", "x4f", "x4c", "x4d", "x4e", "x4m", "x4s", "x4r", "x4d_c", "x4e1_c", "x4e2_c", "x4e3_c", "x4k_c",
+                                           "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd", "t1",
+-                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j" };
++                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31" };
+     bool ok = false; for (const char * k : known) ok |= !strcmp(block, k);
+     if (!ok) return -2;
+     if (!strncmp(block, "r46", 3)) { const char * k = getenv("VOLLIE_C3_R46_PROBE"); if (!k || strcmp(k, "1")) { out[0] = 0; return -1; } }   // 0027: its own knob
+     if (!strcmp(block, "r84c") && !r46::q6on()) { out[0] = 0; return -1; }   // 0031: its own knob
+     if (!strcmp(block, "r84d") && !r46::d84::on()) { out[0] = 0; return -1; }   // 0033: its own knob
+     if (!strncmp(block, "r86", 3) && !r86::on()) { out[0] = 0; return -1; }   // 0036: its own knob
++    if (!strcmp(block, "l31") && !r86::l31on()) { out[0] = 0; return -1; }   // 0038: its own knob
+     hdr(o);
+     if (!strcmp(block, "hdr")) {}
+     else if (!strcmp(block, "a")) r32::anchors(o);
+@@ -8634,6 +8887,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     else if (!strcmp(block, "r84c")) r46::r84c(o, dir ? dir : ".");
+     else if (!strcmp(block, "r84d")) r46::r84d(o, dir ? dir : ".");
+     else if (!strncmp(block, "r86", 3)) r86::r86(o, block, dir ? dir : ".");
++    else if (!strcmp(block, "l31")) r86::l31(o, dir ? dir : ".");
+     else p1(o, dir ? dir : ".");
+     o.line("%s end s=%.1f", block, secs(t0, clk::now()));
+     return (int) o.n;

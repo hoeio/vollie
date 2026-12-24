@@ -471,3 +471,19 @@ the GPU rows), `VOLLIE_C3_LANE_SPLIT` (default 0.34; `f,name=f`), `VOLLIE_C3_LAN
 equals the build without 0037 at `-ub 1`, `-ub 32`, `-b 512`; split 1.0 equals `VOLLIE_X3_EMU=2`; GPU (Apple) equals the emulation bit
 for bit; injected faults give identical per-chunk values. Not in any kit; no served-model check run yet. Details:
 `campaigns/03-dense15-5pct/reports/memo-30-work/tom-lane-stage1.md`.
+
+## 0038-l31-lane-cell.patch: block l31, the lane's first phone cell for arm L (probe only, off unless `VOLLIE_C3_L31=1`)
+
+Applied after 0036 on kit r52's / r53's series (r53's native libraries are r52's). Changes only `src/llama-vollie-probe.cpp` (254 lines
+added, the `known` list line changed). sha256 `0cce85536bb60da492b499f584fc2000ef8881a5f95c35a7f4caf9dde665fc05` (2026-12-25). Not called by any graph.
+Cells: `id` (the re-laid row kernel, upstream's `gemv_noshuffle_q4_0_f32` with upstream's options and an "nm" build without
+`-cl-mad-enable` and with `FP_CONTRACT OFF`, against 0006's emulation modes 2 and 1, bit for bit, 6 scale and input configurations x 2
+shapes, with a broken control); `src` / `copy` (a served file from `VOLLIE_C3_L31_FILE` cut into 11008 x 4096 chunks, the GPU's rows
+re-laid into device buffers at the design size, served GPU pages `MADV_COLD`, CPU ranges touched); `rate` (G, Cn, Cb, Pn, Pb ABBA, then
+Gnm: GPU row kernel and / or four CPU threads with 0017 no-sub or 0035 b1s on the file-backed CPU rows); `res` (Pn for 30 s, mem lines
+every 5 s: RssAnon, RssFile, VmSwap, MemAvailable, SwapFree, kgsl, zram, `mincore` fractions, faults). Every GPU dispatch goes through
+0029/0030's pre-flight and cap. Knobs: `VOLLIE_C3_L31_FILE`, `_SPLIT` (0.5), `_SRC_GB`, `_MINAVAIL_MB` (400), `_DROP` (cold / pageout /
+none), `_SECS` (10), `_RES_SECS` (30); host hook `VOLLIE_C3_R86_TEST=kbad:l31`. *Host*: knob unset returns -1, and the old blocks' deterministic
+lines (hdr, r46a v2, r84d, r86k) equal the build without 0038; the broken control is caught in 12 of 12 configurations, and the injected
+`kbad:l31` gives `match=none` in 12 of 12; the NDK r28.2 arm64 `libllama.so` links. Not in any kit; the parser does not read it yet. Details:
+`campaigns/03-dense15-5pct/reports/memo-31-work/tom-lane31.md` Part C.
