@@ -1436,3 +1436,13 @@ Kit r53 = r52 with that fix (app patch 0023); native libraries byte-identical. [
 **Waiting for the owner:** install r53 over r52 (no uninstall), run R86 (part 2 only, about 65 min) from a full battery, send `vollie-research-r53-*.json`; tag `prereg-R86` on `8875741`.
 
 | 2026-12-24 | 141 (lead) | Kit r52 fault found from the owner's screenshot; kit r53 built; amendment 2; part 2 awaited. |
+
+## Update 2026-12-24 late night (R86 part 2 scored; R86 is complete)
+
+[reports/R86-result.md](reports/R86-result.md), end. **D: KILL.** b1s ÷ nosub decode time 0.963 / 1.009 / 0.977 (Yi / Llama-2 / DeepSeek, *device*, 3 quads each, none void); tokens equal on all three. b1s does not go on the build list.
+Clock-matched, b1s is 2 to 5 % faster; time to first token fell by about 13 % on all three (no line was written for it).
+**The goal of 12 on each of three is out of reach with every lever priced so far.** Best measured this round 7.55 / 6.44 / 6.53 tok/s (*device*); best lane the measured parts support 10.39 / 8.88 / 8.71 (*estimated*, not built).
+**Waiting for the owner:** the campaign's direction: (1) close it as "not met" with a final report, (2) open one joint round for a new idea, or (3) set a lower goal and build the GPU lane. Lead's recommendation: (1).
+Also the tag `prereg-R86` on `8875741` (not on the remote yet). No work is queued and no kit is pending.
+
+| 2026-12-24 | 142 (lead) | R86 part 2: b1s kill (0.963 / 1.009 / 0.977), tokens equal, TTFT −13 % (no line); no priced lever reaches 12; direction put to the owner. |

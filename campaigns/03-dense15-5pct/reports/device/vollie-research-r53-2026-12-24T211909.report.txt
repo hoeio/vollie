@@ -1,0 +1,172 @@
+# R73 decode report: kit r53, app 1.53.0+53, started 2026-12-24T21:19:09.126332, finished 2026-12-24T22:14:55.274354, stopped early False
+conditions: power-save off; deep-sleeping list on; storage internal, exec live; cpuinfo_max_mhz 1804/2419/2841
+void echoes: charger in runs none; power saving on in runs none
+
+## Files and load path (choice A)
+| model | bytes | sha256_end | sha ok | canCopyWeights | extra buffers | buffer types | rendered tokens |
+|---|---|---|---|---|---|---|---|
+| yi15-6b | 3479326848 | 702cc2ebaa3bd493 | yes | False | False | CPU_Mapped | 156 |
+| llama2-7b | 3825808512 | 8eb4952f2592fdfc | yes | False | False | CPU_Mapped | 186 |
+| deepseek7b | 4000061152 | f403ddc298020af0 | yes | False | False | CPU_Mapped | 156 |
+files whose end sha256 differs (void that subject): none
+
+## Runs
+| pos | id | phase | decode tok/s | prompt tok | ttft ms | gate | timeout | heat | majflt | wait lost MB | res MB | min cap7 MHz | labels |  |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | yi15-6b_off_wu | warmup | 5.845 | 156 | 24107 | - | - | 0.747 | 3966 | - | 3348 | 1785 | 4:UP,5:UP,6:UP,7:UP |  |
+| 2 | yi15-6b_off_wu | warmup | 5.309 | 156 | 22698 | - | - | 0.883 | 10957 | 0 | 3331 | 1555 | 4:U,5:U,6:U,7:U |  |
+| 3 | yi15-6b_r86_nosub | on | 7.294 | 156 | 15213 | rest | - | 0.690 | 279 | 0 | 3331 | 2150 | 4:P,5:C,6:C,7:UP |  |
+| 4 | yi15-6b_r86_b1s | on | 7.587 | 156 | 13278 | rest | - | 0.697 | 39 | 0 | 3330 | 2150 | 4:P,5:C,6:P,7:UP |  |
+| 5 | yi15-6b_r86_b1s | on | 7.512 | 156 | 13459 | rest | - | 0.767 | 9549 | 0 | 3330 | 1785 | 4:U,5:U,6:U,7:U |  |
+| 6 | yi15-6b_r86_nosub | on | 7.251 | 156 | 15363 | rest | - | 0.704 | 10474 | 0 | 3330 | 2150 | 4:P,5:C,6:C,7:UP |  |
+| 7 | yi15-6b_r86_b1s | on | 7.599 | 156 | 13283 | rest | - | 0.679 | 644 | 0 | 3330 | 2150 | 4:P,5:C,6:C,7:U |  |
+| 8 | yi15-6b_r86_nosub | on | 6.502 | 156 | 15302 | rest | - | 0.697 | 210 | 0 | 3330 | 2150 | 4:P,5:P,6:P,7:U |  |
+| 9 | yi15-6b_r86_nosub | on | 7.211 | 156 | 15319 | rest | - | 0.697 | 9550 | 0 | 3330 | 2150 | 4:P,5:C,6:P,7:U |  |
+| 10 | yi15-6b_r86_b1s | on | 7.119 | 156 | 13509 | rest | - | 0.731 | 10225 | 0 | 3330 | 2150 | 4:P,5:C,6:C,7:U |  |
+| 11 | yi15-6b_r86_nosub | on | 7.265 | 156 | 15362 | rest | - | 0.719 | 1026 | 0 | 3330 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 12 | yi15-6b_r86_b1s | on | 7.408 | 156 | 14349 | rest | - | 0.718 | 12514 | 0 | 3332 | 1785 | 4:UP,5:U,6:U,7:UP |  |
+| 13 | yi15-6b_r86_b1s | on | 7.598 | 156 | 13325 | rest | - | 0.697 | 9538 | 0 | 3333 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 14 | yi15-6b_r86_nosub | on | 7.216 | 156 | 15020 | rest | - | 0.664 | 673 | 0 | 3333 | 2150 | 4:P,5:C,6:C,7:U |  |
+| 15 | llama2-7b_off_wu | warmup | 4.593 | 186 | 30841 | - | - | 0.880 | 23762 | - | 3763 | 1555 | 4:UP,5:U,6:U,7:U |  |
+| 16 | llama2-7b_off_wu | warmup | 4.751 | 186 | 32347 | - | - | 0.883 | 11137 | 1 | 3755 | 1555 | 4:U,5:U,6:U,7:U |  |
+| 17 | llama2-7b_r86_b1s | on | 5.451 | 186 | 19001 | rest | - | 0.717 | 21925 | 0 | 3752 | 1785 | 4:UP,5:UP,6:UP,7:UP |  |
+| 18 | llama2-7b_r86_nosub | on | 6.211 | 186 | 22080 | rest | - | 0.705 | 28346 | 29 | 3756 | 1785 | 4:U,5:U,6:U,7:U |  |
+| 19 | llama2-7b_r86_nosub | on | 5.826 | 186 | 21821 | rest | - | 0.725 | 22215 | 0 | 3756 | 1785 | 4:UP,5:U,6:UP,7:UP |  |
+| 20 | llama2-7b_r86_b1s | on | 6.534 | 186 | 18975 | rest | - | 0.708 | 27770 | 0 | 3755 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 21 | llama2-7b_r86_nosub | on | 6.032 | 186 | 22203 | rest | - | 0.760 | 26841 | 0 | 3756 | 1555 | 4:UP,5:U,6:U,7:U |  |
+| 22 | llama2-7b_r86_b1s | on | 6.676 | 186 | 18972 | rest | - | 0.689 | 11416 | 0 | 3751 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 23 | llama2-7b_r86_b1s | on | 6.339 | 186 | 19112 | rest | - | 0.689 | 21443 | 0 | 3751 | 1785 | 4:UP,5:UP,6:U,7:UP |  |
+| 24 | llama2-7b_r86_nosub | on | 6.439 | 186 | 21569 | rest | - | 0.694 | 11147 | 0 | 3751 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 25 | llama2-7b_r86_b1s | on | 6.698 | 186 | 18842 | rest | - | 0.697 | 11849 | 0 | 3751 | 2150 | 4:P,5:C,6:C,7:UP |  |
+| 26 | llama2-7b_r86_nosub | on | 6.324 | 186 | 21588 | rest | - | 0.701 | 11594 | 0 | 3751 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 27 | llama2-7b_r86_nosub | on | 6.399 | 186 | 21687 | rest | - | 0.704 | 12232 | 0 | 3751 | 1785 | 4:U,5:U,6:U,7:U |  |
+| 28 | llama2-7b_r86_b1s | on | 5.959 | 186 | 20163 | rest | - | 0.704 | 23628 | 239 | 3752 | 1555 | 4:UP,5:UP,6:UP,7:UP |  |
+| 29 | deepseek7b_off_wu | warmup | 4.751 | 156 | 25515 | - | - | 0.937 | 1765 | - | 3791 | 1555 | 4:U,5:U,6:U,7:U |  |
+| 30 | deepseek7b_off_wu | warmup | 4.764 | 156 | 25447 | - | - | 0.927 | 71 | 0 | 3791 | 1555 | 4:U,5:U,6:U,7:U |  |
+| 31 | deepseek7b_r86_nosub | on | 6.321 | 156 | 16963 | rest | - | 0.751 | 12394 | 4 | 3766 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 32 | deepseek7b_r86_b1s | on | 6.248 | 156 | 14780 | rest | - | 0.716 | 9702 | 0 | 3764 | 1785 | 4:UP,5:U,6:U,7:UP |  |
+| 33 | deepseek7b_r86_b1s | on | 6.605 | 156 | 14812 | rest | - | 0.720 | 10284 | 4 | 3764 | 1785 | 4:U,5:U,6:U,7:U |  |
+| 34 | deepseek7b_r86_nosub | on | 6.230 | 156 | 17234 | rest | - | 0.733 | 10588 | 4 | 3769 | 1555 | 4:UP,5:U,6:U,7:UP |  |
+| 35 | deepseek7b_r86_b1s | on | 6.559 | 156 | 14782 | rest | - | 0.717 | 10084 | 0 | 3769 | 1785 | 4:UP,5:U,6:UP,7:UP |  |
+| 36 | deepseek7b_r86_nosub | on | 6.325 | 156 | 16924 | rest | - | 0.718 | 10112 | 4 | 3765 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 37 | deepseek7b_r86_nosub | on | 6.355 | 156 | 16803 | rest | - | 0.711 | 777 | 0 | 3764 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 38 | deepseek7b_r86_b1s | on | 6.405 | 156 | 14732 | rest | - | 0.711 | 9649 | 0 | 3760 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 39 | deepseek7b_r86_nosub | on | 6.266 | 156 | 16986 | rest | - | 0.723 | 10210 | 0 | 3760 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 40 | deepseek7b_r86_b1s | on | 6.502 | 156 | 15201 | rest | - | 0.737 | 18868 | 0 | 3765 | 1785 | 4:UP,5:U,6:U,7:UP |  |
+| 41 | deepseek7b_r86_b1s | on | 6.650 | 156 | 14755 | rest | - | 0.730 | 10114 | 0 | 3761 | 1785 | 4:UP,5:U,6:U,7:U |  |
+| 42 | deepseek7b_r86_nosub | on | 5.929 | 156 | 17327 | rest | - | 0.732 | 23540 | 0 | 3762 | 1785 | 4:UP,5:U,6:U,7:U |  |
+
+## R73 inputs (per model; scored = phase on)
+yi15-6b: scored 12, median decode 7.280 tok/s (min 6.502, max 7.599); all-C subset 0 runs, median -; runs with an off-core worker 0; distinct reply texts 1; prompt tokens [156]; gate timeouts 0
+yi15-6b valid: 12 runs, median 7.280 tok/s, spread (max / min - 1) 0.169; C-only 0 runs, median - (fewer than 3: not reported); Bonnie rest flag false in 0 (recorded, not applied)
+llama2-7b: scored 12, median decode 6.332 tok/s (min 5.451, max 6.698); all-C subset 0 runs, median -; runs with an off-core worker 0; distinct reply texts 1; prompt tokens [186]; gate timeouts 0
+llama2-7b valid: 12 runs, median 6.332 tok/s, spread (max / min - 1) 0.229; C-only 0 runs, median - (fewer than 3: not reported); Bonnie rest flag false in 0 (recorded, not applied)
+deepseek7b: scored 12, median decode 6.340 tok/s (min 5.929, max 6.650); all-C subset 0 runs, median -; runs with an off-core worker 0; distinct reply texts 1; prompt tokens [156]; gate timeouts 0
+deepseek7b valid: 12 runs, median 6.340 tok/s, spread (max / min - 1) 0.122; C-only 0 runs, median - (fewer than 3: not reported); Bonnie rest flag false in 0 (recorded, not applied)
+
+## Rest, touch and hold (r42; MB, ms; rest = [60] s polls)
+| pos | id | rest valid (Bonnie) | min headroom | charger out | wait_lost_mb | MB missing at start | decode read MB | chunk MB/ms | tpass MB/ms | start share | touch passes | min cap7 MHz | max batt C | decode tok/s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3 | yi15-6b_r86_nosub | True | 0.69 | True | 0 | 0 | 0 | 0/122 | 0/229 | 1.000 | 13 | 1555 | 27.1 | 7.294 |
+| 4 | yi15-6b_r86_b1s | True | 0.682 | True | 0 | 0 | 0 | 0/123 | 0/235 | 1.000 | 13 | 1785 | 27.7 | 7.587 |
+| 5 | yi15-6b_r86_b1s | True | 0.7 | True | 0 | 0 | 0 | 0/123 | 0/227 | 1.000 | 13 | 1785 | 27.9 | 7.512 |
+| 6 | yi15-6b_r86_nosub | True | 0.67 | True | 0 | 0 | 0 | 0/126 | 0/231 | 1.000 | 13 | 1670 | 26.8 | 7.251 |
+| 7 | yi15-6b_r86_b1s | True | 0.679 | True | 0 | 0 | 0 | 0/123 | 0/229 | 1.000 | 13 | 1785 | 27.6 | 7.599 |
+| 8 | yi15-6b_r86_nosub | True | 0.674 | True | 0 | 0 | 0 | 0/123 | 0/231 | 1.000 | 13 | 1785 | 28.4 | 6.502 |
+| 9 | yi15-6b_r86_nosub | True | 0.692 | True | 0 | 0 | 0 | 0/124 | 0/232 | 1.000 | 13 | 1670 | 27.8 | 7.211 |
+| 10 | yi15-6b_r86_b1s | True | 0.718 | True | 0 | 0 | 0 | 0/123 | 0/230 | 1.000 | 13 | 1670 | 28.9 | 7.119 |
+| 11 | yi15-6b_r86_nosub | True | 0.707 | True | 0 | 0 | 0 | 0/123 | 0/237 | 1.000 | 13 | 1670 | 29.3 | 7.265 |
+| 12 | yi15-6b_r86_b1s | True | 0.699 | True | 0 | 0 | 2 | 0/127 | 0/219 | 1.000 | 13 | 1670 | 28.5 | 7.408 |
+| 13 | yi15-6b_r86_b1s | True | 0.689 | True | 0 | 0 | 0 | 0/127 | 0/227 | 1.000 | 13 | 1670 | 28.7 | 7.598 |
+| 14 | yi15-6b_r86_nosub | True | 0.654 | True | 0 | 0 | 0 | 0/122 | 0/232 | 1.000 | 13 | 1785 | 26.0 | 7.216 |
+| 17 | llama2-7b_r86_b1s | True | 0.701 | True | 0 | 0 | 0 | 0/130 | 0/264 | 1.000 | 13 | 1555 | 24.6 | 5.451 |
+| 18 | llama2-7b_r86_nosub | True | 0.705 | True | 29 | 0 | 1 | 29/167 | 0/281 | 1.000 | 13 | 1555 | 25.2 | 6.211 |
+| 19 | llama2-7b_r86_nosub | True | 0.705 | True | 0 | 0 | 0 | 0/133 | 0/264 | 1.000 | 13 | 1555 | 25.4 | 5.826 |
+| 20 | llama2-7b_r86_b1s | True | 0.691 | True | 0 | 0 | 0 | 0/135 | 0/266 | 1.000 | 13 | 1555 | 25.1 | 6.534 |
+| 21 | llama2-7b_r86_nosub | True | 0.69 | True | 0 | 0 | 1 | 0/139 | 0/244 | 1.000 | 13 | 1670 | 24.8 | 6.032 |
+| 22 | llama2-7b_r86_b1s | True | 0.689 | True | 0 | 0 | 0 | 0/132 | 0/260 | 1.000 | 13 | 1555 | 24.2 | 6.676 |
+| 23 | llama2-7b_r86_b1s | True | 0.685 | True | 0 | 0 | 0 | 0/132 | 0/252 | 1.000 | 13 | 1555 | 24.5 | 6.339 |
+| 24 | llama2-7b_r86_nosub | True | 0.678 | True | 0 | 0 | 0 | 0/132 | 0/262 | 1.000 | 13 | 1670 | 25.2 | 6.439 |
+| 25 | llama2-7b_r86_b1s | True | 0.694 | True | 0 | 0 | 0 | 0/133 | 0/259 | 1.000 | 13 | 1670 | 24.3 | 6.698 |
+| 26 | llama2-7b_r86_nosub | True | 0.671 | True | 0 | 0 | 0 | 0/133 | 0/260 | 1.000 | 13 | 1670 | 24.4 | 6.324 |
+| 27 | llama2-7b_r86_nosub | True | 0.695 | True | 0 | 0 | 0 | 0/134 | 0/267 | 1.000 | 13 | 1555 | 25.1 | 6.399 |
+| 28 | llama2-7b_r86_b1s | True | 0.704 | True | 239 | 0 | 1 | 143/1757 | 96/1253 | 1.000 | 13 | 1555 | 25.5 | 5.959 |
+| 31 | deepseek7b_r86_nosub | True | 0.74 | True | 4 | 0 | 0 | 4/276 | 0/265 | 1.000 | 13 | 1555 | 25.5 | 6.321 |
+| 32 | deepseek7b_r86_b1s | True | 0.716 | True | 0 | 0 | 0 | 0/144 | 0/262 | 1.000 | 13 | 1555 | 26.0 | 6.248 |
+| 33 | deepseek7b_r86_b1s | True | 0.709 | True | 4 | 0 | 0 | 4/154 | 0/252 | 1.000 | 13 | 1555 | 25.5 | 6.605 |
+| 34 | deepseek7b_r86_nosub | True | 0.712 | True | 4 | 0 | 2 | 4/153 | 0/251 | 1.000 | 13 | 1555 | 26.5 | 6.230 |
+| 35 | deepseek7b_r86_b1s | True | 0.716 | True | 0 | 0 | 0 | 0/141 | 0/263 | 1.000 | 13 | 1555 | 26.5 | 6.559 |
+| 36 | deepseek7b_r86_nosub | True | 0.714 | True | 4 | 0 | 0 | 4/149 | 0/254 | 1.000 | 13 | 1555 | 26.7 | 6.325 |
+| 37 | deepseek7b_r86_nosub | True | 0.705 | True | 0 | 0 | 0 | 0/140 | 0/256 | 1.000 | 13 | 1555 | 25.5 | 6.355 |
+| 38 | deepseek7b_r86_b1s | True | 0.703 | True | 0 | 0 | 0 | 0/141 | 0/260 | 1.000 | 13 | 1670 | 26.9 | 6.405 |
+| 39 | deepseek7b_r86_nosub | True | 0.711 | True | 0 | 0 | 0 | 0/145 | 0/251 | 1.000 | 13 | 1555 | 26.9 | 6.266 |
+| 40 | deepseek7b_r86_b1s | True | 0.711 | True | 0 | 0 | 2 | 0/152 | 0/261 | 1.000 | 13 | 1555 | 26.2 | 6.502 |
+| 41 | deepseek7b_r86_b1s | True | 0.703 | True | 0 | 0 | 0 | 0/147 | 0/260 | 1.000 | 13 | 1555 | 25.8 | 6.650 |
+| 42 | deepseek7b_r86_nosub | True | 0.732 | True | 0 | 0 | 2 | -119/189 | 119/1863 | 1.000 | 13 | 1670 | 27.0 | 5.929 |
+## R86: nosub against b1s (+ c3 0035) (choice A; valid runs; every number *device*, ratios arithmetic)
+yi15-6b: valid nosub 6, b1s 6, complete quads 3; median decode nosub 7.233, b1s 7.549 tok/s; marker mismatch (void) in runs none
+  D: quad ratios b1s / nosub, decode time per token (complete quads): 0.963, 0.930, 0.965 -> median 0.963
+  A78 clock share of decode tokens 2-32 (MHz: nosub / b1s): 1881: 0.01 / 0.20, 2227: 0.89 / 0.80, 2419: 0.10 / 0.00; FLAG: arms differ by more than 0.15 at 1881 (read the per-clock rows, not the pooled one)
+| A78 MHz | tokens nosub | tokens b1s | gate b1s/nosub | up b1s/nosub | down b1s/nosub | head b1s/nosub | mmrest b1s/nosub | fa b1s/nosub | other b1s/nosub | token b1s/nosub | token ms nosub / b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1881 | 1 | 37 | 0.943 | 0.940 | 0.935 | 0.999 | 0.927 | 0.927 | 0.966 | 0.942 | 135.8 / 128.0 |
+| 2227 | 166 | 149 | 0.959 | 0.956 | 0.942 | 0.993 | 0.950 | 0.952 | 0.916 | 0.953 | 133.5 / 127.3 |
+| 2419 | 19 | 0 | - | - | - | - | - | - | - | - | - |
+| pooled | 186 | 186 | 0.961 | 0.958 | 0.947 | 1.000 | 0.950 | 0.989 | 0.908 | 0.955 | 133.5 / 127.5 |
+  X1 clock share of decode tokens 2-32 (MHz: nosub / b1s): 1785: 0.01 / 0.20, 2150: 0.89 / 0.80, 2841: 0.10 / 0.00; FLAG: arms differ by more than 0.15 at 1785 (read the per-clock rows, not the pooled one)
+| X1 MHz | tokens nosub | tokens b1s | gate b1s/nosub | up b1s/nosub | down b1s/nosub | head b1s/nosub | mmrest b1s/nosub | fa b1s/nosub | other b1s/nosub | token b1s/nosub | token ms nosub / b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1785 | 1 | 37 | 0.943 | 0.940 | 0.935 | 0.999 | 0.927 | 0.927 | 0.966 | 0.942 | 135.8 / 128.0 |
+| 2150 | 166 | 149 | 0.959 | 0.956 | 0.942 | 0.993 | 0.950 | 0.952 | 0.916 | 0.953 | 133.5 / 127.3 |
+| 2841 | 19 | 0 | - | - | - | - | - | - | - | - | - |
+| pooled | 186 | 186 | 0.961 | 0.958 | 0.947 | 1.000 | 0.950 | 0.989 | 0.908 | 0.955 | 133.5 / 127.5 |
+  nosub per-op us/token (median over tokens, all clocks): gate 29472, up 29554, down 30511, head 9706, mmrest 26002, fa 5123, other 1496, us 133520
+  b1s per-op us/token (median over tokens, all clocks): gate 28316, up 28314, down 28885, head 9706, mmrest 24692, fa 5066, other 1358, us 127516
+  TTFT median nosub 15311 ms, b1s 13392 ms; b1s / nosub 0.875
+  caps per run, min over the run (pos:arm:A78 clk_1hz[5]/X1 clk_1hz[6], MHz): 3:N:2150/2150 4:B:2150/2150 5:B:1785/1785 6:N:2150/2150 7:B:2150/2150 8:N:2150/2150 9:N:2150/2150 10:B:2150/2150 11:N:1785/1785 12:B:1785/1785 13:B:1785/1785 14:N:2150/2150
+  tokens (every completed run): nosub 1 distinct texts, b1s 1; b1s text and text_ids equal nosub's: yes
+  q4ns markers in the per-token lines (all runs): nosub [1], b1s [2] (expected [1] and [2])
+llama2-7b: valid nosub 6, b1s 6, complete quads 3; median decode nosub 6.268, b1s 6.436 tok/s; marker mismatch (void) in runs none
+  D: quad ratios b1s / nosub, decode time per token (complete quads): 1.012, 0.958, 1.009 -> median 1.009
+  A78 clock share of decode tokens 2-32 (MHz: nosub / b1s): 1555: 0.03 / 0.16, 1881: 0.85 / 0.51, 2227: 0.11 / 0.33; FLAG: arms differ by more than 0.15 at 1881, 2227 (read the per-clock rows, not the pooled one)
+| A78 MHz | tokens nosub | tokens b1s | gate b1s/nosub | up b1s/nosub | down b1s/nosub | head b1s/nosub | mmrest b1s/nosub | fa b1s/nosub | other b1s/nosub | token b1s/nosub | token ms nosub / b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1555 | 6 | 30 | 0.913 | 0.912 | 0.911 | 1.003 | 0.926 | 0.954 | 1.014 | 0.927 | 173.0 / 160.4 |
+| 1881 | 159 | 94 | 0.979 | 0.972 | 0.973 | 1.004 | 0.973 | 1.025 | 1.039 | 0.978 | 152.6 / 149.3 |
+| 2227 | 21 | 62 | 0.968 | 0.959 | 0.945 | 0.991 | 0.951 | 0.985 | 1.023 | 0.961 | 149.5 / 143.7 |
+| pooled | 186 | 186 | 0.966 | 0.965 | 0.962 | 1.001 | 0.968 | 1.013 | 1.026 | 0.973 | 152.1 / 148.0 |
+  X1 clock share of decode tokens 2-32 (MHz: nosub / b1s): 1555: 0.03 / 0.16, 1785: 0.85 / 0.51, 2150: 0.11 / 0.33; FLAG: arms differ by more than 0.15 at 1785, 2150 (read the per-clock rows, not the pooled one)
+| X1 MHz | tokens nosub | tokens b1s | gate b1s/nosub | up b1s/nosub | down b1s/nosub | head b1s/nosub | mmrest b1s/nosub | fa b1s/nosub | other b1s/nosub | token b1s/nosub | token ms nosub / b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1555 | 6 | 30 | 0.913 | 0.912 | 0.911 | 1.003 | 0.926 | 0.954 | 1.014 | 0.927 | 173.0 / 160.4 |
+| 1785 | 159 | 94 | 0.979 | 0.972 | 0.973 | 1.004 | 0.973 | 1.025 | 1.039 | 0.978 | 152.6 / 149.3 |
+| 2150 | 21 | 62 | 0.968 | 0.959 | 0.945 | 0.991 | 0.951 | 0.985 | 1.023 | 0.961 | 149.5 / 143.7 |
+| pooled | 186 | 186 | 0.966 | 0.965 | 0.962 | 1.001 | 0.968 | 1.013 | 1.026 | 0.973 | 152.1 / 148.0 |
+  nosub per-op us/token (median over tokens, all clocks): gate 29902, up 29987, down 30619, head 5109, mmrest 46028, fa 6674, other 2196, us 152096
+  b1s per-op us/token (median over tokens, all clocks): gate 28878, up 28926, down 29448, head 5116, mmrest 44574, fa 6763, other 2253, us 148034
+  TTFT median nosub 21754 ms, b1s 18988 ms; b1s / nosub 0.873
+  caps per run, min over the run (pos:arm:A78 clk_1hz[5]/X1 clk_1hz[6], MHz): 17:B:1785/1785 18:N:1785/1785 19:N:1785/1785 20:B:1785/1785 21:N:1555/1555 22:B:1785/1785 23:B:1785/1785 24:N:1785/1785 25:B:2150/2150 26:N:1785/1785 27:N:1785/1785 28:B:1555/1555
+  tokens (every completed run): nosub 1 distinct texts, b1s 1; b1s text and text_ids equal nosub's: yes
+  q4ns markers in the per-token lines (all runs): nosub [1], b1s [2] (expected [1] and [2])
+deepseek7b: valid nosub 6, b1s 6, complete quads 3; median decode nosub 6.294, b1s 6.531 tok/s; marker mismatch (void) in runs none
+  D: quad ratios b1s / nosub, decode time per token (complete quads): 0.977, 0.978, 0.927 -> median 0.977
+  A78 clock share of decode tokens 2-32 (MHz: nosub / b1s): 1555: 0.02 / 0.00, 1881: 0.75 / 0.68, 2227: 0.23 / 0.32
+| A78 MHz | tokens nosub | tokens b1s | gate b1s/nosub | up b1s/nosub | down b1s/nosub | head b1s/nosub | mmrest b1s/nosub | fa b1s/nosub | other b1s/nosub | token b1s/nosub | token ms nosub / b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1555 | 3 | 0 | - | - | - | - | - | - | - | - | - |
+| 1881 | 140 | 127 | 0.952 | 0.949 | 0.954 | 1.003 | 0.949 | 1.012 | 1.021 | 0.960 | 152.5 / 146.4 |
+| 2227 | 43 | 59 | 0.961 | 0.955 | 0.943 | 0.995 | 0.950 | 0.955 | 0.937 | 0.956 | 151.2 / 144.6 |
+| pooled | 186 | 186 | 0.951 | 0.947 | 0.951 | 1.002 | 0.949 | 0.994 | 0.987 | 0.957 | 152.4 / 145.9 |
+  X1 clock share of decode tokens 2-32 (MHz: nosub / b1s): 1555: 0.02 / 0.00, 1785: 0.75 / 0.68, 2150: 0.23 / 0.32
+| X1 MHz | tokens nosub | tokens b1s | gate b1s/nosub | up b1s/nosub | down b1s/nosub | head b1s/nosub | mmrest b1s/nosub | fa b1s/nosub | other b1s/nosub | token b1s/nosub | token ms nosub / b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1555 | 3 | 0 | - | - | - | - | - | - | - | - | - |
+| 1785 | 140 | 127 | 0.952 | 0.949 | 0.954 | 1.003 | 0.949 | 1.012 | 1.021 | 0.960 | 152.5 / 146.4 |
+| 2150 | 43 | 59 | 0.961 | 0.955 | 0.943 | 0.995 | 0.950 | 0.955 | 0.937 | 0.956 | 151.2 / 144.6 |
+| pooled | 186 | 186 | 0.951 | 0.947 | 0.951 | 1.002 | 0.949 | 0.994 | 0.987 | 0.957 | 152.4 / 145.9 |
+  nosub per-op us/token (median over tokens, all clocks): gate 28078, up 28160, down 28725, head 16274, mmrest 42986, fa 5390, other 2033, us 152388
+  b1s per-op us/token (median over tokens, all clocks): gate 26704, up 26668, down 27312, head 16315, mmrest 40808, fa 5358, other 2007, us 145868
+  TTFT median nosub 16975 ms, b1s 14781 ms; b1s / nosub 0.871
+  caps per run, min over the run (pos:arm:A78 clk_1hz[5]/X1 clk_1hz[6], MHz): 31:N:1785/1785 32:B:1785/1785 33:B:1785/1785 34:N:1555/1555 35:B:1785/1785 36:N:1785/1785 37:N:1785/1785 38:B:1785/1785 39:N:1785/1785 40:B:1785/1785 41:B:1785/1785 42:N:1785/1785
+  tokens (every completed run): nosub 1 distinct texts, b1s 1; b1s text and text_ids equal nosub's: yes
+  q4ns markers in the per-token lines (all runs): nosub [1], b1s [2] (expected [1] and [2])

@@ -1,6 +1,6 @@
 # R86 result (kit r52; scored against prereg/R86-lane-parts-and-b1s-decode.md, commit `8875741`, and R86-amendment-1)
 
-**Part 1 is scored here. Part 2 (decode, D and T) is open:** the battery ran out during it; the owner runs R86 again.
+**Both parts are scored; part 2 is at the end of this file.** *(As first written: part 2 is open,* *the battery ran out during it; the owner runs R86 again.)*
 
 *Correction 2026-12-24 (lead): part 2 never started. Kit r52 has an app fault between the parts (R86-amendment-2); no cut part 2 file exists. Part 2 runs on kit r53. Part 1 is not affected.*
 
@@ -58,3 +58,36 @@ Two of five bands hit. Brier 0.133 on the passes, 0.268 on the kills. The misses
 - Section 4's "build the lane" needed K, Z and J to pass. None did, so the lane runtime is not built on these numbers.
 - Z kills: K1 stays. The section's fall-back rate of 16.6 GB/s holds for the CPU alone; beside the GPU it is 12.95.
 - Part 2 is still worth running: b1s costs no perplexity budget and does not depend on the lane.
+
+## Part 2, scored 2026-12-24: b1s in real decode
+
+Source: `device/vollie-research-r53-2026-12-24T211909.json` (sha256 `0e35ec689bcaaa64d8763ad96ef3aa6a4c860e163ddec563705d9d7bb3164673`), kit r53, run 21:19:09 to
+22:14:55, 42 of 42 runs, not stopped early, power saving off, unplugged, deep-sleeping list on, battery 90 to 63 %. Parser `tools/c3_decode_parse.py`, output beside the
+JSON. The three model files' end hashes are right; every arm marker is right; no gate timed out; no run is void.
+
+| subject | quad ratios b1s ÷ nosub | **D (median)** | decode nosub / b1s, median tok/s | same tokens |
+|---|---|---|---|---|
+| Yi | 0.963, 0.930, 0.965 | **0.963** | 7.23 / 7.55 | yes |
+| Llama-2 | 1.012, 0.958, 1.009 | **1.009** | 6.27 / 6.44 | yes |
+| DeepSeek | 0.977, 0.978, 0.927 | **0.977** | 6.29 / 6.53 | yes |
+
+**D: KILL** (over 0.97 on two subjects, Llama-2 and DeepSeek; pass was ≤ 0.93 on each). b1s does not go on choice A's build list: that needed D ≤ 0.97 on at least two
+subjects, and only Yi has it. **T: tokens equal on all three.**
+
+| # | predicted | measured | score |
+|---|---|---|---|
+| D | median subject 0.92 (0.87 to 0.97); P(pass) 0.40, P(kill) 0.08 | 0.977, kill | **miss**; Brier 0.16 on the pass, 0.85 on the kill |
+| T | equal, P 0.96 | equal | hit |
+
+**Beside the verdict (does not change it):**
+
+- **Clock-matched tokens** say b1s is faster by a little everywhere: token time ratio at the A78 clock with the most tokens is 0.953 (Yi, 2,227 MHz), 0.978 (Llama-2, 1,881) and 0.960
+  (DeepSeek, 1,881). So the kernel's gain is real and about 2 to 5 %, well under the 11 % of R85's cold cells (c 1.125).
+- **Llama-2's quads are noisy.** Its slowest b1s runs are the first gated run (5.45 tok/s) and the last (5.96 tok/s, cap 1,555 MHz, 239 MB lost in the wait). nosub has such runs too (Yi 6.50,
+  DeepSeek 5.93). Three quads cannot separate a 2 % gain from this.
+- **Time to first token fell by about 13 % on all three** (15.3 to 13.4, 21.8 to 19.0, 17.0 to 14.8 s; ratios 0.875 / 0.873 / 0.871). No line was written for it, so it is an observation, not a result.
+
+## Where R86 leaves the goal
+
+Best measured decode in this round: 7.55 / 6.44 / 6.53 tok/s (*device*, b1s, median of 6). The best lane the measured parts support: 10.39 / 8.88 / 8.71 (*estimated*, not built).
+The goal is 12 on each. **It is out of reach with every lever priced so far, on all three subjects.** The direction is the owner's decision.
