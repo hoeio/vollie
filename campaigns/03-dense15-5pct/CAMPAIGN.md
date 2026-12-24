@@ -186,3 +186,11 @@ pre-registration and are run by the owner, and research still runs in rounds the
 Lead's reading: (1) one joint round, memo-31, is open; it ends with its memo. (2) The GPU lane is built. (3) The goal is lowered; the owner has not named the number. The lead proposes one after
 the lane is priced again with R86's measured joins, and it is written here before any lane decode runs on the phone. Until then the 12 of Amendment 1 is the written goal. Budget +5 % and every other term are unchanged.
 Not decided: whether the lane may hold derived in-memory copies beyond arm A′ (`reports/memo-30-work/tom-lane-stage1.md` section 5).
+
+*Owner decision 2026-12-24 (later): arm L, the lane with derived copies.* Asked whether the GPU lane may use in-memory copies and whether its speed also counts for the new goal, the owner answered: "네, 메모리 복사본을 허용하고 목표 달성 판정에도 인정합니다".
+Lead's reading:
+- **Arm L** = choice A plus the derived copies the lane needs: the GPU's rows re-laid for its kernel (about 1.1 to 1.2 GB at a 0.34 share) and, if the column rule is used, the CPU's rows as strips (about 2.0 to 2.4 GB), both *estimated*.
+  The runtime builds them itself from the served file; the file is unchanged and the user does nothing. Off unless switched on by an environment variable.
+- **Arm L counts for the lowered goal.** This changes the 2026-11-27 rule ("the goal is judged on A") for arm L only. Choice A and arm A′ are unchanged; every number names its arm.
+- **Residency gate (told to the owner with the question):** a run counts as a speed only if the served pages it reads and the copies stay in memory through the run; otherwise it is "not resident".
+- The size of the copies is written in each pre-registration. Budget +5 % at both settings is unchanged.

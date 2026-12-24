@@ -1456,3 +1456,9 @@ Owner's words and the lead's reading are at the end of [CAMPAIGN.md](CAMPAIGN.md
 **Waiting for the owner:** whether the lane may hold derived copies (GPU part and CPU strips); the goal number follows Bonnie's price.
 
 | 2026-12-24 | 143 (lead) | Owner opens memo-31 and the lane build, goal to be lowered (number open); three briefs handed out. |
+
+## Update 2026-12-24 (owner: derived copies allowed for the lane, and they count for the goal)
+
+New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derived in-memory copies, and its speed counts for the lowered goal, with a residency gate. Tom's stage 2 follows the branch with copies; Bonnie prices the memory. The goal number is still open.
+
+| 2026-12-24 | 144 (lead) | Owner allows derived copies for the lane and counts them for the goal: arm L. |
