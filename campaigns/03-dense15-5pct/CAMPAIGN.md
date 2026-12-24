@@ -181,3 +181,8 @@ choice A is **not** widened. Instead:
 The goal stays 12 tok/s on each of the three subjects, budget +5 %, and the campaign stays open until it is reached. The lead had
 put P(12 on all three) at about 0.01 (judgement) and had recommended lowering the goal. No other term changes: device rounds still need a
 pre-registration and are run by the owner, and research still runs in rounds the lead opens (owner, 2026-11-26).
+
+*Owner decision 2026-12-24, after R86* (choices: close, one more joint round, or a lower goal with the GPU lane built): "새 아이디어를 찾는 공동 연구를 한 번 더 엽니다. 또 목표를 낮추고 GPU 레인을 실제로 만듭니다."
+Lead's reading: (1) one joint round, memo-31, is open; it ends with its memo. (2) The GPU lane is built. (3) The goal is lowered; the owner has not named the number. The lead proposes one after
+the lane is priced again with R86's measured joins, and it is written here before any lane decode runs on the phone. Until then the 12 of Amendment 1 is the written goal. Budget +5 % and every other term are unchanged.
+Not decided: whether the lane may hold derived in-memory copies beyond arm A′ (`reports/memo-30-work/tom-lane-stage1.md` section 5).

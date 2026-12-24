@@ -1446,3 +1446,13 @@ Clock-matched, b1s is 2 to 5 % faster; time to first token fell by about 13 % on
 Also the tag `prereg-R86` on `8875741` (not on the remote yet). No work is queued and no kit is pending.
 
 | 2026-12-24 | 142 (lead) | R86 part 2: b1s kill (0.963 / 1.009 / 0.977), tokens equal, TTFT −13 % (no line); no priced lever reaches 12; direction put to the owner. |
+
+## Update 2026-12-24 (owner: one more joint round, and build the GPU lane under a lower goal; memo-31 opened)
+
+Owner's words and the lead's reading are at the end of [CAMPAIGN.md](CAMPAIGN.md). In parallel, folder `reports/memo-31-work/`:
+- **Bonnie:** price the lane again with R86's numbers (launched joins measured 200 and 232 us), give bands for a goal number, then review Ebony's list.
+- **Ebony:** new ideas that attack what R86 measured (CPU rate beside the GPU, join cost, kg on the wide shape), and one pass over approaches never tried here.
+- **Tom:** the served-model checks of patch 0037 (written on 2026-12-23, never run), then the stage 2 plan and the first phone cell's code.
+**Waiting for the owner:** whether the lane may hold derived copies (GPU part and CPU strips); the goal number follows Bonnie's price.
+
+| 2026-12-24 | 143 (lead) | Owner opens memo-31 and the lane build, goal to be lowered (number open); three briefs handed out. |
