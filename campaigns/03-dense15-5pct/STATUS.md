@@ -1472,3 +1472,13 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 - Her goal number: **7.0** on each (P 0.65 if resident, about 0.36 jointly). The lead proposes a number to the owner when Ebony's and Tom's reports are in.
 
 | 2026-12-24 | 145 (lead) | Bonnie's lane price filed: median 8.45 / 7.26 / 7.25, memory at the edge on two subjects, goal number 7.0 suggested; copy size corrected to 1.5 to 2.0 GB. |
+
+**Update 2026-12-24 (lead, log row 146): memo-31, Ebony's lane filed** ([ebony-ideas31.md](reports/memo-31-work/ebony-ideas31.md); her output is reproduced by the lead). All speeds *estimated* at 2,150, Yi / Llama-2 / DeepSeek.
+
+- **No new lever is worth +1 tok/s on the slowest subject at a probability above about 0.2; none is a route back to 12.** 14 candidates, 8 new.
+- **Reading of R86 (arithmetic on *device* rates, checked by the lead; the cause is *inferred*):** K1 passes over the matrix at 27.7 GB/s dense-equivalent alone and 20.1 beside the GPU; 20.1 + 24.2 = 44.3 against a bus sum of 45.2. K1's strips take the bus almost as if they skipped nothing, so as measured they are worth no more than dense CPU rows beside the GPU. The premise behind k1zm (K1 is arithmetic-bound) was wrong.
+- **Kept:** (1) K1g, strips ordered by column, bit-identical to K1: stack (d) 9.87 to 10.08 / 8.61 to 8.79 / 8.52 to 8.68 if its device cell E31-2 passes (P 0.35); (2) GD, the column rule on the GPU's rows only: about 9.03 / 7.96 / 7.93, no strip copy, perplexity unmeasured (E31-3); (3) W2b, width 2 on the lane: set aside by the owner on 2026-12-13, needs the owner's word.
+- Her review of Bonnie: the join tail is sound; stack (c) should leave the list; nothing against the goal number 7.0.
+- Handed to Tom, after his running checks: E31-1 and E31-3 (host), and E31-2 as an optional cell in the first lane probe. E31-4 and E31-5 wait for the owner.
+
+| 2026-12-24 | 146 (lead) | Ebony's memo-31 lane filed: no route back to 12; K1g and GD handed to Tom as tests; W2b waits for the owner's word. |
