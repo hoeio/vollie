@@ -1417,3 +1417,14 @@ Kit r52 is on `HoeioUser/vollie-kits` as `r52/` (APK, `BUILD-r52.txt`, `SHA256SU
 **Waiting for the owner:** tag `prereg-R86` on `8875741`, then the R86 run (pre-registration section 5).
 
 | 2026-12-24 | 139 (lead) | Kit r52 uploaded and verified by re-download; R86 waits for the tag and the run. |
+
+## Update 2026-12-24 evening (R86 part 1 scored; part 2 cut by the battery)
+
+[reports/R86-result.md](reports/R86-result.md) (*device*, run 18:00:32). **K between** (S2 kg 1.614, kill line 1.67), **Z kill** (k1zm ÷ K1 0.934), **P between** (K1 12.95 beside GPU row 24.23 GB/s),
+**J between** (3.3 % misses at 100 us, but the chain is slower than launched joins). None of K, Z, J passes, so the lane runtime is not built on these numbers.
+Priced again with the measured numbers (*estimated*, 2,150 MHz): 10.39 / 8.88 / 8.71 with launched joins, 11.71 / 9.81 / 9.55 if the chain cost what the formula says. This replaces 14.79 / 12.13 / about 12.6
+in the update of 10:50. **No priced combination reaches 12 on all three.**
+**Part 2 is open.** [prereg/R86-amendment-1.md](prereg/R86-amendment-1.md), written before any part 2 data was seen, says how the cut file and the rerun are scored.
+**Waiting for the owner:** R86 again from a full battery, all files including the cut part 2; tag `prereg-R86` on `8875741` (not on the remote yet). After part 2 the lead puts the campaign's direction to the owner; no joint round is opened before that.
+
+| 2026-12-24 | 140 (lead) | R86 part 1: K between, Z kill, P between, J between; no priced lane at 12; amendment 1 fixes how a cut part 2 is scored; part 2 rerun awaited. |

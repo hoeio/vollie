@@ -1,0 +1,101 @@
+meta: kit=r52, app=1.52.0+52, started=2026-12-24T18:00:32.406940, label=power-save off, session_label=deep-sleeping list on, deep_sleeping_list=True, stopped_early=False, model_unloaded=olmoe-Mi.gguf, r86k_s=23.7, r86z_s=43.0, r86p_s=36.6, r86j_s=9.6
+gate r86k: timeout=False last=[95121, 0.631] block_ms=23660 rc=51474
+gate r86z: timeout=False last=[35045, 0.646] block_ms=42993 rc=4489
+gate r86p: timeout=True last=[180221, 0.655] block_ms=36630 rc=4227
+gate r86j: timeout=False last=[150196, 0.647] block_ms=9611 rc=6632
+
+P2 dense read rate (GB/s, device)
+| cores | read | q4x4 gemv | q4x4 ns/w | mhz (0/4/7) before->after |
+|---|---|---|---|---|
+
+P2 hot sdot ceiling (one pinned thread, L2-resident)
+
+X1 multi-stream, 3 A78
+
+X2 GPU and CPU + GPU
+
+P1 resident capacity ()
+| GB | map | passes | median s | median GB/s | last 5 GB/s (median) | majflt total | majflt last 5 | cached kB (last) | swapfree kB (last) | vmswap kB (last) |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+R86 part 1: lane parts (kit r52, blocks r86k / r86z / r86p / r86j; numbers *device*)
+  block r86k: plugged=False power_save=False gate_timeout=False error=None hang=None lines=217
+  block r86z: plugged=False power_save=False gate_timeout=False error=None hang=None lines=20
+  block r86p: plugged=False power_save=False gate_timeout=True error=None hang=None lines=27
+  block r86j: plugged=False power_save=False gate_timeout=False error=None hang=None lines=30
+  K sub-group of S2: query 64, count 4, in-kernel 64 (query), s2_sg=64 -> ok
+  K kinfo row: built=1 wg_max=512 private_b=200 local_b=1536
+  K kinfo r83m: built=1 wg_max=896 private_b=144 local_b=6144
+  K kinfo s2: built=1 wg_max=768 private_b=160 local_b=6144
+  K kinfo m: built=1 wg_max=640 private_b=184 local_b=1536
+  K kinfo strip2: built=1 wg_max=384 private_b=272 local_b=6144
+  K kinfo s2bad: built=1 wg_max=768 private_b=160 local_b=6144
+  K kinfo s2load: built=1 wg_max=1024 private_b=88 local_b=6144
+  K kinfo s2arith: built=1 wg_max=768 private_b=160 local_b=6144
+  K kinfo mbad: built=1 wg_max=640 private_b=184 local_b=1536
+  K identity: S2 vs strip2 IDENTICAL (12 lines), M vs row on x0 IDENTICAL
+R86 K cells (dev_us_p50 medians over seeds and both passes; kg = (t / t_row) / keep; row is dense)
+| kern | t_us 11008x4096 | t_us 4096x11008 | n 11008x4096 | n 4096x11008 | kg 11008x4096 | kg 4096x11008 | kg | dropped_cells | status |
+|---|---|---|---|---|---|---|---|---|---|
+| row | 895.11 | 965.50 | 6 | 6 |  |  | - | 0 | ok |
+| r83m | 1281.92 | 1524.61 | 6 | 6 | 2.387 | 2.632 | 2.509 | 0 | ok |
+| s2 | 766.72 | 1043.07 | 6 | 6 | 1.428 | 1.801 | 1.614 | 0 | ok |
+| m | 1437.44 | 1440.00 | 6 | 6 | 2.676 | 2.486 | 2.581 | 0 | ok |
+| s2load | 399.87 | 805.12 | 6 | 6 | 0.745 | 1.390 | 1.067 | 0 | ok |
+| s2arith | 388.10 | 563.07 | 6 | 6 | 0.723 | 0.972 | 0.847 | 0 | ok |
+  K: better of S2 and M: s2 kg 1.614
+  K attribution s2load / s2 (time): 11008x4096 0.522, 4096x11008 0.772
+  K attribution s2arith / s2 (time): 11008x4096 0.506, 4096x11008 0.540
+  Z-ID: rows=608256 mis_k1zm_k1=0 mis_k1_stock=0 (controls bad1 202903, bad2 421151, must be > 0; e128 k1 512, k1zm 0; magic_mis 0; pin ok; void 0) -> IDENTICAL
+  Z cold first pass (read): gbs=0.477 secs=1.170 majflt=1865 pins=4:ok,5:late:17.1:e22:0x0f:iso=5,6:ok,7:ok void=0
+R86 Z cells (threads on cpus 4-7, ABBA; gbs = touched bytes / wall; a retried cell shows attempt 1)
+| pos | kern | attempt | gbs | passes | cap4_s | cap7_s | cur4_s | cur7_s | majflt | id_vs_k1 | pins | off_passes | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | read | 0 | 25.018 | 135 | 2419/2419/2419/2419/2419 | 2841/2841/2841/2841/2841 | 2419/2419/2419/2419/2419 | 2841/2841/2841/2841/2841 | 0 | -1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 1 | k1 | 0 | 17.874 | 149 | 2419/2419/2419/2419 | 2841/2841/2841/2841 | 2419/2419/2419/2419 | 2841/2841/2841/2841 | 0 | -1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 2 | k1zm | 0 | 16.556 | 138 | 2419/2419/2419/2419/2419 | 2841/2841/2841/2841/2841 | 2419/2419/2419/2419/2419 | 2841/2841/2841/2841/2841 | 0 | 1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 3 | b1s | 0 | 25.586 | 138 | 2419/2419/2419/2150 | 2841/2841/2841/2150 | 2419/2419/2419/2227 | 2841/2841/2841/2150 | 0 | -1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 4 | b1s | 0 | 25.936 | 140 | 2150/2150/2150/2150 | 2150/2150/2150/2150 | 2227/2227/2227/2227 | 2150/2150/2150/2150 | 0 | -1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 5 | k1zm | 0 | 15.962 | 133 | 2150/2150/2150/2150 | 2150/2150/2150/2150 | 2227/2227/2227/2227 | 2150/2150/2150/2150 | 0 | 1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 6 | k1 | 0 | 16.949 | 142 | 1785/1785/1785/1785 | 1785/1785/1785/1785 | 1881/1881/1881/1881 | 1785/1785/1785/1785 | 0 | -1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+| 7 | read | 0 | 24.188 | 131 | 1785/1785/1785/1785 | 1785/1785/1785/1785 | 1881/1881/1881/1881 | 1785/1785/1785/1785 | 0 | -1 | 4:ok,5:ok,6:ok,7:ok | 0/0/0/0 | ok |
+  Z gbs, mean of the valid ABBA cells: read 24.603 (n=2), k1 17.412 (n=2), k1zm 16.259 (n=2), b1s 25.761 (n=2)
+  Z: k1zm / K1 (touched GB/s) 0.934
+R86 P cells (GPU feeder on cpus 0-3, four CPU threads on 4-7; cpu_gbs touched, gpu_gbs bytes / wall)
+| gpu | cpu | attempt | secs | cpu_gbs | cpu_gbs_thr | gpu_gbs | gpu_dev_gbs | gpu_busy | gpu_launches | batch | max_us | pins | off_calls | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| row | k1 | 0 | 10.00 | 12.95 | 3.31/3.15/3.11/3.38 | 24.23 | 24.28 | 0.998 | 9552 | 4 | 1825.0 | 4:ok,5:late:18.0:e22:0xdf:iso=5,6:ok,7:ok | 0 | ok |
+| row | k1zm | 0 | 10.00 | 11.87 | 2.81/2.81/2.83/3.41 | 23.93 | 24.03 | 0.996 | 9436 | 4 | 3291.9 | 4:ok,5:ok,6:ok,7:ok | 0 | ok |
+| s2 | k1zm | 0 | 10.00 | 13.19 | 3.09/3.13/3.14/3.83 | 16.17 | 16.24 | 0.996 | 9894 | 3 | 1260.0 | 4:ok,5:ok,6:ok,7:ok | 0 | ok |
+  P: row beside K1: cpu_gbs 12.95, gpu_gbs 24.23 (ok)
+  J pad calibration: n=256/4096 us=8.96/109.82 us_per_iter=0.02627 icpt_us=2.24 trip=0
+R86 J cells (600 joins each; a miss relaunches; launched = the reference join; after_pad = copy start - pad end)
+| form | margin_us | attempt | joins | checked | misses | miss_pct | injected | wrong | wrong_hit | stale | seen_disagree | late_write_seen | join_us_p50 | join_us_p90 | join_vs_launched | after_pad_us_p50 | after_pad_us_p90 | pad_us_p50 | cpu_gbs | pins | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| launched | -1 | 0 | 600 | 600 | 0 | 0.00 | 0 | 0 | 0 | 0 | 0 | yes | 199.94 | 534.02 | 0.925 | -1.00 | -1.00 | -1.00 | 13.19 | 4:ok,5:ok,6:late:22.5:e22:0xbf:iso=6,7:ok | ok |
+| chain | 0 | 0 | 600 | 600 | 600 | 100.00 | 0 | 0 | 0 | 0 | 0 | yes | 1223.17 | 1531.90 | 5.661 | 4.10 | 5.12 | -1.00 | 12.12 | 4:ok,5:ok,6:ok,7:ok | ok |
+| chain | 30 | 0 | 600 | 600 | 552 | 92.00 | 0 | 0 | 0 | 0 | 0 | yes | 1288.19 | 1725.95 | 5.962 | 1.02 | 1.02 | 29.95 | 11.55 | 4:ok,5:ok,6:ok,7:ok | ok |
+| chain | 60 | 0 | 600 | 600 | 184 | 30.67 | 0 | 0 | 0 | 0 | 0 | yes | 600.83 | 1370.11 | 2.781 | 1.02 | 1.02 | 60.16 | 11.54 | 4:ok,5:ok,6:ok,7:ok | ok |
+| chain | 100 | 0 | 600 | 600 | 20 | 3.33 | 0 | 0 | 0 | 0 | 0 | yes | 442.88 | 1016.06 | 2.050 | 1.02 | 1.02 | 100.10 | 11.05 | 4:ok,5:ok,6:ok,7:ok | ok |
+| launched | -1 | 0 | 600 | 600 | 0 | 0.00 | 0 | 0 | 0 | 0 | 0 | yes | 232.19 | 740.10 | 1.075 | -1.00 | -1.00 | -1.00 | 9.89 | 4:ok,5:ok,6:ok,7:ok | ok |
+  J: launched join_us_p50 (reference) 216.06; outputs wrong in any cell: no
+  block r86k: returned
+  block r86z: returned
+  block r86p: returned
+  block r86j: returned
+
+D3 header (first block r86k)
+  props: n=0
+  zram: disksize=4294967296, mm_stat=3270586368,654064234,685510656,0,1169690624,50976,5491493,19841, mem_used_total=685510656, swaps=e13, orig_data_size=3270586368, compr_data_size=654064234, mem_limit=0, mem_used_max=1169690624, same_pages=50976, pages_compacted=5491493, huge_pages=19841
+  mem: memtotal_kb=7565188, memavail_kb=2367008, cached_kb=2126564, swaptotal_kb=4194300, swapfree_kb=987016
+  vm: swappiness=e13, min_free_kbytes=e13, watermark_scale_factor=e13, extra_free_kbytes=e13, lmk_minfree=e2
+| block | psi | kind | avg10 | avg60 | avg300 | total (us) |
+|---|---|---|---|---|---|---|
+| r86k | memory | e13 | - | - | - | - |
+| r86k | cpu | e13 | - | - | - | - |
+| r86z | memory | e13 | - | - | - | - |
+| r86z | cpu | e13 | - | - | - | - |
+| r86p | memory | e13 | - | - | - | - |
+| r86p | cpu | e13 | - | - | - | - |
+| r86j | memory | e13 | - | - | - | - |
+| r86j | cpu | e13 | - | - | - | - |
