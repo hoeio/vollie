@@ -38,6 +38,16 @@ def lse(x):
     with np.errstate(divide='ignore'): return m + np.log(np.exp(x - m[:, None]).sum(1, dtype=np.float64))
 
 
+def q8k(H, top=-127.0):
+    """lead, 2026-12-24: the runtime's Q6_K head reads the state as Q8_K (int8, one scale per 256 values, -127 / signed largest magnitude as in
+    quantize_row_q8_K_ref); widths not a multiple of 256 pass through (self-test)"""
+    if H.shape[1] % 256: return H
+    b = H.reshape(len(H), -1, 256); m = np.take_along_axis(b, np.abs(b).argmax(2)[..., None], 2)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        s = np.where(m == 0, 0, top / m).astype(np.float32); d = np.where(s == 0, 0, 1 / s).astype(np.float32)
+    return (np.minimum(127, np.rint(s * b)) * d).astype(np.float32).reshape(H.shape)
+
+
 class Head:
     """q int8 codes [V, d] and scales s [V, d/16] (Q6_K), or W float32 [V, d] for any other type (then no plane screen)"""
     def __init__(self, q=None, s=None, W=None):
@@ -53,6 +63,7 @@ class Head:
 
     def logits(self, H, plane=False):
         out = np.empty((len(H), self.V), np.float32)
+        if self.q is not None: H = q8k(H)
         for a in range(0, self.V, VB): out[:, a:a + VB] = H @ self.block(a, min(a + VB, self.V), plane).T
         return out
 

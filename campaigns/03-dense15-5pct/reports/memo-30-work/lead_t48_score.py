@@ -10,10 +10,12 @@ def cells(p):
     return out
 ppl = lambda a: math.exp(sum(a) / len(a))
 STOCK = {('llama2-7b', '512'): 7.4071, ('llama2-7b', '1'): 7.4075, ('deepseek7b', '512'): 8.2231, ('deepseek7b', '1'): 8.2192}  # tom-split.md section 1
-KV = 'sp 0.4 groups down,gu,o,qkv dense_first 0 densew attn_k,attn_v'
-ref = {k: cells(f"lab/c3/logs/u1-{k[0]}-{'b512' if k[1] == '512' else 'ub1'}-40.log")[KV] for k in STOCK}
+# references: k, v dense, run in the same build as the arms (memo-07's u1 logs are another build and differ per chunk)
+ref = {k: next(iter(cells(f'lab/c3/t48/{k[0]}-ub{k[1]}-ref.log').values()), None) for k in STOCK}
+if None in ref.values(): sys.exit('a -ref cell is missing: do not score')
 i = cells('lab/c3/t48/id-llama2.log')
-if i: print('identity, 4 chunks:', 'equal' if next(iter(i.values())) == ref[('llama2-7b', '512')][:4] else 'DIFFERENT: do not score')
+if not i or next(iter(i.values())) != ref[('llama2-7b', '512')][:4]: sys.exit('identity, 4 chunks: DIFFERENT: do not score')
+print('identity, 4 chunks: equal')
 add = {}
 for (m, u), st in STOCK.items():
     r = ref[(m, u)]; print(f'{m} ub {u}: k, v dense {ppl(r):.4f} = {100 * (ppl(r) / st - 1):+.2f} %')

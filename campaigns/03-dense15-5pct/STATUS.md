@@ -1384,3 +1384,21 @@ b1s in the runtime (patch 0035) is bit-identical to stock on all three subjects 
 Laptop queue: E30-3 (HS perplexity) started 03:45; then T53, T48, T54, E30-1.
 
 | 2026-12-24 | 136 (lead) | b1s gates pass; R86 pre-registered with kit r52; E30-3 running. |
+
+## Update 2026-12-24 09:40 (T53 does not pass; two checks caught faults; the chain runs again)
+
+**T53 (LV screen, *host*, 4 chunks): pass line not met.** Ratio to dense, with the 32-step reads in brackets:
+
+| eps | Llama-2 | DeepSeek | Yi (outside the lines) |
+|---|---|---|---|
+| 0.005 | 1.0153 (0.621) | 0.9980 (0.670) | 1.0002 (0.975) |
+| 0.010 | 1.1257 (0.480) | 1.0016 (0.540) | 1.0016 (0.937) |
+| 0.020 | 1.8059 (0.356) | 1.0329 (0.416) | 1.0008 (0.866) |
+
+DeepSeek passes at 0.010; Llama-2 has no eps at or under 1.004. The kill line is not met on DeepSeek; on Llama-2 no tested eps is at or under 1.010, so it has nothing to judge there. LV was already withdrawn from the lane (row 133), so E30-2 (per-head eps) is not opened.
+**E30-3, check B:** the head script stopped on Yi, then on DeepSeek. The runtime's head reads the state as int8 with scale -127 / largest value; the script used the float state, then the lead's wrong -128. With -127 DeepSeek's largest difference is 0.0151 % (limit 0.30 %, unchanged). DeepSeek is analysed again. The Llama-2 result (float state) and the Yi result (-128) passed the check as run; their states are deleted, so they are not repeated.
+**T48, no verdict yet:** the identity cell differs from memo-07's reference logs, which come from another build. The scorer printed a verdict all the same; that verdict is void. The references are run again in the arms' build, and the scorer now stops on a mismatch.
+Chain (`lead_chain30b.sh`): E30-3 on DeepSeek, T48 references, T54, E30-1. The night's 08:00 limit stopped T54 and E30-1; the owner asked on 2026-12-24 to continue.
+**Waiting for the owner:** Hugging Face token for kit r52, tag `prereg-R86` on `8875741`, then the R86 run.
+
+| 2026-12-24 | 137 (lead) | T53 does not pass (Llama-2); E30-3 scale fault fixed; T48 first score void, references rerun; T54 and E30-1 queued. |

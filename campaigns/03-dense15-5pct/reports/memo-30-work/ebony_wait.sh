@@ -6,9 +6,11 @@
 MODEL_PAT='llama-perplexity|c3_colskip\.py|ebony_lazyv29\.py|ebony_lvself30\.py|ebony_e303_dump|ebony_e303\.py|c3_head_dump'
 MODEL_LOCK=lab/c3/.model-lock
 mem_free() { memory_pressure | awk '/free percentage/{gsub("%","",$NF); print $NF}'; }
+# lead, 2026-12-24: a shell whose command line only mentions a name (another project's session did) is not a model worker
+model_runs() { ps -Ao command= | awk '$1 !~ /(^|\/)-?(sh|bash|zsh|caffeinate|awk|grep|pgrep)$/' | grep -qE "$MODEL_PAT"; }
 model_wait() {
   while :; do
-    if ! pgrep -f "$MODEL_PAT" >/dev/null && [ "$(mem_free)" -ge 40 ]; then
+    if ! model_runs && [ "$(mem_free)" -ge 40 ]; then
       if mkdir $MODEL_LOCK 2>/dev/null; then echo $$ > $MODEL_LOCK/pid; return 0; fi
       kill -0 "$(cat $MODEL_LOCK/pid 2>/dev/null)" 2>/dev/null || rm -rf $MODEL_LOCK
     fi

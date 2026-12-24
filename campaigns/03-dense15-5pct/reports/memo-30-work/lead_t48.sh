@@ -1,7 +1,8 @@
 #!/bin/sh
 # T48 (memo-29, lead, *host*): column rule at 40 % on q, o, gate, up, down plus k alone or v alone; Llama-2 and DeepSeek, 40 chunks,
-# -b 512 and -ub 1. T30's build and tool, thresholds thr6 (memo-07). References exist: u1-<model>-<setting>-40.log (k, v dense).
-# "id" repeats 4 chunks of the reference and must equal it per chunk. Starts when lab/c3/t48/go exists. Run from the repository root.
+# -b 512 and -ub 1. T30's build and tool, thresholds thr6 (memo-07). 
+# "id" repeats 4 chunks of memo-07's reference (u1-*.log, k and v dense). It did NOT equal it (2026-12-24: another build), so the
+# references are run again here in the arms' own build (-ref cells); "id" must equal the first 4 chunks of the -ref cell. Starts when lab/c3/t48/go exists. Run from the repository root.
 R=$PWD; D=$R/lab/c3/t48; BIN=$R/lab/llama.cpp-c3/build-kai/bin; T=$R/lab/c3/text/wiki.test.raw; export GGML_KLEIDIAI_SME=0
 say() { echo "$(date '+%F %T') $*" >> $D/driver.txt; }
 free() { memory_pressure | awk '/free percentage/{gsub("%","",$NF); print $NF}'; }
@@ -18,4 +19,5 @@ for u in 512 1; do for m in llama2-7b deepseek7b; do
   cell $m-ub$u-vsparse $m $u 40 attn_k
   cell $m-ub$u-ksparse $m $u 40 attn_v
 done; done
+for u in 512 1; do for m in llama2-7b deepseek7b; do cell $m-ub$u-ref $m $u 40 attn_k,attn_v; done; done
 say "T48 done"
