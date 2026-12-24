@@ -2,6 +2,8 @@
 
 **Part 1 is scored here. Part 2 (decode, D and T) is open:** the battery ran out during it; the owner runs R86 again.
 
+*Correction 2026-12-24 (lead): part 2 never started. Kit r52 has an app fault between the parts (R86-amendment-2); no cut part 2 file exists. Part 2 runs on kit r53. Part 1 is not affected.*
+
 Source: `device/vollie-c3probe-r52-2026-12-24T180032.json` (sha256 `c83375eaa7297afa060d0b22c9c3b07f931bcff87cfd018bf21734cb9bf25a2a`), run 2026-12-24
 18:00:32 to 18:10:06, not stopped early, power saving off, unplugged, deep-sleeping list on. Parser `tools/c3_probe_parse.py`, output beside the JSON.
 Measured numbers are *device*; ratios are arithmetic; tok/s are *estimated*. The report cannot show the APK's hash. The tag `prereg-R86` did not exist on

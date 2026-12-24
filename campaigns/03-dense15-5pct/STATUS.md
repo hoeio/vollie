@@ -1428,3 +1428,11 @@ in the update of 10:50. **No priced combination reaches 12 on all three.**
 **Waiting for the owner:** R86 again from a full battery, all files including the cut part 2; tag `prereg-R86` on `8875741` (not on the remote yet). After part 2 the lead puts the campaign's direction to the owner; no joint round is opened before that.
 
 | 2026-12-24 | 140 (lead) | R86 part 1: K between, Z kill, P between, J between; no priced lane at 12; amendment 1 fixes how a cut part 2 is scored; part 2 rerun awaited. |
+
+## Update 2026-12-24 night (kit r52 fault; kit r53)
+
+Part 2 of R86 never started on kit r52: the gate between the parts left a status text set, and the decode returns silently while it is set. Row 140's "cut by the battery" is corrected by this; no cut part 2 file exists.
+Kit r53 = r52 with that fix (app patch 0023); native libraries byte-identical. [prereg/R86-amendment-2.md](prereg/R86-amendment-2.md) names its hashes; uploaded to `HoeioUser/vollie-kits` as `r53/` after this commit. Part 1's score stands.
+**Waiting for the owner:** install r53 over r52 (no uninstall), run R86 (part 2 only, about 65 min) from a full battery, send `vollie-research-r53-*.json`; tag `prereg-R86` on `8875741`.
+
+| 2026-12-24 | 141 (lead) | Kit r52 fault found from the owner's screenshot; kit r53 built; amendment 2; part 2 awaited. |

@@ -1,0 +1,122 @@
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.52.0+52
++version: 1.53.0+53
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,12 +46,12 @@
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r52';
+-  static const app = '1.52.0+52';
++  static const kit = 'r53';
++  static const app = '1.53.0+53';
+   /// r47: kit r46's measurement unchanged (same native libraries) plus the HF upload; the c3 probe report keeps r46's
+   /// name and 'kit' field so R83's parser and pre-registration stay valid ('app' says 1.47.0+47).
+   /// r48 (R84): the report is the r48 probe's (`vollie-c3probe-r48-<time>.json`, 'kit' r48).
+-  static const c3ProbeKit = 'r52';
++  static const c3ProbeKit = 'r53';
+   /// r47: the HF path prefix of the c3 probe report (HoeioUser/vollie-results, `r83/<file>`).
+   /// r48: R84's reports go to `r84/<file>`. r49: the same dir, now uploaded (built with the token); report 'kit' r49.
+   /// r50 (R84 amendment 2): the same dir; report 'kit' r50. r51 (R84 amendment 3): the same dir; report 'kit' r51.
+@@ -1193,9 +1193,10 @@
+   /// part 2 report does (the last attempt ended in or after part 1); 'fresh' otherwise (nothing yet, or part 2 was reached).
+   static String r86Plan({required bool hasPart1, required bool hasPart2}) => hasPart1 && !hasPart2 ? 'resume' : 'fresh';
+   /// r52: the Downloads name of part [part]'s report, from its own 'kit' and 'started' fields, to the second (two runs in one
+-  /// minute must not collide; the native save does not make names unique); null unless [kit] is [kit] (this kit).
++  /// minute must not collide; the native save does not make names unique); null unless [kit] is this kit or r52
++  /// (r53 is r52 with the gate fix: r52's kept part 1 must still export, or the resume would stop).
+   static String? r86FileName(int part, Object? kit, Object? started) {
+-    if (kit != Research.kit || started is! String || started.length < 19) return null;
++    if ((kit != Research.kit && kit != 'r52') || started is! String || started.length < 19) return null;
+     return '${part == 1 ? 'vollie-c3probe' : 'vollie-research'}-$kit-${started.replaceAll(':', '').substring(0, 17)}.json';
+   }
+   /// r48: the per-dispatch cap in ms (owner, 2026-12-18: 16).
+@@ -2608,6 +2609,7 @@
+       notes.add('gate: $e');
+     } finally {
+       researching = false;
++      optimizing = null; // r53: the gate's status text; researchRun returns silently while it is set (r52 stopped here)
+       await DeviceProfile.keepScreenOn(false);
+     }
+     Research.r86Gate = {'below': Assistant.coolHeadroom, 'timeout': timeout, 'max_s': Research.r86PartGate.inSeconds, 'series': series};
+@@ -2627,6 +2629,7 @@
+     } catch (e) {
+       notes.add('part 2 failed: $e');
+     }
++    if (_prefs.getString(Research.r86Part2Key) == null) notes.add('PART 2 DID NOT RUN (no report).'); // r53: never silent
+     kitNote = '${note1 ?? ''} ${kitNote ?? ''} ${notes.join(' ')}'.trim();
+     _kitChanged();
+   }
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -416,7 +416,7 @@
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r52 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r53 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -433,7 +433,7 @@
+                   OutlinedButton.icon(
+                     onPressed: busy || optimizing || v == null ? null : assistant.r86Run,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run R86: choose the session label first' : 'Run R86 (kit r52: part 1 probe K Z P J ~5-15 min, then decode nosub vs b1s ~65 min; no charger)'),
++                    label: Text(v == null ? 'Run R86: choose the session label first' : 'Run R86 (kit r53: part 1 is skipped if kept from r52, then decode nosub vs b1s ~65 min; no charger)'),
+                   ),
+                 ]),
+               ),
+@@ -456,7 +456,7 @@
+             m.showSnackBar(SnackBar(content: Text('$s. Send those files.')));
+           },
+           icon: const Icon(Icons.save_alt_rounded),
+-          label: const Text('Save R86 results (kit r52) to Downloads'),
++          label: const Text('Save R86 results (kit r53) to Downloads'),
+         ),
+       if (assistant.phoneTestReport != null && !assistant.phoneTesting)
+         TextButton.icon(
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -1,3 +1,4 @@
++import 'dart:io';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:vollie/assistant.dart';
+ 
+@@ -215,8 +216,8 @@
+     // r46: the c3 probe runs R83's blocks (kit r43's ['t1'] is gone)
+     expect(Research.c3Blocks, ['r46a', 'r46b', 'r84c', 'r84d']); // r48 (R84): no r46c; r50 (R84 amendment 2): + r84c, the Q6_K head; r51: + r84d
+     expect(Research.c3CapMs, '16');
+-    expect(Research.c3ProbeKit, 'r52'); // r49: kit r48 + upload token; r50: + block r84c; r51: + block r84d; r52: R86 blocks
+-    expect([Research.kit, Research.app], ['r52', '1.52.0+52']);
++    expect(Research.c3ProbeKit, 'r53'); // r49: kit r48 + upload token; r50: + block r84c; r51: + block r84d; r52: R86 blocks
++    expect([Research.kit, Research.app], ['r53', '1.53.0+53']);
+     expect(Research.r86Blocks, ['r86k', 'r86z', 'r86p', 'r86j']); // r52 (R86 part 1)
+     expect(Research.r86Part1Key == Research.c3ProbeKey || Research.r86Part2Key == 'research_report', false); // r52: own keys
+     expect(Research.c3UploadDir, 'r84');
+@@ -285,4 +286,12 @@
+     expect(Research.r86FileName(1, 'r52', null), null);
+     expect(Research.r86FileName(1, 'r52', '2026-12-24'), null);
+   });
++  test('kit r53: r86Run clears the gate status before part 2 (researchRun returns while optimizing is set)', () {
++    expect(Research.r86FileName(2, 'r53', '2026-12-24T09:15:42.123'), 'vollie-research-r53-2026-12-24T091542.json');
++    final s = File('lib/research.dart').readAsStringSync();
++    final run = s.substring(s.indexOf('Future<void> r86Run()'));
++    final gate = run.lastIndexOf('_researchStatus(', run.indexOf('researchRun(r86: true)'));
++    expect(gate > 0, true);
++    expect(run.substring(gate, run.indexOf('researchRun(r86: true)')).contains('optimizing = null;'), true);
++  });
+ }
