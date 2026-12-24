@@ -1,0 +1,201 @@
+llama2-7b-q4_0.gguf: head 32000 x 4096, Q6_K; train chunks 48 (40 for the basis, 8 for the tails), test chunks 40
+check A: dump tool against llama-perplexity, largest running difference 0.00064 % (limit 0.050 %)
+check B: exact head here against the runtime, largest running difference 0.0366 % (limit 0.30 %), at the end 0.0069 % (limit 0.15 %); PPL 7.4060 against 7.4054
+
+chosen on train (lowest train ratio among forms reading <= 25 % of the head): sk256:4096:0, tail screen; its TEST result, 40 chunks:
+  sk256:4096:0   screen bytes  24.3 %  ratio 1.0159 (se 0.0048)  argmax in S 0.9992  target in S 0.9958  added loss +0.01580 = outside +0.01697 + normaliser -0.00117
+
+all forms, TEST (* = the tail chosen on train); form = screen:M:free rows
+ *sk512:256:0    screen bytes  23.8 %  ratio 1.2888 (se 0.0205)  argmax in S 0.9832  target in S 0.9447  added loss +0.25373 = outside +0.04191 + normaliser +0.21181
+  sk512:256:0    cap    bytes  23.8 %  ratio 1.4081 (se 0.0316)  argmax in S 0.9832  target in S 0.9447  added loss +0.34221 = outside +0.37180 + normaliser -0.02959
+  sk512:256:0    flat   bytes  23.8 %  ratio 1.4145 (se 0.0316)  argmax in S 0.9832  target in S 0.9447  added loss +0.34676 = outside +0.37178 + normaliser -0.02502
+  sk512:256:1    screen bytes  27.4 %  ratio 1.2577 (se 0.0155)  argmax in S 0.9953  target in S 0.9701  added loss +0.22929 = outside -0.00546 + normaliser +0.23475
+  sk512:256:1    cap    bytes  27.4 %  ratio 1.5342 (se 0.0375)  argmax in S 0.9953  target in S 0.9701  added loss +0.42800 = outside +0.45475 + normaliser -0.02675
+ *sk512:256:1    flat   bytes  27.4 %  ratio 1.1977 (se 0.0171)  argmax in S 0.9953  target in S 0.9701  added loss +0.18042 = outside +0.19108 + normaliser -0.01066
+ *sk512:1024:0   screen bytes  26.2 %  ratio 1.0360 (se 0.0056)  argmax in S 0.9974  target in S 0.9845  added loss +0.03534 = outside +0.03752 + normaliser -0.00218
+  sk512:1024:0   cap    bytes  26.2 %  ratio 1.0921 (se 0.0107)  argmax in S 0.9974  target in S 0.9845  added loss +0.08806 = outside +0.09992 + normaliser -0.01187
+  sk512:1024:0   flat   bytes  26.2 %  ratio 1.0792 (se 0.0093)  argmax in S 0.9974  target in S 0.9845  added loss +0.07618 = outside +0.08159 + normaliser -0.00541
+ *sk512:1024:1   screen bytes  29.2 %  ratio 1.0237 (se 0.0039)  argmax in S 0.9991  target in S 0.9903  added loss +0.02338 = outside +0.02477 + normaliser -0.00138
+  sk512:1024:1   cap    bytes  29.2 %  ratio 1.1233 (se 0.0118)  argmax in S 0.9991  target in S 0.9903  added loss +0.11630 = outside +0.12617 + normaliser -0.00987
+  sk512:1024:1   flat   bytes  29.2 %  ratio 1.0465 (se 0.0058)  argmax in S 0.9991  target in S 0.9903  added loss +0.04546 = outside +0.04911 + normaliser -0.00366
+ *sk512:4096:0   screen bytes  35.8 %  ratio 1.0047 (se 0.0020)  argmax in S 1.0000  target in S 0.9974  added loss +0.00469 = outside +0.00497 + normaliser -0.00028
+  sk512:4096:0   cap    bytes  35.8 %  ratio 1.0131 (se 0.0043)  argmax in S 1.0000  target in S 0.9974  added loss +0.01302 = outside +0.01616 + normaliser -0.00314
+  sk512:4096:0   flat   bytes  35.8 %  ratio 1.0092 (se 0.0033)  argmax in S 1.0000  target in S 0.9974  added loss +0.00917 = outside +0.01050 + normaliser -0.00132
+ *sk512:4096:1   screen bytes  37.8 %  ratio 1.0043 (se 0.0017)  argmax in S 1.0000  target in S 0.9981  added loss +0.00432 = outside +0.00458 + normaliser -0.00026
+  sk512:4096:1   cap    bytes  37.8 %  ratio 1.0175 (se 0.0048)  argmax in S 1.0000  target in S 0.9981  added loss +0.01736 = outside +0.02046 + normaliser -0.00310
+  sk512:4096:1   flat   bytes  37.8 %  ratio 1.0062 (se 0.0026)  argmax in S 1.0000  target in S 0.9981  added loss +0.00620 = outside +0.00742 + normaliser -0.00122
+  sk256:256:0    screen bytes  12.3 %  ratio 8.4092 (se 0.0727)  argmax in S 0.9462  target in S 0.9076  added loss +2.12932 = outside -0.08615 + normaliser +2.21547
+  sk256:256:0    cap    bytes  12.3 %  ratio 2.2385 (se 0.0536)  argmax in S 0.9462  target in S 0.9076  added loss +0.80582 = outside +0.94610 + normaliser -0.14028
+ *sk256:256:0    flat   bytes  12.3 %  ratio 2.0416 (se 0.0467)  argmax in S 0.9462  target in S 0.9076  added loss +0.71371 = outside +0.81923 + normaliser -0.10552
+  sk256:256:1    screen bytes  15.9 %  ratio 7.8710 (se 0.0723)  argmax in S 0.9836  target in S 0.9571  added loss +2.06318 = outside -0.09235 + normaliser +2.15554
+  sk256:256:1    cap    bytes  15.9 %  ratio 1.9731 (se 0.0553)  argmax in S 0.9836  target in S 0.9571  added loss +0.67959 = outside +0.74251 + normaliser -0.06292
+ *sk256:256:1    flat   bytes  15.9 %  ratio 1.3667 (se 0.0269)  argmax in S 0.9836  target in S 0.9571  added loss +0.31243 = outside +0.34724 + normaliser -0.03481
+  sk256:1024:0   screen bytes  14.7 %  ratio 1.3120 (se 0.0221)  argmax in S 0.9878  target in S 0.9701  added loss +0.27159 = outside +0.07119 + normaliser +0.20040
+  sk256:1024:0   cap    bytes  14.7 %  ratio 1.3303 (se 0.0304)  argmax in S 0.9878  target in S 0.9701  added loss +0.28540 = outside +0.31991 + normaliser -0.03450
+ *sk256:1024:0   flat   bytes  14.7 %  ratio 1.2477 (se 0.0244)  argmax in S 0.9878  target in S 0.9701  added loss +0.22133 = outside +0.24263 + normaliser -0.02130
+  sk256:1024:1   screen bytes  17.7 %  ratio 1.2659 (se 0.0160)  argmax in S 0.9956  target in S 0.9828  added loss +0.23582 = outside +0.02289 + normaliser +0.21294
+  sk256:1024:1   cap    bytes  17.7 %  ratio 1.2840 (se 0.0265)  argmax in S 0.9956  target in S 0.9828  added loss +0.24999 = outside +0.26827 + normaliser -0.01828
+ *sk256:1024:1   flat   bytes  17.7 %  ratio 1.1264 (se 0.0143)  argmax in S 0.9956  target in S 0.9828  added loss +0.11902 = outside +0.12800 + normaliser -0.00898
+ *sk256:4096:0   screen bytes  24.3 %  ratio 1.0159 (se 0.0048)  argmax in S 0.9992  target in S 0.9958  added loss +0.01580 = outside +0.01697 + normaliser -0.00117
+  sk256:4096:0   cap    bytes  24.3 %  ratio 1.0356 (se 0.0083)  argmax in S 0.9992  target in S 0.9958  added loss +0.03499 = outside +0.04030 + normaliser -0.00531
+  sk256:4096:0   flat   bytes  24.3 %  ratio 1.0234 (se 0.0057)  argmax in S 0.9992  target in S 0.9958  added loss +0.02312 = outside +0.02578 + normaliser -0.00267
+ *sk256:4096:1   screen bytes  26.2 %  ratio 1.0112 (se 0.0035)  argmax in S 0.9995  target in S 0.9973  added loss +0.01116 = outside +0.01223 + normaliser -0.00107
+  sk256:4096:1   cap    bytes  26.2 %  ratio 1.0316 (se 0.0072)  argmax in S 0.9995  target in S 0.9973  added loss +0.03108 = outside +0.03574 + normaliser -0.00467
+  sk256:4096:1   flat   bytes  26.2 %  ratio 1.0153 (se 0.0047)  argmax in S 0.9995  target in S 0.9973  added loss +0.01518 = outside +0.01752 + normaliser -0.00234
+ *plane:256:0    screen bytes  39.8 %  ratio 1.0070 (se 0.0011)  argmax in S 1.0000  target in S 0.9779  added loss +0.00701 = outside +0.00685 + normaliser +0.00016
+  plane:256:0    cap    bytes  39.8 %  ratio 1.0144 (se 0.0023)  argmax in S 1.0000  target in S 0.9779  added loss +0.01430 = outside +0.01565 + normaliser -0.00135
+  plane:256:0    flat   bytes  39.8 %  ratio 1.0859 (se 0.0084)  argmax in S 1.0000  target in S 0.9779  added loss +0.08238 = outside +0.08583 + normaliser -0.00345
+ *plane:256:1    screen bytes  43.5 %  ratio 1.0042 (se 0.0008)  argmax in S 1.0000  target in S 0.9858  added loss +0.00414 = outside +0.00402 + normaliser +0.00013
+  plane:256:1    cap    bytes  43.5 %  ratio 1.1764 (se 0.0197)  argmax in S 1.0000  target in S 0.9858  added loss +0.16245 = outside +0.17346 + normaliser -0.01100
+  plane:256:1    flat   bytes  43.5 %  ratio 1.0549 (se 0.0064)  argmax in S 1.0000  target in S 0.9858  added loss +0.05346 = outside +0.05624 + normaliser -0.00278
+ *plane:1024:0   screen bytes  42.2 %  ratio 1.0024 (se 0.0007)  argmax in S 1.0000  target in S 0.9912  added loss +0.00240 = outside +0.00235 + normaliser +0.00005
+  plane:1024:0   cap    bytes  42.2 %  ratio 1.0080 (se 0.0015)  argmax in S 1.0000  target in S 0.9912  added loss +0.00801 = outside +0.00924 + normaliser -0.00123
+  plane:1024:0   flat   bytes  42.2 %  ratio 1.0258 (se 0.0035)  argmax in S 1.0000  target in S 0.9912  added loss +0.02547 = outside +0.02706 + normaliser -0.00159
+ *plane:1024:1   screen bytes  45.4 %  ratio 1.0012 (se 0.0005)  argmax in S 1.0000  target in S 0.9944  added loss +0.00120 = outside +0.00117 + normaliser +0.00003
+  plane:1024:1   cap    bytes  45.4 %  ratio 1.0573 (se 0.0091)  argmax in S 1.0000  target in S 0.9944  added loss +0.05569 = outside +0.06072 + normaliser -0.00503
+  plane:1024:1   flat   bytes  45.4 %  ratio 1.0159 (se 0.0030)  argmax in S 1.0000  target in S 0.9944  added loss +0.01579 = outside +0.01724 + normaliser -0.00145
+ *plane:4096:0   screen bytes  51.8 %  ratio 1.0007 (se 0.0003)  argmax in S 1.0000  target in S 0.9974  added loss +0.00066 = outside +0.00065 + normaliser +0.00001
+  plane:4096:0   cap    bytes  51.8 %  ratio 1.0029 (se 0.0010)  argmax in S 1.0000  target in S 0.9974  added loss +0.00288 = outside +0.00381 + normaliser -0.00093
+  plane:4096:0   flat   bytes  51.8 %  ratio 1.0059 (se 0.0014)  argmax in S 1.0000  target in S 0.9974  added loss +0.00593 = outside +0.00656 + normaliser -0.00063
+ *plane:4096:1   screen bytes  54.0 %  ratio 1.0001 (se 0.0002)  argmax in S 1.0000  target in S 0.9989  added loss +0.00009 = outside +0.00009 + normaliser +0.00001
+  plane:4096:1   cap    bytes  54.0 %  ratio 1.0069 (se 0.0023)  argmax in S 1.0000  target in S 0.9989  added loss +0.00684 = outside +0.00857 + normaliser -0.00173
+  plane:4096:1   flat   bytes  54.0 %  ratio 1.0015 (se 0.0007)  argmax in S 1.0000  target in S 0.9989  added loss +0.00145 = outside +0.00205 + normaliser -0.00060
+
+peak RSS 1.87 GB
+
+yi15-6b-q4_0.gguf: head 64000 x 4096, Q6_K; train chunks 48 (40 for the basis, 8 for the tails), test chunks 40
+check A: dump tool against llama-perplexity, largest running difference 0.00071 % (limit 0.050 %)
+check B: exact head here against the runtime, largest running difference 0.1477 % (limit 0.30 %), at the end 0.0520 % (limit 0.15 %); PPL 7.6902 against 7.6862
+
+chosen on train (lowest train ratio among forms reading <= 25 % of the head): sk256:4096:1, tail flat; its TEST result, 40 chunks:
+  sk256:4096:1   flat   bytes  17.0 %  ratio 1.0198 (se 0.0045)  argmax in S 0.9995  target in S 0.9964  added loss +0.01965 = outside +0.01856 + normaliser +0.00109
+
+all forms, TEST (* = the tail chosen on train); form = screen:M:free rows
+  sk512:256:0    screen bytes  19.5 %  ratio 1.9499 (se 0.0392)  argmax in S 0.9695  target in S 0.9248  added loss +0.66777 = outside +0.00058 + normaliser +0.66719
+ *sk512:256:0    cap    bytes  19.5 %  ratio 1.7807 (se 0.0409)  argmax in S 0.9695  target in S 0.9248  added loss +0.57699 = outside +0.63388 + normaliser -0.05689
+  sk512:256:0    flat   bytes  19.5 %  ratio 1.7198 (se 0.0374)  argmax in S 0.9695  target in S 0.9248  added loss +0.54219 = outside +0.57778 + normaliser -0.03559
+  sk512:256:1    screen bytes  21.4 %  ratio 1.9518 (se 0.0396)  argmax in S 0.9892  target in S 0.9543  added loss +0.66876 = outside -0.03361 + normaliser +0.70237
+  sk512:256:1    cap    bytes  21.4 %  ratio 2.4350 (se 0.0722)  argmax in S 0.9892  target in S 0.9543  added loss +0.88994 = outside +0.94102 + normaliser -0.05108
+ *sk512:256:1    flat   bytes  21.4 %  ratio 1.3736 (se 0.0268)  argmax in S 0.9892  target in S 0.9543  added loss +0.31742 = outside +0.33475 + normaliser -0.01733
+ *sk512:1024:0   screen bytes  20.7 %  ratio 1.0771 (se 0.0077)  argmax in S 0.9951  target in S 0.9755  added loss +0.07428 = outside +0.06015 + normaliser +0.01414
+  sk512:1024:0   cap    bytes  20.7 %  ratio 1.2131 (se 0.0176)  argmax in S 0.9951  target in S 0.9755  added loss +0.19321 = outside +0.20893 + normaliser -0.01572
+  sk512:1024:0   flat   bytes  20.7 %  ratio 1.1648 (se 0.0142)  argmax in S 0.9951  target in S 0.9755  added loss +0.15258 = outside +0.15424 + normaliser -0.00166
+ *sk512:1024:1   screen bytes  22.3 %  ratio 1.0516 (se 0.0065)  argmax in S 0.9986  target in S 0.9833  added loss +0.05029 = outside +0.03325 + normaliser +0.01704
+  sk512:1024:1   cap    bytes  22.3 %  ratio 1.3333 (se 0.0295)  argmax in S 0.9986  target in S 0.9833  added loss +0.28764 = outside +0.29961 + normaliser -0.01197
+  sk512:1024:1   flat   bytes  22.3 %  ratio 1.1020 (se 0.0109)  argmax in S 0.9986  target in S 0.9833  added loss +0.09708 = outside +0.09691 + normaliser +0.00018
+ *sk512:4096:0   screen bytes  25.5 %  ratio 1.0043 (se 0.0020)  argmax in S 1.0000  target in S 0.9966  added loss +0.00432 = outside +0.00490 + normaliser -0.00057
+  sk512:4096:0   cap    bytes  25.5 %  ratio 1.0211 (se 0.0047)  argmax in S 1.0000  target in S 0.9966  added loss +0.02090 = outside +0.02311 + normaliser -0.00221
+  sk512:4096:0   flat   bytes  25.5 %  ratio 1.0126 (se 0.0036)  argmax in S 1.0000  target in S 0.9966  added loss +0.01255 = outside +0.01240 + normaliser +0.00015
+ *sk512:4096:1   screen bytes  26.6 %  ratio 1.0028 (se 0.0016)  argmax in S 1.0000  target in S 0.9973  added loss +0.00281 = outside +0.00326 + normaliser -0.00046
+  sk512:4096:1   cap    bytes  26.6 %  ratio 1.0335 (se 0.0071)  argmax in S 1.0000  target in S 0.9973  added loss +0.03295 = outside +0.03504 + normaliser -0.00209
+  sk512:4096:1   flat   bytes  26.6 %  ratio 1.0095 (se 0.0028)  argmax in S 1.0000  target in S 0.9973  added loss +0.00942 = outside +0.00922 + normaliser +0.00020
+  sk256:256:0    screen bytes  10.0 %  ratio 17.7525 (se 0.0978)  argmax in S 0.9309  target in S 0.8841  added loss +2.87653 = outside -0.18241 + normaliser +3.05894
+  sk256:256:0    cap    bytes  10.0 %  ratio 3.2541 (se 0.0570)  argmax in S 0.9309  target in S 0.8841  added loss +1.17993 = outside +1.35974 + normaliser -0.17982
+ *sk256:256:0    flat   bytes  10.0 %  ratio 2.6384 (se 0.0487)  argmax in S 0.9309  target in S 0.8841  added loss +0.97018 = outside +1.10910 + normaliser -0.13892
+  sk256:256:1    screen bytes  11.8 %  ratio 5.4952 (se 0.0790)  argmax in S 0.9755  target in S 0.9374  added loss +1.70388 = outside -0.03829 + normaliser +1.74217
+  sk256:256:1    cap    bytes  11.8 %  ratio 3.7125 (se 0.0885)  argmax in S 0.9755  target in S 0.9374  added loss +1.31169 = outside +1.42233 + normaliser -0.11064
+ *sk256:256:1    flat   bytes  11.8 %  ratio 1.6390 (se 0.0327)  argmax in S 0.9755  target in S 0.9374  added loss +0.49407 = outside +0.55570 + normaliser -0.06163
+  sk256:1024:0   screen bytes  11.2 %  ratio 2.7794 (se 0.0600)  argmax in S 0.9844  target in S 0.9616  added loss +1.02225 = outside -0.00793 + normaliser +1.03018
+  sk256:1024:0   cap    bytes  11.2 %  ratio 1.5163 (se 0.0377)  argmax in S 0.9844  target in S 0.9616  added loss +0.41630 = outside +0.45930 + normaliser -0.04300
+ *sk256:1024:0   flat   bytes  11.2 %  ratio 1.3392 (se 0.0266)  argmax in S 0.9844  target in S 0.9616  added loss +0.29209 = outside +0.31101 + normaliser -0.01892
+  sk256:1024:1   screen bytes  12.7 %  ratio 1.9291 (se 0.0430)  argmax in S 0.9938  target in S 0.9749  added loss +0.65704 = outside +0.00657 + normaliser +0.65047
+  sk256:1024:1   cap    bytes  12.7 %  ratio 1.6251 (se 0.0471)  argmax in S 0.9938  target in S 0.9749  added loss +0.48555 = outside +0.51654 + normaliser -0.03098
+ *sk256:1024:1   flat   bytes  12.7 %  ratio 1.1984 (se 0.0192)  argmax in S 0.9938  target in S 0.9749  added loss +0.18099 = outside +0.19366 + normaliser -0.01267
+  sk256:4096:0   screen bytes  16.0 %  ratio 1.7765 (se 0.0385)  argmax in S 0.9986  target in S 0.9947  added loss +0.57466 = outside -0.01441 + normaliser +0.58907
+  sk256:4096:0   cap    bytes  16.0 %  ratio 1.0508 (se 0.0082)  argmax in S 0.9986  target in S 0.9947  added loss +0.04956 = outside +0.05384 + normaliser -0.00427
+ *sk256:4096:0   flat   bytes  16.0 %  ratio 1.0319 (se 0.0056)  argmax in S 0.9986  target in S 0.9947  added loss +0.03140 = outside +0.03091 + normaliser +0.00049
+  sk256:4096:1   screen bytes  17.0 %  ratio 1.7831 (se 0.0388)  argmax in S 0.9995  target in S 0.9964  added loss +0.57837 = outside -0.01206 + normaliser +0.59043
+  sk256:4096:1   cap    bytes  17.0 %  ratio 1.0562 (se 0.0103)  argmax in S 0.9995  target in S 0.9964  added loss +0.05465 = outside +0.05784 + normaliser -0.00319
+ *sk256:4096:1   flat   bytes  17.0 %  ratio 1.0198 (se 0.0045)  argmax in S 0.9995  target in S 0.9964  added loss +0.01965 = outside +0.01856 + normaliser +0.00109
+ *plane:256:0    screen bytes  39.4 %  ratio 1.0158 (se 0.0027)  argmax in S 1.0000  target in S 0.9682  added loss +0.01564 = outside +0.01660 + normaliser -0.00097
+  plane:256:0    cap    bytes  39.4 %  ratio 1.0612 (se 0.0066)  argmax in S 1.0000  target in S 0.9682  added loss +0.05940 = outside +0.06963 + normaliser -0.01023
+  plane:256:0    flat   bytes  39.4 %  ratio 1.1559 (se 0.0126)  argmax in S 1.0000  target in S 0.9682  added loss +0.14492 = outside +0.14266 + normaliser +0.00226
+ *plane:256:1    screen bytes  41.3 %  ratio 1.0117 (se 0.0024)  argmax in S 1.0000  target in S 0.9789  added loss +0.01162 = outside +0.01242 + normaliser -0.00080
+  plane:256:1    cap    bytes  41.3 %  ratio 1.3889 (se 0.0331)  argmax in S 1.0000  target in S 0.9789  added loss +0.32853 = outside +0.34273 + normaliser -0.01420
+  plane:256:1    flat   bytes  41.3 %  ratio 1.1015 (se 0.0108)  argmax in S 1.0000  target in S 0.9789  added loss +0.09671 = outside +0.09490 + normaliser +0.00181
+ *plane:1024:0   screen bytes  40.6 %  ratio 1.0033 (se 0.0015)  argmax in S 1.0000  target in S 0.9891  added loss +0.00333 = outside +0.00360 + normaliser -0.00026
+  plane:1024:0   cap    bytes  40.6 %  ratio 1.0236 (se 0.0043)  argmax in S 1.0000  target in S 0.9891  added loss +0.02335 = outside +0.02741 + normaliser -0.00406
+  plane:1024:0   flat   bytes  40.6 %  ratio 1.0376 (se 0.0062)  argmax in S 1.0000  target in S 0.9891  added loss +0.03688 = outside +0.03546 + normaliser +0.00142
+ *plane:1024:1   screen bytes  42.3 %  ratio 1.0028 (se 0.0014)  argmax in S 1.0000  target in S 0.9920  added loss +0.00278 = outside +0.00302 + normaliser -0.00024
+  plane:1024:1   cap    bytes  42.3 %  ratio 1.1113 (se 0.0168)  argmax in S 1.0000  target in S 0.9920  added loss +0.10554 = outside +0.11071 + normaliser -0.00517
+  plane:1024:1   flat   bytes  42.3 %  ratio 1.0279 (se 0.0059)  argmax in S 1.0000  target in S 0.9920  added loss +0.02756 = outside +0.02635 + normaliser +0.00121
+ *plane:4096:0   screen bytes  45.4 %  ratio 1.0009 (se 0.0007)  argmax in S 1.0000  target in S 0.9978  added loss +0.00091 = outside +0.00091 + normaliser -0.00000
+  plane:4096:0   cap    bytes  45.4 %  ratio 1.0050 (se 0.0017)  argmax in S 1.0000  target in S 0.9978  added loss +0.00494 = outside +0.00586 + normaliser -0.00092
+  plane:4096:0   flat   bytes  45.4 %  ratio 1.0036 (se 0.0018)  argmax in S 1.0000  target in S 0.9978  added loss +0.00358 = outside +0.00311 + normaliser +0.00047
+ *plane:4096:1   screen bytes  46.6 %  ratio 1.0007 (se 0.0007)  argmax in S 1.0000  target in S 0.9982  added loss +0.00074 = outside +0.00075 + normaliser -0.00000
+  plane:4096:1   cap    bytes  46.6 %  ratio 1.0177 (se 0.0045)  argmax in S 1.0000  target in S 0.9982  added loss +0.01758 = outside +0.01868 + normaliser -0.00110
+  plane:4096:1   flat   bytes  46.6 %  ratio 1.0031 (se 0.0015)  argmax in S 1.0000  target in S 0.9982  added loss +0.00307 = outside +0.00263 + normaliser +0.00044
+
+peak RSS 2.11 GB
+
+deepseek7b-q4_0.gguf: head 102400 x 4096, Q6_K; train chunks 48 (40 for the basis, 8 for the tails), test chunks 40
+check A: dump tool against llama-perplexity, largest running difference 0.00072 % (limit 0.050 %)
+check B: exact head here against the runtime, largest running difference 0.0151 % (limit 0.30 %), at the end 0.0008 % (limit 0.15 %); PPL 8.2227 against 8.2228
+
+chosen on train (lowest train ratio among forms reading <= 25 % of the head): sk512:4096:1, tail screen; its TEST result, 40 chunks:
+  sk512:4096:1   screen bytes  22.4 %  ratio 1.0140 (se 0.0036)  argmax in S 0.9998  target in S 0.9954  added loss +0.01390 = outside +0.01386 + normaliser +0.00005
+
+all forms, TEST (* = the tail chosen on train); form = screen:M:free rows
+  sk512:256:0    screen bytes  17.9 %  ratio 2.2093 (se 0.0376)  argmax in S 0.9591  target in S 0.9128  added loss +0.79269 = outside +0.10049 + normaliser +0.69220
+ *sk512:256:0    cap    bytes  17.9 %  ratio 2.0489 (se 0.0420)  argmax in S 0.9591  target in S 0.9128  added loss +0.71730 = outside +0.78494 + normaliser -0.06764
+  sk512:256:0    flat   bytes  17.9 %  ratio 2.0730 (se 0.0431)  argmax in S 0.9591  target in S 0.9128  added loss +0.72898 = outside +0.75248 + normaliser -0.02350
+  sk512:256:1    screen bytes  19.1 %  ratio 1.7262 (se 0.0273)  argmax in S 0.9898  target in S 0.9587  added loss +0.54592 = outside -0.00553 + normaliser +0.55145
+  sk512:256:1    cap    bytes  19.1 %  ratio 2.1788 (se 0.0660)  argmax in S 0.9898  target in S 0.9587  added loss +0.77875 = outside +0.83188 + normaliser -0.05312
+ *sk512:256:1    flat   bytes  19.1 %  ratio 1.3528 (se 0.0242)  argmax in S 0.9898  target in S 0.9587  added loss +0.30221 = outside +0.30160 + normaliser +0.00061
+ *sk512:1024:0   screen bytes  18.7 %  ratio 1.1839 (se 0.0123)  argmax in S 0.9910  target in S 0.9691  added loss +0.16883 = outside +0.07798 + normaliser +0.09084
+  sk512:1024:0   cap    bytes  18.7 %  ratio 1.3083 (se 0.0212)  argmax in S 0.9910  target in S 0.9691  added loss +0.26870 = outside +0.29358 + normaliser -0.02488
+  sk512:1024:0   flat   bytes  18.7 %  ratio 1.2689 (se 0.0176)  argmax in S 0.9910  target in S 0.9691  added loss +0.23818 = outside +0.23109 + normaliser +0.00708
+ *sk512:1024:1   screen bytes  19.6 %  ratio 1.1133 (se 0.0083)  argmax in S 0.9971  target in S 0.9814  added loss +0.10731 = outside +0.02454 + normaliser +0.08276
+  sk512:1024:1   cap    bytes  19.6 %  ratio 1.3759 (se 0.0311)  argmax in S 0.9971  target in S 0.9814  added loss +0.31910 = outside +0.33851 + normaliser -0.01941
+  sk512:1024:1   flat   bytes  19.6 %  ratio 1.1328 (se 0.0115)  argmax in S 0.9971  target in S 0.9814  added loss +0.12467 = outside +0.12014 + normaliser +0.00453
+ *sk512:4096:0   screen bytes  21.7 %  ratio 1.0246 (se 0.0049)  argmax in S 0.9994  target in S 0.9937  added loss +0.02434 = outside +0.02441 + normaliser -0.00007
+  sk512:4096:0   cap    bytes  21.7 %  ratio 1.0537 (se 0.0085)  argmax in S 0.9994  target in S 0.9937  added loss +0.05228 = outside +0.05719 + normaliser -0.00491
+  sk512:4096:0   flat   bytes  21.7 %  ratio 1.0442 (se 0.0067)  argmax in S 0.9994  target in S 0.9937  added loss +0.04325 = outside +0.04110 + normaliser +0.00216
+ *sk512:4096:1   screen bytes  22.4 %  ratio 1.0140 (se 0.0036)  argmax in S 0.9998  target in S 0.9954  added loss +0.01390 = outside +0.01386 + normaliser +0.00005
+  sk512:4096:1   cap    bytes  22.4 %  ratio 1.0682 (se 0.0118)  argmax in S 0.9998  target in S 0.9954  added loss +0.06601 = outside +0.07031 + normaliser -0.00430
+  sk512:4096:1   flat   bytes  22.4 %  ratio 1.0272 (se 0.0050)  argmax in S 0.9998  target in S 0.9954  added loss +0.02683 = outside +0.02495 + normaliser +0.00188
+  sk256:256:0    screen bytes   9.1 %  ratio 9.4307 (se 0.0739)  argmax in S 0.9104  target in S 0.8640  added loss +2.24397 = outside +0.15365 + normaliser +2.09032
+  sk256:256:0    cap    bytes   9.1 %  ratio 4.2090 (se 0.0659)  argmax in S 0.9104  target in S 0.8640  added loss +1.43722 = outside +1.64773 + normaliser -0.21051
+ *sk256:256:0    flat   bytes   9.1 %  ratio 3.6160 (se 0.0566)  argmax in S 0.9104  target in S 0.8640  added loss +1.28536 = outside +1.41613 + normaliser -0.13077
+  sk256:256:1    screen bytes  10.2 %  ratio 7.8877 (se 0.0728)  argmax in S 0.9767  target in S 0.9430  added loss +2.06530 = outside -0.03488 + normaliser +2.10018
+  sk256:256:1    cap    bytes  10.2 %  ratio 3.2237 (se 0.0940)  argmax in S 0.9767  target in S 0.9430  added loss +1.17052 = outside +1.27945 + normaliser -0.10893
+ *sk256:256:1    flat   bytes  10.2 %  ratio 1.6276 (se 0.0368)  argmax in S 0.9767  target in S 0.9430  added loss +0.48713 = outside +0.52015 + normaliser -0.03302
+  sk256:1024:0   screen bytes   9.8 %  ratio 1.9449 (se 0.0367)  argmax in S 0.9704  target in S 0.9467  added loss +0.66523 = outside +0.18426 + normaliser +0.48097
+  sk256:1024:0   cap    bytes   9.8 %  ratio 1.8755 (se 0.0475)  argmax in S 0.9704  target in S 0.9467  added loss +0.62886 = outside +0.70979 + normaliser -0.08093
+ *sk256:1024:0   flat   bytes   9.8 %  ratio 1.6421 (se 0.0374)  argmax in S 0.9704  target in S 0.9467  added loss +0.49599 = outside +0.52226 + normaliser -0.02626
+  sk256:1024:1   screen bytes  10.8 %  ratio 1.7024 (se 0.0293)  argmax in S 0.9917  target in S 0.9736  added loss +0.53205 = outside +0.03979 + normaliser +0.49226
+  sk256:1024:1   cap    bytes  10.8 %  ratio 1.6558 (se 0.0485)  argmax in S 0.9917  target in S 0.9736  added loss +0.50426 = outside +0.54500 + normaliser -0.04074
+ *sk256:1024:1   flat   bytes  10.8 %  ratio 1.2346 (se 0.0190)  argmax in S 0.9917  target in S 0.9736  added loss +0.21076 = outside +0.21755 + normaliser -0.00680
+  sk256:4096:0   screen bytes  12.8 %  ratio 1.1256 (se 0.0096)  argmax in S 0.9961  target in S 0.9875  added loss +0.11830 = outside +0.04354 + normaliser +0.07476
+  sk256:4096:0   cap    bytes  12.8 %  ratio 1.1619 (se 0.0173)  argmax in S 0.9961  target in S 0.9875  added loss +0.15001 = outside +0.16209 + normaliser -0.01208
+ *sk256:4096:0   flat   bytes  12.8 %  ratio 1.1112 (se 0.0117)  argmax in S 0.9961  target in S 0.9875  added loss +0.10544 = outside +0.10317 + normaliser +0.00227
+  sk256:4096:1   screen bytes  13.5 %  ratio 1.0850 (se 0.0068)  argmax in S 0.9987  target in S 0.9925  added loss +0.08156 = outside +0.01698 + normaliser +0.06458
+  sk256:4096:1   cap    bytes  13.5 %  ratio 1.1348 (se 0.0170)  argmax in S 0.9987  target in S 0.9925  added loss +0.12645 = outside +0.13475 + normaliser -0.00830
+ *sk256:4096:1   flat   bytes  13.5 %  ratio 1.0560 (se 0.0076)  argmax in S 0.9987  target in S 0.9925  added loss +0.05453 = outside +0.05314 + normaliser +0.00140
+ *plane:256:0    screen bytes  39.3 %  ratio 1.0205 (se 0.0027)  argmax in S 1.0000  target in S 0.9653  added loss +0.02032 = outside +0.01988 + normaliser +0.00043
+  plane:256:0    cap    bytes  39.3 %  ratio 1.0605 (se 0.0058)  argmax in S 1.0000  target in S 0.9653  added loss +0.05871 = outside +0.07045 + normaliser -0.01175
+  plane:256:0    flat   bytes  39.3 %  ratio 1.1914 (se 0.0129)  argmax in S 1.0000  target in S 0.9653  added loss +0.17512 = outside +0.16703 + normaliser +0.00809
+ *plane:256:1    screen bytes  40.5 %  ratio 1.0146 (se 0.0022)  argmax in S 1.0000  target in S 0.9780  added loss +0.01447 = outside +0.01410 + normaliser +0.00037
+  plane:256:1    cap    bytes  40.5 %  ratio 1.4073 (se 0.0323)  argmax in S 1.0000  target in S 0.9780  added loss +0.34169 = outside +0.36114 + normaliser -0.01945
+  plane:256:1    flat   bytes  40.5 %  ratio 1.1202 (se 0.0100)  argmax in S 1.0000  target in S 0.9780  added loss +0.11351 = outside +0.10688 + normaliser +0.00662
+ *plane:1024:0   screen bytes  40.0 %  ratio 1.0097 (se 0.0015)  argmax in S 1.0000  target in S 0.9860  added loss +0.00965 = outside +0.00907 + normaliser +0.00057
+  plane:1024:0   cap    bytes  40.0 %  ratio 1.0357 (se 0.0045)  argmax in S 1.0000  target in S 0.9860  added loss +0.03512 = outside +0.04079 + normaliser -0.00568
+  plane:1024:0   flat   bytes  40.0 %  ratio 1.0644 (se 0.0065)  argmax in S 1.0000  target in S 0.9860  added loss +0.06242 = outside +0.05838 + normaliser +0.00405
+ *plane:1024:1   screen bytes  41.1 %  ratio 1.0079 (se 0.0013)  argmax in S 1.0000  target in S 0.9903  added loss +0.00783 = outside +0.00737 + normaliser +0.00046
+  plane:1024:1   cap    bytes  41.1 %  ratio 1.1433 (se 0.0164)  argmax in S 1.0000  target in S 0.9903  added loss +0.13391 = outside +0.14199 + normaliser -0.00808
+  plane:1024:1   flat   bytes  41.1 %  ratio 1.0460 (se 0.0051)  argmax in S 1.0000  target in S 0.9903  added loss +0.04499 = outside +0.04150 + normaliser +0.00349
+ *plane:4096:0   screen bytes  43.0 %  ratio 1.0016 (se 0.0006)  argmax in S 1.0000  target in S 0.9972  added loss +0.00158 = outside +0.00134 + normaliser +0.00024
+  plane:4096:0   cap    bytes  43.0 %  ratio 1.0067 (se 0.0019)  argmax in S 1.0000  target in S 0.9972  added loss +0.00667 = outside +0.00846 + normaliser -0.00179
+  plane:4096:0   flat   bytes  43.0 %  ratio 1.0092 (se 0.0020)  argmax in S 1.0000  target in S 0.9972  added loss +0.00915 = outside +0.00801 + normaliser +0.00114
+ *plane:4096:1   screen bytes  43.8 %  ratio 1.0014 (se 0.0006)  argmax in S 1.0000  target in S 0.9976  added loss +0.00141 = outside +0.00119 + normaliser +0.00022
+  plane:4096:1   cap    bytes  43.8 %  ratio 1.0248 (se 0.0059)  argmax in S 1.0000  target in S 0.9976  added loss +0.02453 = outside +0.02677 + normaliser -0.00224
+  plane:4096:1   flat   bytes  43.8 %  ratio 1.0084 (se 0.0018)  argmax in S 1.0000  target in S 0.9976  added loss +0.00832 = outside +0.00726 + normaliser +0.00106
+
+peak RSS 3.03 GB
+
+form chosen on train for all subjects: sk256:4096:0, tail flat; TEST:
+  yi15-6b.json                 sk256:4096:0   flat   bytes  16.0 %  ratio 1.0319 (se 0.0056)  argmax in S 0.9986  target in S 0.9947  added loss +0.03140 = outside +0.03091 + normaliser +0.00049
+  llama2-7b.json               sk256:4096:0   flat   bytes  24.3 %  ratio 1.0234 (se 0.0057)  argmax in S 0.9992  target in S 0.9958  added loss +0.02312 = outside +0.02578 + normaliser -0.00267
+  deepseek7b.json              sk256:4096:0   flat   bytes  12.8 %  ratio 1.1112 (se 0.0117)  argmax in S 0.9961  target in S 0.9875  added loss +0.10544 = outside +0.10317 + normaliser +0.00227
+E30-3 pass line (ratio <= 1.005 and argmax in S >= 0.999 on all): not met
+E30-3 kill line (every form reading <= 50 % above 1.02 on DeepSeek): not met (lowest 1.0014 of 18 forms)

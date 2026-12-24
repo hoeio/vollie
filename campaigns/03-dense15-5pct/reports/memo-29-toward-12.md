@@ -56,3 +56,7 @@ This round ends here (owner, 2026-11-26: no automatic follow-up).
 - P(12 on all three): lane A now judges about 0.005, without HS (this memo said 0.02). Both are judgements.
 - The lead read the method and reran `bonnie_lv30.py` and `bonnie_clock30.py`: output identical.
 - T53's lines stay as written. A T53 pass no longer opens a runtime version for the lane; it matters for the CPU-only path, for F, and for the `pairs` to `reads` ratio.
+
+## Results, 2026-12-24 (lead, *host*)
+
+T53: pass not met (Llama-2), kill not met. T48: kill. T54: kill, DT closed. The DT columns above are therefore void as a route. Numbers and limits: [memo-30-work/lead-screens.md](memo-30-work/lead-screens.md).

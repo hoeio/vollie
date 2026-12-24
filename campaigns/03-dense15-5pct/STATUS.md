@@ -1402,3 +1402,11 @@ Chain (`lead_chain30b.sh`): E30-3 on DeepSeek, T48 references, T54, E30-1. The n
 **Waiting for the owner:** Hugging Face token for kit r52, tag `prereg-R86` on `8875741`, then the R86 run.
 
 | 2026-12-24 | 137 (lead) | T53 does not pass (Llama-2); E30-3 scale fault fixed; T48 first score void, references rerun; T54 and E30-1 queued. |
+
+## Update 2026-12-24 10:50 (night's screens finished; R86 decides what is left)
+
+[reports/memo-30-work/lead-screens.md](reports/memo-30-work/lead-screens.md) (ratios *host*, speeds *estimated*). **T48: kill** (v or k under the rule adds 2.1 to 4.1 points; references rerun in the same build, identity equal). **T54: DT closed** (DeepSeek oracle ratio 0.62 against 0.60, narrow; no real-signal class passes). **E30-3: between** (no form at 25 % of the bytes within 1.005; DeepSeek 1.0014 at 43.8 %). E30-1 is descriptive.
+**What is left:** with the GPU kernel alive (K, kg 1.5, 2,150 MHz), HS on DeepSeek only, three column points given back: 14.79 / 12.13 / about 12.6 tok/s at 1.0390 / 1.0335 / 1.0403. With K dead no priced combination reaches 12 on Llama-2 (about 11.6 at best).
+**Next:** R86 (owner: token for kit r52, tag `prereg-R86` on `8875741`, run). HS gets no runtime work and the owner is not asked about its table until R86 shows K alive. No host test is queued; no follow-up round is opened (rule of 2026-11-26).
+
+| 2026-12-24 | 138 (lead) | T48 kill, T54 closes DT, E30-3 between; 12 on all three now depends on R86's K; laptop queue empty. |

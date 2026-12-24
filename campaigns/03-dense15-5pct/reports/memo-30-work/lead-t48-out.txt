@@ -1,0 +1,14 @@
+identity, 4 chunks: equal
+llama2-7b ub 512: k, v dense 7.6607 = +3.42 %
+   v under the rule too: 7.9310 = +7.07 %, adds +3.65 points (SE about 0.66)
+   k under the rule too: 7.9657 = +7.54 %, adds +4.12 points (SE about 0.58)
+llama2-7b ub 1: k, v dense 7.7433 = +4.53 %
+   v under the rule too: 7.9516 = +7.34 %, adds +2.81 points (SE about 0.81)
+   k under the rule too: 8.0159 = +8.21 %, adds +3.68 points (SE about 0.43)
+deepseek7b ub 512: k, v dense 8.5091 = +3.48 %
+   v under the rule too: 8.6989 = +5.79 %, adds +2.31 points (SE about 0.51)
+   k under the rule too: 8.7909 = +6.90 %, adds +3.43 points (SE about 0.52)
+deepseek7b ub 1: k, v dense 8.5436 = +3.95 %
+   v under the rule too: 8.7150 = +6.03 %, adds +2.08 points (SE about 0.47)
+   k under the rule too: 8.7611 = +6.59 %, adds +2.65 points (SE about 0.49)
+T48: KILL
