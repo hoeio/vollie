@@ -493,3 +493,10 @@ lines (hdr, r46a v2, r84d, r86k) equal the build without 0038; the broken contro
 On 0038. Changes only `src/llama-vollie-probe.cpp`. sha256 `8f6fbd2d38348d59f06ce96ca2d570e52f867341f13a31bd067f0d3bf8c9c7e2` (2026-12-25). `VOLLIE_C3_R87S`: four joins per GPU
 submission. `VOLLIE_C3_R87G`: K1g strips against K1, b1s and read, alone and beside the GPU row kernel. `VOLLIE_C3_R87Z`: zigzag-form GPU column kernel against S2 and
 the row kernel. *Host* checks only. Kit r54 = kit r52's series + 0038 + 0039. Details: `campaigns/03-dense15-5pct/reports/memo-32-work/tom-r87-probe.md`.
+
+## 0040-r88-probe.patch: blocks r88j, r88w (probe only, each off unless its own knob is on)
+
+On 0039. Changes only `src/llama-vollie-probe.cpp`. sha256 `211d172df32fc8f643d3a50d4fc263c1521b4aa3b04b13ff2f324e1b812b7c73` (2026-12-25). `r88j`: joins inside one GPU submission with a done flag in shared
+memory, GPU waits by pad or bounded spin. `r88w`: one, two and three input columns on GPU and CPU. *Device* (R88): `r88j` ran; the GPU kernels of `r88w` did not compile on the phone
+(variadic macros) and its GPU clock was unreadable, so do not reuse that block as it is. Kit r55 = kit r54's series + 0040. Details:
+`campaigns/03-dense15-5pct/reports/memo-33-work/tom-r88-probe.md`, `campaigns/03-dense15-5pct/reports/R88-result.md`.

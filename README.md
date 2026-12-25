@@ -18,7 +18,7 @@ and never rewritten.
 |---|---|---|
 | 1 | 20 tok/s on one 7B mixture-of-experts file (Granite-4.0-H-Tiny), perplexity budget +2 % | **Met.** Median **20.51 tok/s** against 9.4 for stock llama.cpp, measured on a different day (*device*, R49 and R25). Not reproduced on a later day (11.46 on 2026-11-14, R57), see [Honest limits](#honest-limits). [Full write-up](docs/campaign-1.md) |
 | 2 | 25 tok/s on a 7B-class model, budget +5 % | **Met on OLMoE-1B-7B, not on Granite.** OLMoE median **27.21 tok/s** (*device*, R70) against 23.68 for stock under the same conditions (R71); Granite 23.21. Closed 2026-11-21. [CAMPAIGN.md](campaigns/02-25toks-5pct/CAMPAIGN.md) |
-| 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research.** With the one change adopted so far, 6.13 / 5.19 / 5.35 tok/s (*device*, R80). The best priced stack (Z5, column-sparse GPU lane) reaches 16.22 / 12.78 / 12.50 tok/s on paper only with parts not built or not yet working on the phone (*estimated*). [Where it stands](#campaign-3-in-brief) |
+| 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research; the goal is not met.** Best measured decode 7.55 / 6.44 / 6.53 tok/s (*device*, R86). No known combination of methods reaches 12 on all three (*estimated*). [Where it stands](#campaign-3-in-brief) |
 
 Numbers carry a label: *device* = measured on the phone through the app; *host* = measured on a laptop (Apple M4),
 relative or machine-independent only; *estimated* = arithmetic, not a measurement.
@@ -36,7 +36,7 @@ relative or machine-independent only; *estimated* = arithmetic, not a measuremen
 ## Campaign 3 in brief
 
 Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and the
-[memo index](campaigns/03-dense15-5pct/reports/README.md). State as of 2026-12-17.
+[memo index](campaigns/03-dense15-5pct/reports/README.md). State as of 2026-12-25.
 
 - **Goal** (owner, 2026-11-21): 12 tok/s, median of 10 plain runs, on each of the three models; all three must pass.
   Perplexity at most +5 % over each file's stock. It was lowered from 15 tok/s; that was the owner's decision, not a result.
@@ -53,17 +53,22 @@ Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and th
   methods that produce more tokens per pass ([memo-21](campaigns/03-dense15-5pct/reports/memo-21-tokens-per-pass.md)).
   A draft layer trained on openly licensed text reached 0.5343 first-token agreement on Llama-2 against a 0.55 line
   (*host*, T24), so it failed as written. A longer run (T25) was stopped and discarded by the owner (2026-12-13), and
-  the draft family was set aside (memo-22).
-- **Now: read fewer bytes per token** (memo-23 to memo-25). A column-sparse rule skips the weight columns whose inputs
-  are near zero; on the frozen files it stays inside the budget at 42 / 40 / 38 % skipped (Yi / Llama-2 / DeepSeek,
-  *host*, T30, T42, T-B). The skipping would run on the phone's GPU beside the CPU. Priced as stack Z5, that gives
-  16.22 / 12.78 / 12.50 tok/s at a 2,150 MHz clock (*estimated*), with thin margins and several parts not yet built.
-- **Latest phone round, R83 (2026-12-16),** a probe without a model: the first-token and clock checks passed, but the GPU
-  strip kernel as built ran about 180× slower than plain rows (numerically correct), so the GPU blocks were void and
-  the GPU's cost per skipped column is still unmeasured (*device*, [R83-result](campaigns/03-dense15-5pct/reports/R83-result.md)).
-  The kernel is fixed on the host before any rerun (R84, not yet written).
-- **Odds:** P(12 on all three in a claim round) is about 0.01 (judgement, memo-23). The owner chose to keep going
-  toward a below-goal result, reported per model.
+  the draft family was set aside (memo-22). It came back into scope for research on 2026-12-25 (owner).
+- **Reading fewer bytes per token did not work on this phone** (2026-12-16 to 2026-12-25). Skipping the weight columns whose
+  inputs are near zero stays inside the quality budget (*host*), but the processors give back too much of the saving:
+  the CPU and GPU kernels that skip columns missed their pass lines in [R84](campaigns/03-dense15-5pct/reports/R84-result.md), [R86](campaigns/03-dense15-5pct/reports/R86-result.md) and
+  [R87](campaigns/03-dense15-5pct/reports/R87-result.md) (*device*). A 3-bit copy of the weights raised perplexity 1.43× on Yi (*host*) and was dropped.
+- **R86 (2026-12-24), the best decode so far:** **7.55 / 6.44 / 6.53 tok/s** (*device*, medians of 6) with a faster bit-identical dot
+  product, b1s. Its gain over no-sub was too small to pass the round's line. Not comparable run for run with R80, which was another day.
+- **R87 and R88 (2026-12-25), parts for sharing the work between CPU and GPU:** the GPU's copy of the weights stays in memory on all
+  three models, and a done flag written by the GPU brings the cost of joining the two results to 56.6 µs, from 254 to 356 µs
+  (*device*, [R88](campaigns/03-dense15-5pct/reports/R88-result.md)). That flag cell passed by a small margin, in one run.
+- **Producing two tokens per pass** was priced again after R88: on the CPU alone it would be slower than today, and beside the GPU it
+  would need better guesses on all three models than we have measured (*estimated*). The cost on the GPU itself is not measured yet.
+- **Now: [R89](campaigns/03-dense15-5pct/prereg/R89-lane-decode-flag-joins.md)**, the first real decode with the matrix rows split between CPU and GPU.
+  Its lines were fixed before the code; the code is being written. Predicted 1.05 / 1.12 / 1.04 times today's speed, which is below the goal.
+- **Odds:** P(12 on all three) is 0.0005 to 0.001 for everything known (judgement, [memo-33](campaigns/03-dense15-5pct/reports/memo-33-fewer-bytes-per-token.md)).
+  The owner keeps the goal at 12.
 
 ## Run it on your phone
 

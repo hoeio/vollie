@@ -1574,3 +1574,4 @@ A road needs nearly free joins, a cheap second GPU column and a draft layer at a
 Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead reviews; then the app patch, the parser and kit r56.
 
 | 2026-12-25 | 162 (lead) | R89 lines fixed (lane decode with flag joins; R88's GPU block filled in the same kit); Tom starts the code. |
+| 2026-12-25 | 163 (lead) | READMEs brought to 2026-12-25 (root, campaigns, both c3 patch indexes; they stood at 2026-12-17 to R87), CLAUDE.md state note. |

@@ -257,3 +257,15 @@ otherwise the round starts fresh. A user stop in part 1 exports and clears part 
 field is r52, named `vollie-c3probe-<kit>-<time to the second>.json` / `vollie-research-<kit>-<time>.json` from that field
 (`Research.r86Plan`, `Research.r86FileName`, unit-tested). No upload. Native side: series `lab/c3/r52series` (kit r51's + c3 0035 + 0036). Details:
 `campaigns/03-dense15-5pct/reports/memo-28-work/tom-kit-r52.md`.
+
+## 0023 to 0025: kits r53, r54, r55 (one run button and one save button each)
+
+Each applies on the one before and changes `pubspec.yaml`, `lib/research.dart`, `lib/settings_screen.dart`, `test/kit_lines_test.dart`.
+
+| patch | kit | what | sha256 |
+|---|---|---|---|
+| `0023-kit-r53.patch` | r53 (R86 part 2) | the gate's status text no longer stops the decode; native libraries as r52 | `f1d16994393ff36db41736ad171e9e4bdcaaf9d128637f115db405cf055077d5` |
+| `0024-kit-r54.patch` | r54 (R87) | "Run R87"; native side c3 0038, 0039 | `0345986722480bcebc56074b9b56e7619ca0101668463027abd41b21b9a14d09` |
+| `0025-kit-r55.patch` | r55 (R88) | "Run R88"; native side c3 0040 | `c4f42b2f814e1fa396128f3d6fd6460f87b841be8d49a8deea4f1ebddaa64ae7` |
+
+Build hashes and run steps: section 6 of each round's pre-registration (R86 amendment 2, R87, R88).
