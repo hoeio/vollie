@@ -1,0 +1,1899 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 485ff5805..ae68e18cf 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1817,7 +1817,7 @@ static void vollie_r1_rows(const struct ggml_tensor * src0, const void * x, floa
+ // the emulated types so their weights stay plain. Rows are split over threads; the per-row result does not depend
+ // on the split.
+ #include "vollie-x3emu.h"
+-#include "vollie-lane.h" // Vollie c3 0037
++#include "vollie-lane.h" // Vollie c3 0037, 0041
+ static int ggml_cpu_vollie_x3emu_env(const char * name, const char * what) {
+     const char * e = getenv(name);
+     const int m = e ? atoi(e) : 0;
+@@ -1958,10 +1958,17 @@ void ggml_compute_forward_mul_mat(
+                     ne02 == 1 && ne03 == 1 && r1_up->type == GGML_TYPE_F32 && ggml_is_contiguous(r1_up) &&
+                     r1_up->ne[0] == ne01 && ggml_nrows(r1_up) == 1;
+ 
+-    // Vollie c3 0037 (VOLLIE_C3_LANE, unset = off and vl_g = 0): rows [0, vl_g) go to the GPU lane, thread 0 launches them here
++    // Vollie c3 0037 / 0041 (VOLLIE_C3_LANE, unset = off and vl_g = 0): rows [0, vl_g) go to the GPU lane, thread 0 publishes them here
+     const int64_t vl_g = r1 ? 0 : vollie_lane_rows(src0, src1, dst);
++    const struct vl_prod * vl_P = vl_g ? vollie_lane_prod(dst) : NULL; // 0041: the product this op starts; VL_SKIP: made earlier
++    if (vl_P == VL_SKIP) { // this op's rows were made at its product's first op, into the lane's stage
++        if (ith == 0) {
++            vollie_lane_unstage(dst);
++        }
++        return;
++    }
+     if (vl_g && ith == 0) {
+-        vollie_lane_launch(src0, src1, vl_g);
++        vollie_lane_launch(dst, src1);
+     }
+ 
+     // TODO: extract to "extra_op"
+@@ -2075,7 +2082,35 @@ UseGgmlGemm2:;
+ #endif
+ 
+     if (vl_g && vl_op_emu) { // Vollie c3 0037: the lane's rows through 0006's arithmetic, every thread its tiles
+-        vollie_lane_emu_share(src0, src1, dst, vl_g, ith, nth);
++        if (vl_P) {
++            vl_emu_share_prod(vl_P, ith, nth); // 0041: every member of the product
++        } else {
++            vollie_lane_emu_share(src0, src1, dst, vl_g, ith, nth);
++        }
++    }
++
++    if (vl_P && vl_P->nm > 1) { // Vollie c3 0041: the CPU rows [g, n) of every member, one dynamic chunk list, the stock kernel per row
++        int64_t nch[3], tot = 0;
++        for (int m = 0; m < vl_P->nm; m++) {
++            const int64_t rows = vl_P->dst[m]->ne[0] - vl_P->g[m];
++            nch[m] = (rows + ggml_cpu_mm_chunk - 1) / ggml_cpu_mm_chunk;
++            tot += nch[m];
++        }
++        for (int64_t c = ith; c < tot; c = atomic_fetch_add_explicit(&params->threadpool->current_chunk, 1, memory_order_relaxed)) {
++            int m = 0;
++            int64_t k = c;
++            while (k >= nch[m]) {
++                k -= nch[m++];
++            }
++            const int64_t r0 = vl_P->g[m] + k * ggml_cpu_mm_chunk, r1e = MIN(r0 + ggml_cpu_mm_chunk, vl_P->dst[m]->ne[0]);
++            struct ggml_tensor t = *vl_P->dst[m]; // member 0: its own output; later members: the lane's stage
++            t.data = vl_out_of(vl_P, m);
++            ggml_compute_forward_mul_mat_one_chunk(params, &t, src0->type, 1, r0, r1e, 0, 1);
++        }
++        if (ith == 0) {
++            vollie_lane_join(dst);
++        }
++        return;
+     }
+ 
+     // This is the size of the first dimension of the result, so we can iterate that way. (see the ASSERT above, these are the same numbers)
+@@ -2154,8 +2189,8 @@ UseGgmlGemm2:;
+         current_chunk = atomic_fetch_add_explicit(&params->threadpool->current_chunk, 1, memory_order_relaxed);
+     }
+ 
+-    if (vl_g && ith == 0) { // Vollie c3 0037: the join; the other threads wait at the node barrier
+-        vollie_lane_join(src0, src1, dst, vl_g);
++    if (vl_g && ith == 0) { // Vollie c3 0037 / 0041: the join; the other threads wait at the node barrier
++        vollie_lane_join(dst);
+     }
+ }
+ 
+@@ -6575,6 +6610,8 @@ static void ggml_cpu_c2io_sample(int64_t * s) {
+ #endif
+ }
+ 
++void ggml_cpu_vollie_lane_ctx_free(void); // Vollie c3 0041: called by the CPU backend's free (ggml-cpu.cpp)
++void ggml_cpu_vollie_lane_ctx_free(void) { vollie_lane_ctx_free(); }
+ void ggml_cpu_c2io_flush(void); // also called by the CPU backend's free (ggml-cpu.cpp)
+ void ggml_cpu_c2io_flush(void) {
+     int64_t (*s)[6] = ggml_cpu_c2io.s;
+@@ -7832,6 +7869,8 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+         threadpool->ec               = GGML_STATUS_SUCCESS;
+     }
+ 
++    vollie_lane_graph(cgraph); // Vollie c3 0041: the lane's per-graph state, before any worker runs this graph (unset: one getenv)
++
+ #ifdef GGML_USE_OPENMP
+     if (n_threads > 1) {
+         #pragma omp parallel num_threads(n_threads)
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.cpp b/ggml/src/ggml-cpu/ggml-cpu.cpp
+index 484fefba1..dca0cd9f1 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -116,9 +116,11 @@ static const char * ggml_backend_cpu_get_name(ggml_backend_t backend) {
+ }
+ 
+ extern "C" void ggml_cpu_c2io_flush(void); // Vollie c2 (0002): GGML_C2_IO's open prompt line, ggml-cpu.c
++extern "C" void ggml_cpu_vollie_lane_ctx_free(void); // Vollie c3 0041: the lane's copies and served ranges go with the context
+ 
+ static void ggml_backend_cpu_free(ggml_backend_t backend) {
+     ggml_cpu_c2io_flush(); // a freed context ends its last prompt
++    ggml_cpu_vollie_lane_ctx_free();
+     struct ggml_backend_cpu_context * cpu_ctx = (struct ggml_backend_cpu_context *)backend->context;
+     delete[] cpu_ctx->work_data;
+     delete cpu_ctx;
+diff --git a/ggml/src/ggml-cpu/vollie-lane-cl.h b/ggml/src/ggml-cpu/vollie-lane-cl.h
+new file mode 100644
+index 000000000..5d941aa63
+--- /dev/null
++++ b/ggml/src/ggml-cpu/vollie-lane-cl.h
+@@ -0,0 +1,214 @@
++#pragma once
++// Vollie c3 0041: the lane's OpenCL sources (generated from lab files lane_gemv.cl and lane_ctl.cl; see 0041's notes).
++#if defined(__GNUC__)
++#pragma GCC diagnostic push
++#pragma GCC diagnostic ignored "-Woverlength-strings"
++#endif
++static const char * const vl_src_gemv =
++    "// Vollie c3 0041 (lane stage 2): upstream's Adreno Q4_0 decode gemv, kernel_gemv_noshuffle_q4_0_f32 of\n"
++    "// gemv_noshuffle_q4_0_f32.cl at 620d2225c (vsgb = 0 path, as on the phone), copied from 0036's SRC_M without VOLLIE_M.\n"
++    "// The kernel R84, R86 P and R87 measured; on the Adreno 660 it equals 0006's emulation mode 2 on scales that are not\n"
++    "// subnormal (R87 id). LANE_NOCONTRACT: FP_CONTRACT OFF (built so without -cl-mad-enable: the \"nm\" form).\n"
++    "// HOST_SHIM (host check only, Apple OpenCL 1.2: no fp16, no sub-groups): scales as ushort2, the half product rounded with\n"
++    "// vstore_half_rte, sub_group_broadcast emulated through local memory (0036's shim).\n"
++    "#ifdef LANE_NOCONTRACT\n"
++    "#pragma OPENCL FP_CONTRACT OFF\n"
++    "#endif\n"
++    "#ifndef HOST_SHIM\n"
++    "#pragma OPENCL EXTENSION cl_khr_fp16 : enable\n"
++    "#pragma OPENCL EXTENSION cl_khr_subgroups : enable\n"
++    "\n"
++    "#ifdef cl_qcom_reqd_sub_group_size\n"
++    "#pragma OPENCL EXTENSION cl_qcom_reqd_sub_group_size : enable\n"
++    "#define ADRENO_GPU 1\n"
++    "#define REQD_SUBGROUP_SIZE_64 __attribute__((qcom_reqd_sub_group_size(\"half\")))\n"
++    "#endif\n"
++    "#endif\n"
++    "\n"
++    "// A6X compiler incorrectly constant-folds get_local_size() results;\n"
++    "// force runtime materialization via a no-op ALU round-trip.\n"
++    "#ifdef GGML_CL_A6X_CONSTFOLD_FIX\n"
++    "#define MATERIALIZE_WG(x) do { (x) *= 2u; if ((x) > 1u) (x) /= 2u; } while(0)\n"
++    "#else\n"
++    "#define MATERIALIZE_WG(x)\n"
++    "#endif\n"
++    "\n"
++    "// assume\n"
++    "#define QK4_0 32\n"
++    "#define N_SIMDGROUP 4\n"
++    "\n"
++    "#define NIB0(w) (w & 0x000F)\n"
++    "#define NIB1(w) ((w & 0x00F0) >> 4)\n"
++    "#define NIB2(w) ((w & 0x0F00) >> 8)\n"
++    "#define NIB3(w) ((w & 0xF000) >> 12)\n"
++    "\n"
++    "#ifdef HOST_SHIM\n"
++    "static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 * s; vstore_half_rte(p, 0, (half *) &h); return vload_half(0, (half *) &h); }\n"
++    "#define SCALE2_T ushort2\n"
++    "#define REGS_T float2\n"
++    "#define LOAD_S(i) vload_half2((i), (global const half *) src0_d)\n"
++    "#define BCAST(y, e, L) shy[8 * (4 * groupId + (L)) + (e)]\n"
++    "#define TERM(t, n, sc) t += hprod((n) - 8, sc) * shared_y;\n"
++    "#else\n"
++    "#define SCALE2_T half2\n"
++    "#define REGS_T half2\n"
++    "#define LOAD_S(i) src0_d[i]\n"
++    "#define BCAST(y, e, L) sub_group_broadcast(y.s##e, L)\n"
++    "#define TERM(t, n, sc) t += (n - 8) * sc * shared_y;\n"
++    "#endif\n"
++    "\n"
++    "#define COL(t, y, e, L, n0, n1, q0, q1) \\\n"
++    "    shared_y = BCAST(y, e, L); TERM(t.s0, n0, q0) TERM(t.s1, n1, q1)\n"
++    "\n"
++    "#define QUAD(t, b, sc, y, wa, wb, L, e0, e1, e2, e3) \\\n"
++    "    COL(t, y, e0, L, NIB0(b.wa), NIB0(b.wb), sc.s0, sc.s1) \\\n"
++    "    COL(t, y, e1, L, NIB1(b.wa), NIB1(b.wb), sc.s0, sc.s1) \\\n"
++    "    COL(t, y, e2, L, NIB2(b.wa), NIB2(b.wb), sc.s0, sc.s1) \\\n"
++    "    COL(t, y, e3, L, NIB3(b.wa), NIB3(b.wb), sc.s0, sc.s1)\n"
++    "\n"
++    "#define dequantizeBlockAccum_ns_sgbroadcast_1_hi(total_sums, bits4, scale, y) \\\n"
++    "    float shared_y; \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s0, s1, 0, 0, 1, 2, 3) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s2, s3, 0, 4, 5, 6, 7) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s4, s5, 1, 0, 1, 2, 3) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s6, s7, 1, 4, 5, 6, 7)\n"
++    "\n"
++    "#define dequantizeBlockAccum_ns_sgbroadcast_1_lo(total_sums, bits4, scale, y) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s0, s1, 2, 0, 1, 2, 3) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s2, s3, 2, 4, 5, 6, 7) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s4, s5, 3, 0, 1, 2, 3) \\\n"
++    "    QUAD(total_sums, bits4, scale, y, s6, s7, 3, 4, 5, 6, 7)\n"
++    "\n"
++    "#ifdef ADRENO_GPU\n"
++    "REQD_SUBGROUP_SIZE_64\n"
++    "#endif\n"
++    "__kernel void kernel_gemv_noshuffle_q4_0_f32(\n"
++    "        __read_only  image1d_buffer_t src0_q,  // quantized A\n"
++    "        global SCALE2_T  * src0_d,  // A scales\n"
++    "        __read_only  image1d_buffer_t src1,    // B\n"
++    "        ulong offset1,            // offset to B (0)\n"
++    "        global float * dst,     // C\n"
++    "        ulong offsetd,            // offset to C (0)\n"
++    "        int ne00,               // K\n"
++    "        int ne01,               // M\n"
++    "        int ne02,               // 1\n"
++    "        int ne10,               // K\n"
++    "        int ne12,               // 1\n"
++    "        int ne0,                // M\n"
++    "        int ne1,                // N\n"
++    "        int r2,                 // 1\n"
++    "        int r3)\n"
++    "{\n"
++    "    uint groupId = get_local_id(1);\n"
++    "    uint gid     = get_global_id(0);\n"
++    "#ifdef HOST_SHIM\n"
++    "    ushort slid    = get_local_id(0);\n"
++    "    __local float shy[8 * 16];\n"
++    "#else\n"
++    "    ushort slid    = get_sub_group_local_id();\n"
++    "#endif\n"
++    "\n"
++    "    uint K = ne00;\n"
++    "    uint M = ne01;\n"
++    "\n"
++    "    uint LINE_STRIDE_A = M / 2;\n"
++    "    // Keep tail lanes active for subgroup ops, but read a valid weight row.\n"
++    "    uint gid_s = min(gid, LINE_STRIDE_A - 1);\n"
++    "    uint BLOCK_STRIDE_A = N_SIMDGROUP * M;\n"
++    "\n"
++    "    __private uint4     regA;\n"
++    "    __private REGS_T     regS;\n"
++    "    __private float8    regB;\n"
++    "\n"
++    "    __private float2 totalSum = (float2)(0.0f);\n"
++    "\n"
++    "    // loop along K in block granularity, skip 4 blocks every iter\n"
++    "    for (uint k = groupId; k < (K / QK4_0); k += N_SIMDGROUP) {\n"
++    "        regS = LOAD_S(gid_s + k * LINE_STRIDE_A); // each fiber loads scale of two rows\n"
++    "        // first 4 fibers in each wave load 8 B values to its private scope\n"
++    "        if (slid < 4) {\n"
++    "            regB.s0123 = read_imagef(src1, (slid * 2 + k * 8));\n"
++    "            regB.s4567 = read_imagef(src1, (1 + slid * 2 + k * 8));\n"
++    "        }\n"
++    "#ifdef HOST_SHIM\n"
++    "        if (slid < 4) vstore8(regB, 4 * groupId + slid, shy);\n"
++    "        barrier(CLK_LOCAL_MEM_FENCE);\n"
++    "#endif\n"
++    "\n"
++    "        // load half weights for two blocks in consecutive rows\n"
++    "        regA.s0 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 0)).x;\n"
++    "        regA.s1 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 1)).x;\n"
++    "        regA.s2 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 2)).x;\n"
++    "        regA.s3 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 3)).x;\n"
++    "        dequantizeBlockAccum_ns_sgbroadcast_1_hi(totalSum, as_ushort8(regA), regS, regB);\n"
++    "\n"
++    "        regA.s0 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 4)).x;\n"
++    "        regA.s1 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 5)).x;\n"
++    "        regA.s2 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 6)).x;\n"
++    "        regA.s3 = read_imageui(src0_q, (gid_s + k * BLOCK_STRIDE_A + LINE_STRIDE_A * 7)).x;\n"
++    "        dequantizeBlockAccum_ns_sgbroadcast_1_lo(totalSum, as_ushort8(regA), regS, regB);\n"
++    "#ifdef HOST_SHIM\n"
++    "        barrier(CLK_LOCAL_MEM_FENCE);\n"
++    "#endif\n"
++    "    }\n"
++    "\n"
++    "    // reduction in local memory, assumes #wave=4\n"
++    "    __local float2 reduceLM[SIMDGROUP_WIDTH * 3];\n"
++    "    if (groupId == 1) reduceLM[SIMDGROUP_WIDTH * 0 + slid] = totalSum;\n"
++    "    if (groupId == 2) reduceLM[SIMDGROUP_WIDTH * 1 + slid] = totalSum;\n"
++    "    if (groupId == 3) reduceLM[SIMDGROUP_WIDTH * 2 + slid] = totalSum;\n"
++    "    barrier(CLK_LOCAL_MEM_FENCE);\n"
++    "    if (groupId == 0) totalSum += reduceLM[SIMDGROUP_WIDTH * 0 + slid];\n"
++    "    if (groupId == 0) totalSum += reduceLM[SIMDGROUP_WIDTH * 1 + slid];\n"
++    "    if (groupId == 0) totalSum += reduceLM[SIMDGROUP_WIDTH * 2 + slid];\n"
++    "\n"
++    "    // 2 outputs per fiber in wave 0\n"
++    "    if (groupId == 0) {\n"
++    "        dst = (global float*)((global char*)dst + offsetd);\n"
++    "        if (gid * 2 + 0 < M) dst[gid * 2 + 0] = totalSum.s0;\n"
++    "        if (gid * 2 + 1 < M) dst[gid * 2 + 1] = totalSum.s1;\n"
++    "    }\n"
++    "\n"
++    "}\n";
++static const char * const vl_src_ctl =
++    "// Vollie c3 0041 (lane stage 2): the join kernels, R88's r88j kernels (0040) with the flag's value as an argument.\n"
++    "// Shared memory in ints: [0] sequence number (host), [16] epoch (host), [32, 32 + K) the input (host), then per enqueue id a\n"
++    "// seen slot, a spin slot and a flag slot, then the products' output regions (the gemv writes there directly).\n"
++    "// LANE_C11: fine-grain SVM with OpenCL C 2.0 atomics (R88's svm_c11 form); else volatile and fences (host check only).\n"
++    "#ifdef LANE_C11\n"
++    "#define SH_T global atomic_int\n"
++    "#define LD(p) atomic_load_explicit((p), memory_order_acquire, memory_scope_all_svm_devices)\n"
++    "#define ST(p, v) atomic_store_explicit((p), (v), memory_order_release, memory_scope_all_svm_devices)\n"
++    "#define GBAR() work_group_barrier(CLK_GLOBAL_MEM_FENCE | CLK_LOCAL_MEM_FENCE, memory_scope_all_svm_devices)\n"
++    "#else\n"
++    "#define SH_T volatile global int\n"
++    "#define LD(p) (*(p))\n"
++    "#define ST(p, v) do { mem_fence(CLK_GLOBAL_MEM_FENCE); *(p) = (v); mem_fence(CLK_GLOBAL_MEM_FENCE); } while (0)\n"
++    "#define GBAR() barrier(CLK_GLOBAL_MEM_FENCE | CLK_LOCAL_MEM_FENCE)\n"
++    "#endif\n"
++    "// one work item: wait until the sequence number sh[0] reaches n; leave at once when the epoch sh[16] is no longer ep (the host\n"
++    "// discarded this chain), or after cap polls (gave up: a miss). sh[slot] = -3 while it waits (the load-time pre-flight looks\n"
++    "// for it), then polls waited, -1 gave up, -2 discarded.\n"
++    "__kernel void lane_spin(SH_T * sh, int n, int ep, int cap, int slot) {\n"
++    "    int it = 0;\n"
++    "    ST(&sh[slot], -3);\n"
++    "    for (;;) { if (LD(&sh[0]) >= n) break; if (LD(&sh[16]) != ep) { it = -2; break; } if (++it >= cap) { it = -1; break; } }\n"
++    "    ST(&sh[slot], it);\n"
++    "}\n"
++    "// the sequence number first, then the input (sh + 32) into xd; sh[slot] = the number this copy saw\n"
++    "__kernel void lane_copy(SH_T * sh, global const int * shp, global float * xd, int K, int slot) {\n"
++    "    __local int s;\n"
++    "    if (get_local_id(0) == 0) s = LD(&sh[0]);\n"
++    "    GBAR();\n"
++    "    for (int i = get_local_id(0); i < K; i += get_local_size(0)) xd[i] = as_float(shp[32 + i]);\n"
++    "    if (get_local_id(0) == 0) ST(&sh[slot], s);\n"
++    "}\n"
++    "// after the product (the gemv wrote outp + ob itself): one barrier, then the flag sh[slot] = val.\n"
++    "// bad (host check only): a NaN in the product's last element before the flag.\n"
++    "__kernel void lane_flag(global int * outp, SH_T * sh, int M, int ob, int slot, int val, int bad) {\n"
++    "    GBAR();\n"
++    "    if (get_local_id(0) == 0) { if (bad) outp[ob + M - 1] = 0x7fc00001; ST(&sh[slot], val); }\n"
++    "}\n";
++#if defined(__GNUC__)
++#pragma GCC diagnostic pop
++#endif
+diff --git a/ggml/src/ggml-cpu/vollie-lane.h b/ggml/src/ggml-cpu/vollie-lane.h
+index 1910b17cc..3bd263165 100644
+--- a/ggml/src/ggml-cpu/vollie-lane.h
++++ b/ggml/src/ggml-cpu/vollie-lane.h
+@@ -1,341 +1,1310 @@
+ #pragma once
+-// Vollie c3 0037 (lane stage 1, memo-30): the GPU-CPU row lane inside a real decode. Off unless VOLLIE_C3_LANE is set.
+-// A one-column MUL_MAT of plain Q4_0 rows (choice A: the mapped file, no repack) gives its first g rows to the GPU and
+-// the rest to the CPU threads on the stock kernel (bit-identical per row to stock). The GPU computes 0006's emulated
+-// arithmetic (vollie-x3emu.h mode 2): half(q - 8) * d times the f32 activation, four partials by block mod 4, unfused.
+-// Every fault (no device, build or enqueue error, event error, cap trip) puts those g rows through the same arithmetic
+-// on the CPU, so the output does not depend on whether the GPU ran (as far as the GPU's float ops are IEEE; see memo-30).
+-// Needs 0006 (vollie-x3emu.h) and C11; OpenCL is loaded with dlopen, no link dependency. Only thread 0 calls OpenCL.
++// Vollie c3 0037 + 0041 (lane stages 1 and 2; prereg/R89-lane-decode-flag-joins.md, memo-31-work/tom-lane31.md part B,
++// memo-33-work/tom-lane-stage2.md). Off unless VOLLIE_C3_LANE is set; unset = no lane code runs (vl_g = 0 everywhere).
+ //
+-// VOLLIE_C3_LANE        unset / "" / "0" off; "1" GPU lane (falls back to CPU emulation); "emu" no GPU, the g rows emulated
+-// VOLLIE_C3_LANE_SPLIT  GPU share of rows, "f[,name=f...]": f in [0,1] default, name=f the share of weights whose name
+-//                       contains name (first match). Unset: 0.34 (R84 A2's GPU share). Rows rounded down to 16, f >= 1 = all
+-// VOLLIE_C3_LANE_CAP_MS deadline of one join (default 50); a trip kills the GPU for the process (sticky), rows go emulated
+-// VOLLIE_C3_LANE_JOIN   "launched" (stage 1's only form); "chain" is refused with a note (stage 2)
+-// VOLLIE_C3_LANE_KERN   "row" (stage 1's only form); "s2" is refused with a note (stage 2)
+-// VOLLIE_C3_LANE_TEST   host checks only: comma list of enq:<pct> (enqueue refused), evt:<pct> (result discarded after the
+-//                       GPU finished), dead:<n> (cap trip at the n-th GPU op), nodev (no device), verify (GPU rows compared
+-//                       with the emulation, mismatches counted), seed:<s>
++// A one-column MUL_MAT of plain Q4_0 rows (the mapped file, --no-repack) gives its first g rows to the GPU and the rest to
++// the CPU threads on the stock kernel (each CPU row bit-identical to stock; no-sub / b1s apply unchanged). The GPU reads a
++// re-laid copy of rows [0, g), built once from the served pages in upstream's noshuffle layout, and runs upstream's
++// kernel_gemv_noshuffle_q4_0_f32 (equal to 0006's emulation mode 2 on the Adreno 660 when no scale is subnormal, R87 id).
++// Products: the ops of one layer that read the same input are one GPU product (q+k+v, gate+up; output and down alone),
++// four joins per layer. A product runs whole at its first op: thread 0 publishes the input, every thread takes chunks of all
++// members' CPU rows, thread 0 joins; a later member's rows wait in a lane-owned stage and are copied into its output at its own
++// op (llama's allocator gives Vcur the memory of Qcur, which rope(Q) still reads between the q and the v op).
++// Joins (VOLLIE_C3_LANE_JOIN):
++//   flag (default, arm F): one submission per layer carries the layer's products, each as [spin copy gemv flag]: a bounded
++//        spin on the host's sequence number, the input copied from shared memory, the product written straight into
++//        shared memory, a done flag raised there. The host polls the flag, never the event, to go on (R88). Two layers
++//        are queued ahead. A spin that gives up (host late) marks its product; the host bumps the epoch (every queued spin
++//        leaves at once), launches the product again without a spin and queues the rest anew.
++//   launched (arm J): each product is its own submission [copy gemv flag], launched at the product's first op.
++//   A load-time pre-flight runs the spin protocol; if it fails, the process uses launched joins and says so.
++// Faults: an enqueue error, an event error, a lost flag, a join over VOLLIE_C3_LANE_DEADLINE_MS or a product whose copy-start to
++// flag-end time on the GPU's clock is over the cap put the product's GPU rows through 0006's emulation and turn the GPU off for
++// the process; later products are emulated by all threads.
++// Pages (Linux): after the copies are built the GPU's served pages are marked cold (VOLLIE_C3_LANE_DROP); again at the first
++// decode graph after a batch (a batch reads every row); read back in when the lane goes off after a lane run (arm T after F).
++// Copies exist only while arm F or J runs: when the lane goes off (or is emulated) the queue is waited idle (200 ms bound) and
++// the copies are freed (if it does not go idle they are kept and the GPU is off for the process); when the lane comes back they
++// are rebuilt at the first decode graph and checked against the reference rows stored at the first build. A freed CPU backend
++// (model unload) frees them and forgets the weight table. Drop, build, verify and free times are printed in ms.
++// Shared memory and stage buffers are never freed once the GPU may write them (a late write lands in our own memory).
++// Tensors with a subnormal scale in rows [0, g) are refused (g = 0: stock rows). One GPU product in VOLLIE_C3_LANE_CHECK
++// (4096) is recomputed by the emulation and compared bit for bit. Batches (ne11 > 1) stay on the CPU, and so does every op of a
++// batch graph (the prompt's last layer is one-column: it must not depend on whether an earlier run built the lane).
++//
++// VOLLIE_C3_LANE         read at every graph start: unset / "" / "0" off; "1" GPU lane; "emu" no GPU, rows [0, g) emulated
++// VOLLIE_C3_LANE_SPLIT   (read at every build of the weight table, so per model) GPU share "f[,name=f...]" (first name match), rows rounded down to 64; f >= 1 all rows. Default 0.34
++// VOLLIE_C3_LANE_JOIN    read at every graph start: flag (default) | launched
++// VOLLIE_C3_LANE_RUN     read at every graph start: a run tag; when it changes the previous run's counters are printed and reset
++// VOLLIE_C3_LANE_CAP_MS  submission cap (16): projected GPU time x 1.5 + spin limits of one submission stays under it
++// VOLLIE_C3_LANE_SPIN_US spin limit per product (500), lowered so that one product with its spin fits the cap
++// VOLLIE_C3_LANE_DEADLINE_MS host wait on one flag before the GPU is declared dead (200); the flag is read once more after it
++// VOLLIE_C3_LANE_CHECK   one product in n recomputed by the emulation (4096; 0 never; 1 every product)
++// VOLLIE_C3_LANE_DROP    served pages of the GPU's rows after the copies are built: cold (default) | pageout | none
++// VOLLIE_C3_LANE_RANGES  file to write the CPU's and the GPU's served byte ranges to (file offsets; for the app's touch / hold)
++// VOLLIE_C3_LANE_RES_EVERY residency line every n lane graphs (32; 0 only at run start / end)
++// VOLLIE_C3_LANE_MINAVAIL_MB stop building copies below this MemAvailable (400; Linux)
++// VOLLIE_C3_LANE_CLC    the child compiler (campaign 1's libvollie_clc.so: <src> <bin> <opts>); default: next to this library.
++//                        Android: kernels are built only by the child, then loaded as a binary; no in-process compile (E031.38
++//                        segfaults in it, R83); a failed child = lane off. Off Android: unset = in-process source build
++// VOLLIE_C3_LANE_TMP     directory for the child's source, binary and log (default $TMPDIR)
++// VOLLIE_C3_LANE_KOPT    up (upstream's options, default) | nm (no contraction)     host checks: the Mac GPU is fma under "up"
++// VOLLIE_C3_LANE_EMU_MODE 2 (default, the Adreno's arithmetic) | 1 (fused)         host checks only
++// VOLLIE_C3_LANE_TEST    host checks only, comma list: miss:<pct> (the host withholds the input: spin gives up), late:<us>
++//                        (host waits before each publish), err:<n> (event error at the n-th join), dead:<n> (deadline at the
++//                        n-th join), lastlook:<n> (the n-th join waits for its flag, then takes the past-deadline path), captrip:<n> (the n-th join counts as over the cap), wrongflag:<pct> (the flag kernel puts a
++//                        NaN in the product first), nodev, noflight (keep
++//                        flag joins even if the pre-flight fails), verify (= CHECK 1), seed:<s>, clcfail (the child
++//                        compiler path is made wrong: the compile fails and the lane goes off, also off Android)
++// Needs 0006 (vollie-x3emu.h) and C11; OpenCL is loaded with dlopen. Only the graph thread (thread 0) calls OpenCL.
+ #include <dlfcn.h>
+ #include <time.h>
+ #include <unistd.h>
+ #include <pthread.h>
++#include <errno.h>
++#include <sys/mman.h>
++#include <sys/resource.h>
++#include <sys/wait.h>
++#include <spawn.h>
++#include <signal.h>
++#include <fcntl.h>
++#include "vollie-lane-cl.h"
+ 
+ typedef int32_t vl_int;
+ typedef uint32_t vl_uint;
+ typedef void * vl_h;
++int ggml_cpu_vollie_x3emu(void);     // 0006, below in ggml-cpu.c
++int ggml_cpu_vollie_x3emu_q6k(void);
+ 
+ static struct {
+     vl_int (*GetPlatformIDs)(vl_uint, vl_h *, vl_uint *);
+     vl_int (*GetDeviceIDs)(vl_h, uint64_t, vl_uint, vl_h *, vl_uint *);
++    vl_int (*GetDeviceInfo)(vl_h, vl_uint, size_t, void *, size_t *);
+     vl_h   (*CreateContext)(const intptr_t *, vl_uint, const vl_h *, void *, void *, vl_int *);
+     vl_h   (*CreateCommandQueue)(vl_h, vl_h, uint64_t, vl_int *);
+     vl_h   (*CreateBuffer)(vl_h, uint64_t, size_t, void *, vl_int *);
++    vl_h   (*CreateImage)(vl_h, uint64_t, const void *, const void *, void *, vl_int *);
+     vl_h   (*CreateProgramWithSource)(vl_h, vl_uint, const char **, const size_t *, vl_int *);
++    vl_h   (*CreateProgramWithBinary)(vl_h, vl_uint, const vl_h *, const size_t *, const unsigned char **, vl_int *, vl_int *);
++    vl_int (*EnqueueMarkerWithWaitList)(vl_h, vl_uint, const vl_h *, vl_h *);
+     vl_int (*BuildProgram)(vl_h, vl_uint, const vl_h *, const char *, void *, void *);
+     vl_int (*GetProgramBuildInfo)(vl_h, vl_h, vl_uint, size_t, void *, size_t *);
+     vl_h   (*CreateKernel)(vl_h, const char *, vl_int *);
+     vl_int (*SetKernelArg)(vl_h, vl_uint, size_t, const void *);
+-    vl_int (*EnqueueWriteBuffer)(vl_h, vl_h, vl_uint, size_t, size_t, const void *, vl_uint, const vl_h *, vl_h *);
+-    vl_int (*EnqueueReadBuffer)(vl_h, vl_h, vl_uint, size_t, size_t, void *, vl_uint, const vl_h *, vl_h *);
+     vl_int (*EnqueueNDRangeKernel)(vl_h, vl_h, vl_uint, const size_t *, const size_t *, const size_t *, vl_uint, const vl_h *, vl_h *);
++    vl_int (*EnqueueReadBuffer)(vl_h, vl_h, vl_uint, size_t, size_t, void *, vl_uint, const vl_h *, vl_h *);
++    void * (*EnqueueMapBuffer)(vl_h, vl_h, vl_uint, uint64_t, size_t, size_t, vl_uint, const vl_h *, vl_h *, vl_int *);
+     vl_int (*Flush)(vl_h);
+-    vl_int (*Finish)(vl_h);
+     vl_int (*GetEventInfo)(vl_h, vl_uint, size_t, void *, size_t *);
++    vl_int (*GetEventProfilingInfo)(vl_h, vl_uint, size_t, void *, size_t *);
+     vl_int (*ReleaseEvent)(vl_h);
+     vl_int (*ReleaseMemObject)(vl_h);
++    void * (*SVMAlloc)(vl_h, uint64_t, size_t, vl_uint);                 // optional (OpenCL 2.0)
++    vl_int (*SetKernelArgSVMPointer)(vl_h, vl_uint, const void *);       // optional
+ } vl_cl;
+ 
+-// dense row kernel on plain block_q4_0 rows (18 bytes: fp16 d, 16 bytes of nibbles), 0006's order: work-group 64 = 16 rows
+-// x 4 partials, partial p takes blocks p, p + 4, ...; out = ((a0 + a1) + a2) + a3. No contraction, no -cl-mad-enable.
+-static const char * vl_src =
+-    "#pragma OPENCL FP_CONTRACT OFF\n"
+-    "float vl_hr(float f) { ushort s; vstore_half_rte(f, 0, (__private half *) &s); return vload_half(0, (__private const half *) &s); }\n"
+-    "__kernel void vollie_lane_row(__global const uchar * w, ulong woff, uint nb, uint rows, __global const float * x, __global float * y) {\n"
+-    "  const uint l = get_local_id(0), p = l & 3, row = get_group_id(0) * 16 + (l >> 2);\n"
+-    "  __local float red[64];\n"
+-    "  float acc = 0.0f;\n"
+-    "  if (row < rows) {\n"
+-    "    __global const uchar * r = w + woff + (ulong) row * nb * 18;\n"
+-    "    for (uint k = p; k < nb; k += 4) {\n"
+-    "      __global const uchar * b = r + (ulong) k * 18;\n"
+-    "      const float d = vload_half(0, (__global const half *) b);\n"
+-    "      __global const float * xk = x + k * 32;\n"
+-    "      for (int i = 0; i < 16; i++) { const float wv = vl_hr((float) ((int) (b[2 + i] & 15) - 8) * d); const float m = wv * xk[i]; acc = acc + m; }\n"
+-    "      for (int i = 0; i < 16; i++) { const float wv = vl_hr((float) ((int) (b[2 + i] >> 4) - 8) * d); const float m = wv * xk[16 + i]; acc = acc + m; }\n"
+-    "    }\n"
+-    "  }\n"
+-    "  red[l] = acc;\n"
+-    "  barrier(CLK_LOCAL_MEM_FENCE);\n"
+-    "  if (p == 0 && row < rows) { const float s0 = red[l] + red[l + 1]; const float s1 = s0 + red[l + 2]; y[row] = s1 + red[l + 3]; }\n"
+-    "}\n";
+-
+ enum { VL_OFF = 0, VL_GPU = 1, VL_EMU = 2 };
++enum { VL_NONE = 0, VL_QUEUED, VL_LIVE, VL_DONE, VL_PEMU }; // a product's state in the current graph
++#define VL_UNIT 64        // GPU rows per tensor: a multiple of this (the kernel's two rows per fiber, 64 fibers)
++#define VL_NU 1024        // enqueue ids in the ring (seen, spin, flag slots)
++#define VL_MAXW 1024      // lane weights
++#define VL_MAXP 512       // products per graph (4 per layer)
++#define VL_MAXR 4096      // served ranges
+ struct vl_split_ent { char name[48]; float f; };
+-struct vl_wbuf { const void * data; vl_h buf; size_t off; int64_t rows; };
++struct vl_wt { const void * data; const struct ggml_tensor * t; int64_t n, K, g; size_t nb1; int sub; uint8_t fp[64]; };
++struct vl_copy { const void * key[3]; int nm; int64_t M, K; vl_h q, d, img; double proj_us; size_t bytes; float * ref; int fresh; }; // img NULL: freed (key, ref kept)
++struct vl_prod {
++    int nm, layer, st, id, node; struct ggml_tensor * dst[3]; const struct ggml_tensor * w[3]; int64_t g[3];
++    int64_t M, K; size_t ob; struct vl_copy * c; vl_int seq, val; vl_h ev, evc; double t_pub; float * stage[3]; // ev: flag kernel, evc: copy kernel
++};
+ 
+-static int   vl_mode = -1; // VL_OFF / VL_GPU / VL_EMU, parsed once (benign race: every thread computes the same)
++// knobs (parsed once, except mode, join and run tag: every graph)
++static int   vl_parsed;
+ static float vl_split_def = 0.34f;
+ static struct vl_split_ent vl_split[16];
+ static int   vl_nsplit;
+-static int   vl_cap_ms = 50;
+-static int   vl_t_enq, vl_t_evt, vl_t_dead = -1, vl_t_nodev, vl_t_verify;
++static int   vl_cap_us = 16000, vl_spin_us = 500, vl_dead_ms = 200, vl_check_n = 4096, vl_res_every = 32, vl_minavail_mb = 400;
++static int   vl_kopt_nm, vl_emu_mode = 2, vl_drop = 1; // drop: 0 none, 1 cold, 2 pageout
++static char  vl_ranges_path[512], vl_clc_path[512], vl_tmp_dir[512];
++static int   vl_t_miss, vl_t_late_us, vl_t_err = -1, vl_t_dead = -1, vl_t_ll = -1, vl_t_cap = -1, vl_t_wrong, vl_t_nodev, vl_t_noflight, vl_t_clcfail;
+ static uint64_t vl_t_rng = 0x9E3779B97F4A7C15ull;
+ 
+-// GPU state: thread 0 only
+-static int   vl_ready;   // 0 not tried, 1 up, -1 failed or dead (sticky: rows go emulated)
+-static vl_h  vl_ctx, vl_q, vl_kern, vl_xbuf, vl_ybuf;
+-static size_t vl_xcap, vl_ycap;
+-static float * vl_stage; // the GPU's rows land here, then into dst (never into dst directly: a late write after a trip lands here)
+-static struct vl_wbuf vl_w[1024];
+-static int   vl_nw;
+-static vl_h  vl_op_ev;   // the op's read event (thread 0)
++// per graph (written by the graph thread before the workers start, read by every thread)
++static int   vl_graph_on, vl_graph_mode, vl_graph_join_flag;
+ static int   vl_op_emu;  // written by thread 0 before the op's barrier, read by every thread after it
+-static int64_t vl_n_ops, vl_n_gpu, vl_n_emu, vl_n_enq, vl_n_evt, vl_n_trip, vl_n_verify_mis, vl_dead_at = -1;
+-static double vl_wrapped_mb;
+-static long  vl_rss0 = -1;
+ 
+-static long vl_rss_anon_kb(void) { // Linux only; -1 elsewhere
+-    FILE * f = fopen("/proc/self/status", "r");
++// weights (built at the first lane graph; read-only while a graph runs)
++static struct vl_wt vl_wts[VL_MAXW];
++static int   vl_nwt;
++static int   vl_hash[2 * VL_MAXW]; // open addressing on data pointers, index + 1
++static int   vl_broken;            // 1: the lane could not be built; every graph runs stock
++// GPU (thread 0 only)
++static int   vl_gpu;               // 0 not built, 1 up, -1 dead for the process (rows emulated)
++static int   vl_shim, vl_c11, vl_flag_ok = -1; // flag_ok: spin pre-flight result (-1 not run)
++static vl_h  vl_ctx, vl_q, vl_kgemv, vl_kspin, vl_kcopy, vl_kflag, vl_shbuf, vl_xd, vl_ximg;
++static volatile int32_t * vl_sh;   // shared memory (SVM or a mapped buffer): never freed
++static void * vl_svm;
++static size_t vl_shn;              // ints
++static int64_t vl_kmax;
++static size_t vl_img_max;
++static uint64_t vl_max_alloc;
++static double vl_poll_us = 0.4;    // GPU time of one spin poll (calibrated at load)
++static int   vl_spin_polls;
++static struct vl_copy vl_copies[VL_MAXP];
++static int   vl_ncopy;
++static double vl_copy_mb;
++// plan of the current graph
++static struct vl_prod vl_p[VL_MAXP];
++static int   vl_np, vl_cur, vl_qend, vl_epoch, vl_nid;
++static vl_int vl_seq, vl_gen;
++static size_t vl_SEEN, vl_SPIN, vl_FLAG, vl_OUT, vl_out_cap;
++static const struct ggml_tensor * vl_pm_key[8 * VL_MAXP]; // member dst -> product * 4 + member (+ 1); read by every thread
++static int   vl_pm_val[8 * VL_MAXP];
++// ranges (served pages)
++struct vl_rng { const char * a; size_t n; int gpu; };
++static struct vl_rng vl_rg[VL_MAXR];
++static int   vl_nrg;
++// counters (per run)
++static char  vl_run[128];
++static int   vl_prev_on;
++static int64_t vl_c_graphs, vl_c_ops, vl_c_prod, vl_c_gpu, vl_c_emu, vl_c_miss, vl_c_relaunch, vl_c_gaveup, vl_c_tail, vl_c_faults,
++               vl_c_check, vl_c_check_mis, vl_c_unplanned, vl_c_lost, vl_c_trip, vl_c_err, vl_c_subs, vl_c_lastlook;
++static double vl_c_wait_us, vl_c_spin_polls, vl_c_check_us;
++static long  vl_c_check_flt, vl_res_flt0 = -1, vl_res_minflt0 = -1, vl_dec_flt0 = -1, vl_dec_chk0;
++static int64_t vl_lane_graphs;
++
++static double vl_now_us(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
++static int vl_t_hit(int pct) {
++    if (pct <= 0) { return 0; }
++    vl_t_rng ^= vl_t_rng << 13; vl_t_rng ^= vl_t_rng >> 7; vl_t_rng ^= vl_t_rng << 17;
++    return (int) (vl_t_rng % 100) < pct;
++}
++static long vl_kv(const char * file, const char * key) { // Linux /proc fields in kB; -1 elsewhere
++    FILE * f = fopen(file, "r");
+     if (!f) { return -1; }
+-    char line[256]; long v = -1;
+-    while (fgets(line, sizeof line, f)) { if (!strncmp(line, "RssAnon:", 8)) { v = atol(line + 8); break; } }
++    char line[256]; long v = -1; const size_t kl = strlen(key);
++    while (fgets(line, sizeof line, f)) { if (!strncmp(line, key, kl) && line[kl] == ':') { v = atol(line + kl + 1); break; } }
+     fclose(f);
+     return v;
+ }
++static void vl_faults(long * maj, long * mnr) { struct rusage u; getrusage(RUSAGE_SELF, &u); *maj = u.ru_majflt; *mnr = u.ru_minflt; }
++static int vl_env_int(const char * k, int def) { const char * e = getenv(k); return e && *e ? atoi(e) : def; }
+ 
+-static void vl_summary(void) {
+-    const long rss = vl_rss_anon_kb();
+-    fprintf(stderr, "vollie lane: mode=%s gpu=%s ops=%lld gpu_ops=%lld emu_ops=%lld f_enq=%lld f_evt=%lld f_trip=%lld dead_at=%lld "
+-            "verify_mis=%lld wrapped_mb=%.1f rss_anon_delta_kb=%ld\n", vl_mode == VL_GPU ? "gpu" : "emu", vl_ready == 1 ? "up" : "down",
+-            (long long) vl_n_ops, (long long) vl_n_gpu, (long long) vl_n_emu, (long long) vl_n_enq, (long long) vl_n_evt,
+-            (long long) vl_n_trip, (long long) vl_dead_at, (long long) vl_n_verify_mis, vl_wrapped_mb,
+-            rss >= 0 && vl_rss0 >= 0 ? rss - vl_rss0 : -1L);
+-}
+-
+-static void vl_parse(void);
+-static int vollie_lane_mode(void) {
+-    static pthread_once_t once = PTHREAD_ONCE_INIT; // the parse below writes shared tables: once, whatever thread comes first
+-    if (vl_mode < 0) { pthread_once(&once, vl_parse); }
+-    return vl_mode;
+-}
+-static void vl_parse(void) {
+-    const char * e = getenv("VOLLIE_C3_LANE");
+-    int m = !e || !*e || !strcmp(e, "0") ? VL_OFF : !strcmp(e, "emu") ? VL_EMU : !strcmp(e, "1") ? VL_GPU : -2;
+-    if (m == -2) { fprintf(stderr, "vollie lane: VOLLIE_C3_LANE=%s not understood, lane off\n", e); m = VL_OFF; }
+-    if (m != VL_OFF) {
+-        const char * s = getenv("VOLLIE_C3_LANE_SPLIT");
+-        if (s && *s) {
+-            char tmp[512]; snprintf(tmp, sizeof tmp, "%s", s);
+-            for (char * t = strtok(tmp, ","); t; t = strtok(NULL, ",")) {
+-                char * eq = strchr(t, '=');
+-                if (!eq) { vl_split_def = (float) atof(t); continue; }
+-                if (vl_nsplit < 16) { *eq = 0; snprintf(vl_split[vl_nsplit].name, sizeof vl_split[0].name, "%s", t); vl_split[vl_nsplit++].f = (float) atof(eq + 1); }
+-            }
++static void vl_parse_split(void) { // at every build of the weight table: one process serves several models, each with its own share
++    const char * s = getenv("VOLLIE_C3_LANE_SPLIT");
++    vl_split_def = 0.34f; vl_nsplit = 0;
++    if (s && *s) {
++        char tmp[512]; snprintf(tmp, sizeof tmp, "%s", s);
++        for (char * t = strtok(tmp, ","); t; t = strtok(NULL, ",")) {
++            char * eq = strchr(t, '=');
++            if (!eq) { vl_split_def = (float) atof(t); continue; }
++            if (vl_nsplit < 16) { *eq = 0; snprintf(vl_split[vl_nsplit].name, sizeof vl_split[0].name, "%s", t); vl_split[vl_nsplit++].f = (float) atof(eq + 1); }
+         }
+-        const char * c = getenv("VOLLIE_C3_LANE_CAP_MS");
+-        if (c && atoi(c) > 0) { vl_cap_ms = atoi(c); }
+-        const char * j = getenv("VOLLIE_C3_LANE_JOIN");
+-        if (j && *j && strcmp(j, "launched")) { fprintf(stderr, "vollie lane: VOLLIE_C3_LANE_JOIN=%s is not built in stage 1, using launched\n", j); }
+-        const char * k = getenv("VOLLIE_C3_LANE_KERN");
+-        if (k && *k && strcmp(k, "row")) { fprintf(stderr, "vollie lane: VOLLIE_C3_LANE_KERN=%s is not built in stage 1, using row\n", k); }
+-        const char * t = getenv("VOLLIE_C3_LANE_TEST");
+-        if (t && *t) {
+-            char tmp[256]; snprintf(tmp, sizeof tmp, "%s", t);
+-            for (char * a = strtok(tmp, ","); a; a = strtok(NULL, ",")) {
+-                if (!strncmp(a, "enq:", 4)) { vl_t_enq = atoi(a + 4); }
+-                else if (!strncmp(a, "evt:", 4)) { vl_t_evt = atoi(a + 4); }
+-                else if (!strncmp(a, "dead:", 5)) { vl_t_dead = atoi(a + 5); }
+-                else if (!strncmp(a, "seed:", 5)) { vl_t_rng ^= (uint64_t) atoll(a + 5) * 0xBF58476D1CE4E5B9ull; }
+-                else if (!strcmp(a, "nodev")) { vl_t_nodev = 1; }
+-                else if (!strcmp(a, "verify")) { vl_t_verify = 1; }
+-            }
++    }
++}
++static void vl_parse_once(void) {
++    if (vl_parsed) { return; }
++    vl_parsed = 1;
++    vl_parse_split();
++    vl_cap_us = 1000 * (vl_env_int("VOLLIE_C3_LANE_CAP_MS", 16) > 0 ? vl_env_int("VOLLIE_C3_LANE_CAP_MS", 16) : 16);
++    vl_spin_us = vl_env_int("VOLLIE_C3_LANE_SPIN_US", 500) > 0 ? vl_env_int("VOLLIE_C3_LANE_SPIN_US", 500) : 500;        // R89 settled: 500 us
++    vl_dead_ms = vl_env_int("VOLLIE_C3_LANE_DEADLINE_MS", 200) > 0 ? vl_env_int("VOLLIE_C3_LANE_DEADLINE_MS", 200) : 200; // R89 settled: 200 ms
++    const char * cc = getenv("VOLLIE_C3_LANE_CLC"); snprintf(vl_clc_path, sizeof vl_clc_path, "%s", cc ? cc : "");
++    const char * cd = getenv("VOLLIE_C3_LANE_TMP"); snprintf(vl_tmp_dir, sizeof vl_tmp_dir, "%s", cd && *cd ? cd : getenv("TMPDIR") ? getenv("TMPDIR") : "");
++    vl_check_n = vl_env_int("VOLLIE_C3_LANE_CHECK", 4096) >= 0 ? vl_env_int("VOLLIE_C3_LANE_CHECK", 4096) : 4096;
++    vl_res_every = vl_env_int("VOLLIE_C3_LANE_RES_EVERY", 32);
++    vl_minavail_mb = vl_env_int("VOLLIE_C3_LANE_MINAVAIL_MB", 400);
++    const char * k = getenv("VOLLIE_C3_LANE_KOPT"); vl_kopt_nm = k && !strcmp(k, "nm");
++    vl_emu_mode = vl_env_int("VOLLIE_C3_LANE_EMU_MODE", 2) == 1 ? 1 : 2;
++    const char * d = getenv("VOLLIE_C3_LANE_DROP"); vl_drop = !d || !*d || !strcmp(d, "cold") ? 1 : !strcmp(d, "pageout") ? 2 : 0;
++    const char * r = getenv("VOLLIE_C3_LANE_RANGES"); snprintf(vl_ranges_path, sizeof vl_ranges_path, "%s", r ? r : "");
++    const char * t = getenv("VOLLIE_C3_LANE_TEST");
++    if (t && *t) {
++        char tmp[256]; snprintf(tmp, sizeof tmp, "%s", t);
++        for (char * a = strtok(tmp, ","); a; a = strtok(NULL, ",")) {
++            if (!strncmp(a, "miss:", 5)) { vl_t_miss = atoi(a + 5); }
++            else if (!strncmp(a, "late:", 5)) { vl_t_late_us = atoi(a + 5); }
++            else if (!strncmp(a, "err:", 4)) { vl_t_err = atoi(a + 4); }
++            else if (!strncmp(a, "dead:", 5)) { vl_t_dead = atoi(a + 5); }
++            else if (!strncmp(a, "lastlook:", 9)) { vl_t_ll = atoi(a + 9); }
++            else if (!strncmp(a, "captrip:", 8)) { vl_t_cap = atoi(a + 8); }
++            else if (!strncmp(a, "wrongflag:", 10)) { vl_t_wrong = atoi(a + 10); }
++            else if (!strncmp(a, "seed:", 5)) { vl_t_rng ^= (uint64_t) atoll(a + 5) * 0xBF58476D1CE4E5B9ull; }
++            else if (!strcmp(a, "nodev")) { vl_t_nodev = 1; }
++            else if (!strcmp(a, "noflight")) { vl_t_noflight = 1; }
++            else if (!strcmp(a, "clcfail")) { vl_t_clcfail = 1; }
++            else if (!strcmp(a, "verify")) { vl_check_n = 1; }
+         }
+-        fprintf(stderr, "vollie lane: on, mode=%s split=%.3f (+%d overrides) cap_ms=%d join=launched kern=row test=%s\n",
+-                m == VL_GPU ? "gpu" : "emu", (double) vl_split_def, vl_nsplit, vl_cap_ms, t && *t ? t : "none");
+-        vl_rss0 = vl_rss_anon_kb();
+-        atexit(vl_summary);
+     }
+-    vl_mode = m;
++    fprintf(stderr, "vollie lane: knobs split=%.3f (+%d overrides) cap_us=%d spin_us=%d deadline_ms=%d check=%d drop=%d res_every=%d kopt=%s emu_mode=%d clc=%s tmp=%s test=%s\n",
++            (double) vl_split_def, vl_nsplit, vl_cap_us, vl_spin_us, vl_dead_ms, vl_check_n, vl_drop, vl_res_every, vl_kopt_nm ? "nm" : "up", vl_emu_mode,
++            vl_clc_path[0] ? vl_clc_path : "-", vl_tmp_dir[0] ? vl_tmp_dir : "-", t && *t ? t : "none");
+ }
+ 
+-static int vl_t_hit(int pct) { // thread 0 only
+-    if (pct <= 0) { return 0; }
+-    vl_t_rng ^= vl_t_rng << 13; vl_t_rng ^= vl_t_rng >> 7; vl_t_rng ^= vl_t_rng << 17;
+-    return (int) (vl_t_rng % 100) < pct;
++// ---- weights
++static int vl_hslot(const void * p) { return (int) (((uintptr_t) p >> 6) * 0x9E3779B1u % (2 * VL_MAXW)); }
++static struct vl_wt * vl_find(const void * data) {
++    for (int h = vl_hslot(data), i = 0; i < 2 * VL_MAXW; i++, h = (h + 1) % (2 * VL_MAXW)) {
++        if (!vl_hash[h]) { return NULL; }
++        if (vl_wts[vl_hash[h] - 1].data == data) { return &vl_wts[vl_hash[h] - 1]; }
++    }
++    return NULL;
+ }
+-
+-// GPU rows of this op (0: not a lane op). Every thread computes the same value from the tensors and the knobs.
+-static int64_t vollie_lane_rows(const struct ggml_tensor * src0, const struct ggml_tensor * src1, const struct ggml_tensor * dst) {
+-    if (vollie_lane_mode() == VL_OFF) { return 0; }
+-    if (src0->type != GGML_TYPE_Q4_0 || src1->type != GGML_TYPE_F32 || src1->ne[1] != 1 || src1->ne[2] != 1 || src1->ne[3] != 1 ||
+-        src0->ne[2] != 1 || src0->ne[3] != 1 || src0->ne[0] % 32 != 0 || !ggml_is_contiguous(src0) || !ggml_is_contiguous(src1) ||
+-        dst->nb[0] != sizeof(float) || !src0->buffer) {
++// a lane weight (any batch): plain Q4_0 rows, not 0015's gate-skip op, not under 0006's whole-graph emulation
++static int vl_wcand(const struct ggml_tensor * dst) {
++    const struct ggml_tensor * src0 = dst->src[0], * src1 = dst->src[1];
++#if GGML_USE_LLAMAFILE
++    return 0; // llamafile's sgemm would take the op before the lane's join
++#endif
++    if (dst->op != GGML_OP_MUL_MAT || !src0 || !src1) { return 0; }
++    if (src0->type != GGML_TYPE_Q4_0 || src1->type != GGML_TYPE_F32 || src0->ne[2] != 1 || src0->ne[3] != 1 || src0->ne[0] % 32 != 0 ||
++        !ggml_is_contiguous(src0) || !src0->buffer || !src0->data || src0->extra) { // extra: repacked or KleidiAI (another layout, another path)
+         return 0;
+     }
++    if (dst->src[2] && ggml_get_op_params_i32(dst, 2) == VOLLIE_R1_TAG) { return 0; }
++    if (ggml_cpu_vollie_x3emu()) { return 0; }
++    return 1;
++}
++// a lane op: a lane weight times one contiguous f32 column
++static int vl_cand(const struct ggml_tensor * dst) {
++    const struct ggml_tensor * src1 = dst->src[1];
++    return vl_wcand(dst) && src1->ne[1] == 1 && src1->ne[2] == 1 && src1->ne[3] == 1 && ggml_is_contiguous(src1) && dst->nb[0] == sizeof(float);
++}
++// GPU rows of this op (0: not a lane op). Every thread computes the same value (the table is fixed while a graph runs).
++static int64_t vollie_lane_rows(const struct ggml_tensor * src0, const struct ggml_tensor * src1, const struct ggml_tensor * dst) {
++    (void) src1;
++    if (!vl_graph_on || !vl_cand(dst)) { return 0; }
++    const struct vl_wt * w = vl_find(src0->data);
++    return w && w->t == src0 ? w->g : 0;
++}
++static int vl_subnormal(const struct ggml_tensor * t, int64_t rows) { // a subnormal fp16 scale in rows [0, rows)
++    const int64_t nb = t->ne[0] / 32;
++    for (int64_t r = 0; r < rows; r++) {
++        const block_q4_0 * b = (const block_q4_0 *) ((const char *) t->data + r * t->nb[1]);
++        for (int64_t i = 0; i < nb; i++) { uint16_t h; memcpy(&h, &b[i].d, 2); if (!(h & 0x7C00) && (h & 0x03FF)) { return 1; } }
++    }
++    return 0;
++}
++static const uint8_t * vl_fp_at(const struct vl_wt * w) { return (const uint8_t *) w->data + (w->g < w->n ? w->g : 0) * w->nb1; }
++static int64_t vl_share(const struct ggml_tensor * t) {
+     float f = vl_split_def;
+-    for (int i = 0; i < vl_nsplit; i++) { if (strstr(src0->name, vl_split[i].name)) { f = vl_split[i].f; break; } }
+-    const int64_t n = src0->ne[1];
++    for (int i = 0; i < vl_nsplit; i++) { if (strstr(t->name, vl_split[i].name)) { f = vl_split[i].f; break; } }
++    const int64_t n = t->ne[1];
+     if (f <= 0.0f) { return 0; }
+-    if (f >= 1.0f) { return n; }
+-    return ((int64_t) (f * (float) n)) / 16 * 16;
++    if (f >= 1.0f) { return n / VL_UNIT * VL_UNIT == n ? n : n / VL_UNIT * VL_UNIT; }
++    return ((int64_t) (f * (float) n)) / VL_UNIT * VL_UNIT;
++}
++static int vl_weights_build(const struct ggml_cgraph * cg) {
++    vl_nwt = 0; memset(vl_hash, 0, sizeof vl_hash); vl_parse_split();
++    int nsub = 0, nrep = 0;
++    for (int i = 0; i < cg->n_nodes; i++) {
++        const struct ggml_tensor * d = cg->nodes[i];
++        if (d->op == GGML_OP_MUL_MAT && d->src[0] && d->src[0]->type == GGML_TYPE_Q4_0 && d->src[0]->extra) { nrep++; }
++        if (!vl_wcand(d) || vl_find(d->src[0]->data)) { continue; }
++        if (vl_nwt == VL_MAXW) { fprintf(stderr, "vollie lane: more than %d lane weights, the rest stay on the CPU\n", VL_MAXW); break; }
++        const struct ggml_tensor * t = d->src[0];
++        struct vl_wt * w = &vl_wts[vl_nwt];
++        w->data = t->data; w->t = t; w->n = t->ne[1]; w->K = t->ne[0]; w->nb1 = t->nb[1]; w->g = vl_share(t); w->sub = 0;
++        if (w->g && vl_subnormal(t, w->g)) { w->sub = 1; w->g = 0; nsub++; }
++        memcpy(w->fp, vl_fp_at(w), sizeof w->fp);
++        int h = vl_hslot(t->data); while (vl_hash[h]) { h = (h + 1) % (2 * VL_MAXW); }
++        vl_hash[h] = ++vl_nwt;
++    }
++    fprintf(stderr, "vollie lane: %d lane weights, %d refused for subnormal scales, %d Q4_0 ops on repacked weights left to the CPU, split=%.3f\n", vl_nwt, nsub, nrep, (double) vl_split_def);
++    return vl_nwt;
++}
++// 1 if the table belongs to this graph's weights (same tensors, same bytes at the fingerprint), else 0 (model reloaded)
++static int vl_weights_valid(const struct ggml_cgraph * cg) {
++    if (!vl_nwt) { return 0; }
++    for (int i = 0; i < cg->n_nodes; i++) {
++        const struct ggml_tensor * d = cg->nodes[i];
++        if (!vl_wcand(d)) { continue; }
++        const struct vl_wt * w = vl_find(d->src[0]->data);
++        if (!w || w->t != d->src[0] || w->n != d->src[0]->ne[1] || memcmp(w->fp, vl_fp_at(w), sizeof w->fp)) { return 0; }
++    }
++    return 1;
+ }
+ 
+-// rows [r0, r1) of dst through 0006's arithmetic (mode 2), one thread
+-static void vl_emu_rows(const struct ggml_tensor * src0, const struct ggml_tensor * src1, float * y, int64_t r0, int64_t r1) {
+-    const int nb = (int) (src0->ne[0] / 32);
+-    const char * w = (const char *) src0->data;
+-    const float * x = (const float *) src1->data;
++// ---- emulation (0006, mode vl_emu_mode)
++static void vl_emu_raw(const char * w, size_t nb1, int nb, const float * x, float * y, int64_t r0, int64_t r1) {
+     int64_t i = r0;
+ #if VOLLIE_X3EMU_NEON
+     float buf[16 * 32 * VOLLIE_X3EMU_KC];
+     float32x4_t acc[16];
+-    for (; i + 16 <= r1; i += 16) {
+-        vollie_x3emu_tile16(w + i * src0->nb[1], src0->nb[1], nb, x, 0, 1, y + i, 16, 2, buf, acc, 0);
++    for (; i + 16 <= r1; i += 16) { vollie_x3emu_tile16(w + i * nb1, nb1, nb, x, 0, 1, y + i, 16, vl_emu_mode, buf, acc, 0); }
++#endif
++    for (; i < r1; i++) { y[i] = vollie_x3emu_row_ref_t(w + i * nb1, x, nb, vl_emu_mode, 0); }
++}
++static void vl_emu_rows(const struct ggml_tensor * src0, const struct ggml_tensor * src1, float * y, int64_t r0, int64_t r1) {
++    vl_emu_raw((const char *) src0->data, src0->nb[1], (int) (src0->ne[0] / 32), (const float *) src1->data, y, r0, r1);
++}
++// Every thread, after the op's barrier, when the op is emulated: its 16-row tiles of [0, g)
++static void vollie_lane_emu_share(const struct ggml_tensor * src0, const struct ggml_tensor * src1, struct ggml_tensor * dst, int64_t g, int ith, int nth) {
++    for (int64_t r0 = (int64_t) ith * 16; r0 < g; r0 += (int64_t) nth * 16) {
++        vl_emu_rows(src0, src1, (float *) dst->data, r0, r0 + 16 < g ? r0 + 16 : g);
+     }
++}
++static void vl_emu_share_prod(const struct vl_prod * P, int ith, int nth); // after vl_prod
++
++// ---- served ranges: residency, drop, export
++static void vl_ranges_build(const struct ggml_cgraph * cg) {
++    vl_nrg = 0;
++    for (int i = 0; i < cg->n_nodes; i++) {
++        for (int s = 0; s < GGML_MAX_SRC; s++) {
++            const struct ggml_tensor * t = cg->nodes[i]->src[s];
++            if (!t || !t->data || !t->buffer || t->view_src || ggml_backend_buffer_get_usage(t->buffer) != GGML_BACKEND_BUFFER_USAGE_WEIGHTS) { continue; }
++            int seen = 0;
++            for (int k = 0; k < vl_nrg && !seen; k++) { seen = vl_rg[k].a == (const char *) t->data; } // a tensor's first range starts at its data
++            if (seen || vl_nrg + 2 > VL_MAXR) { continue; }
++            const struct vl_wt * w = vl_find(t->data);
++            const size_t gb = w && w->t == t ? (size_t) w->g * w->nb1 : 0, nb = ggml_nbytes(t);
++            if (gb) { vl_rg[vl_nrg++] = (struct vl_rng) { (const char *) t->data, gb, 1 }; }
++            if (nb > gb) { vl_rg[vl_nrg++] = (struct vl_rng) { (const char *) t->data + gb, nb - gb, 0 }; }
++        }
++    }
++}
++static void vl_resident(int gpu, double * frac, double * mb) { // resident fraction of the CPU's (gpu = 0) or the GPU's served pages
++    const uintptr_t pg = (uintptr_t) sysconf(_SC_PAGESIZE);
++    long tot = 0, res = 0;
++    static unsigned char vec[4096];
++    for (int i = 0; i < vl_nrg; i++) {
++        if (vl_rg[i].gpu != gpu) { continue; }
++        const uintptr_t a = (uintptr_t) vl_rg[i].a & ~(pg - 1), e = ((uintptr_t) vl_rg[i].a + vl_rg[i].n + pg - 1) & ~(pg - 1);
++        for (uintptr_t p = a; p < e; p += 4096 * pg) {
++            const size_t len = e - p < 4096 * pg ? e - p : 4096 * pg, np = len / pg;
++            if (mincore((void *) p, len, (void *) vec) != 0) { continue; } // unmapped (model freed): not counted
++            for (size_t k = 0; k < np; k++) { res += vec[k] & 1; }
++            tot += (long) np;
++        }
++    }
++    *frac = tot ? (double) res / tot : -1; *mb = (double) tot * pg / 1e6;
++}
++static void vl_res_line(const char * at) {
++    double cf, cmb, gf, gmb; long maj, mnr;
++    vl_resident(0, &cf, &cmb); vl_resident(1, &gf, &gmb); vl_faults(&maj, &mnr);
++    if (vl_res_flt0 < 0) { vl_res_flt0 = maj; vl_res_minflt0 = mnr; }
++    fprintf(stderr, "vollie lane res run=%s at=%s cpu_resident=%.4f cpu_mb=%.1f gpu_served_resident=%.4f gpu_served_mb=%.1f majflt=%ld minflt=%ld "
++            "majflt_run=%ld check_majflt=%ld copy_mb=%.1f rss_anon_kb=%ld vmswap_kb=%ld memavail_kb=%ld\n", vl_run[0] ? vl_run : "-", at, cf, cmb, gf, gmb,
++            maj, mnr, maj - vl_res_flt0, vl_c_check_flt, vl_copy_mb, vl_kv("/proc/self/status", "RssAnon"), vl_kv("/proc/self/status", "VmSwap"),
++            vl_kv("/proc/meminfo", "MemAvailable"));
++}
++static void vl_drop_gpu_pages(void) {
++#if defined(__linux__)
++    if (!vl_drop) { return; }
++    const uintptr_t pg = (uintptr_t) sysconf(_SC_PAGESIZE);
++    long n = 0, bad = 0; const double t0 = vl_now_us();
++    for (int i = 0; i < vl_nrg; i++) {
++        if (!vl_rg[i].gpu) { continue; }
++        const uintptr_t a = ((uintptr_t) vl_rg[i].a + pg - 1) & ~(pg - 1), e = ((uintptr_t) vl_rg[i].a + vl_rg[i].n) & ~(pg - 1); // whole pages inside
++        if (e > a) { bad += madvise((void *) a, e - a, vl_drop == 2 ? 21 /*MADV_PAGEOUT*/ : 20 /*MADV_COLD*/) != 0; n += (long) ((e - a) / pg); }
++    }
++    fprintf(stderr, "vollie lane: GPU-owned served pages dropped (%s): %ld pages, %ld refused, %.1f ms\n", vl_drop == 2 ? "pageout" : "cold", n, bad, (vl_now_us() - t0) / 1e3);
+ #endif
+-    for (; i < r1; i++) { y[i] = vollie_x3emu_row_ref_t(w + i * src0->nb[1], x, nb, 2, 0); }
++}
++// Lane off after a lane run (arm T after F in one load): the GPU-owned served pages are read back in before the stock graph runs, so
++// that the stock run does not pay their faults (the read is timed and printed; it lands in the first stock graph).
++static void vl_touch_gpu_pages(void) {
++#if defined(__linux__)
++    if (!vl_drop || vl_gpu != 1) { return; }
++    const uintptr_t pg = (uintptr_t) sysconf(_SC_PAGESIZE);
++    const double t0 = vl_now_us(); long n = 0, f0, f1, m0; unsigned sum = 0; vl_faults(&f0, &m0);
++    for (int i = 0; i < vl_nrg; i++) {
++        if (!vl_rg[i].gpu) { continue; }
++        for (uintptr_t a = (uintptr_t) vl_rg[i].a & ~(pg - 1); a < (uintptr_t) vl_rg[i].a + vl_rg[i].n; a += pg, n++) {
++            if (a >= (uintptr_t) vl_rg[i].a) { sum += *(const volatile unsigned char *) a; }
++        }
++    }
++    vl_faults(&f1, &m0);
++    fprintf(stderr, "vollie lane: lane off after a lane run: GPU-owned served pages read back, %ld pages, %ld major faults, %.1f ms (%u)\n", n, f1 - f0,
++            (vl_now_us() - t0) / 1e3, sum & 1);
++#endif
++}
++static void vl_export_ranges(void) {
++    if (!vl_ranges_path[0]) { return; }
++    FILE * o = fopen(vl_ranges_path, "w");
++    if (!o) { fprintf(stderr, "vollie lane: cannot write %s (errno %d)\n", vl_ranges_path, errno); return; }
++    fprintf(o, "# vollie lane ranges v1: kind file_offset length path (cpu = rows the CPU reads, gpu = rows the GPU copy serves)\n");
++    FILE * m = fopen("/proc/self/maps", "r");
++    int n = 0;
++    for (int i = 0; m && i < vl_nrg; i++) {
++        rewind(m);
++        char line[1024]; const uintptr_t a = (uintptr_t) vl_rg[i].a;
++        while (fgets(line, sizeof line, m)) {
++            unsigned long lo, hi, off; char perm[8], path[768] = "";
++            if (sscanf(line, "%lx-%lx %7s %lx %*s %*s %767[^\n]", &lo, &hi, perm, &off, path) < 4 || a < lo || a >= hi) { continue; }
++            fprintf(o, "%s %llu %zu %s\n", vl_rg[i].gpu ? "gpu" : "cpu", (unsigned long long) (a - lo + off), vl_rg[i].n, path[0] ? path : "?");
++            n++;
++            break;
++        }
++    }
++    if (m) { fclose(m); }
++    fclose(o);
++    fprintf(stderr, "vollie lane: ranges written to %s: %d of %d%s\n", vl_ranges_path, n, vl_nrg, m ? "" : " (no /proc/self/maps)");
++}
++
++// ---- counters
++// the timed decode's fault base: the first decode graph after the prompt batch (or the run's first graph if it is a decode graph),
++// taken after this graph's copy builds and page drops
++static void vl_dec_mark(int start) { if (start) { long mj, mn; vl_faults(&mj, &mn); vl_dec_flt0 = mj; vl_dec_chk0 = vl_c_check_flt; } }
++static long vl_dec_majflt(void) { long mj, mn; if (vl_dec_flt0 < 0) { return -1; } vl_faults(&mj, &mn); return mj - vl_dec_flt0 - (vl_c_check_flt - vl_dec_chk0); }
++static void vl_counters_line(const char * why) {
++    long mj, mn; vl_faults(&mj, &mn);
++    fprintf(stderr, "vollie lane run=%s end=%s mode=%s join=%s gpu=%s graphs=%lld ops=%lld products=%lld gpu_products=%lld emu_products=%lld misses=%lld "
++            "spin_gaveup=%lld relaunches=%lld subs=%lld host_wait_us=%.0f gpu_spin_us=%.0f cpu_tail=%lld faults=%lld lost=%lld trips=%lld errs=%lld "
++            "unplanned=%lld checked=%lld check_mis=%lld check_us=%.0f check_majflt=%ld decode_majflt=%ld run_majflt=%ld last_look=%lld copy_mb=%.1f void=%s\n",
++            vl_run[0] ? vl_run : "-", why, vl_graph_mode == VL_GPU ? "gpu" : vl_graph_mode == VL_EMU ? "emu" : "off",
++            vl_flag_ok == 1 && vl_graph_join_flag ? "flag" : "launched", vl_gpu == 1 ? "up" : vl_gpu < 0 ? "dead" : "none",
++            (long long) vl_c_graphs, (long long) vl_c_ops, (long long) vl_c_prod, (long long) vl_c_gpu, (long long) vl_c_emu, (long long) vl_c_miss,
++            (long long) vl_c_gaveup, (long long) vl_c_relaunch, (long long) vl_c_subs, vl_c_wait_us, vl_c_spin_polls * vl_poll_us, (long long) vl_c_tail,
++            (long long) vl_c_faults, (long long) vl_c_lost, (long long) vl_c_trip, (long long) vl_c_err, (long long) vl_c_unplanned,
++            (long long) vl_c_check, (long long) vl_c_check_mis, vl_c_check_us, vl_c_check_flt, vl_dec_majflt(), vl_res_flt0 < 0 ? -1 : mj - vl_res_flt0,
++            (long long) vl_c_lastlook, vl_copy_mb,
++            vl_c_check_mis ? "check" : vl_c_faults ? "fault" : "0");
++}
++static void vl_counters_reset(void) {
++    vl_c_graphs = vl_c_ops = vl_c_prod = vl_c_gpu = vl_c_emu = vl_c_miss = vl_c_relaunch = vl_c_gaveup = vl_c_tail = vl_c_faults = 0;
++    vl_c_check = vl_c_check_mis = vl_c_unplanned = vl_c_lost = vl_c_trip = vl_c_err = vl_c_subs = 0;
++    vl_c_wait_us = vl_c_spin_polls = vl_c_check_us = 0; vl_c_check_flt = 0; vl_res_flt0 = -1; vl_dec_flt0 = -1; vl_c_lastlook = 0;
++}
++static void vl_atexit(void) { // print only: the OpenCL library may already be torn down; queued spins end by their own bound
++    if (vl_prev_on) { vl_counters_line("exit"); if (vl_nrg) { vl_res_line("exit"); } }
+ }
+ 
++// ---- GPU
++static int vl_fail(const char * why, vl_int e) { fprintf(stderr, "vollie lane: %s (%d): lane off for this process, stock CPU rows\n", why, e); vl_broken = 1; return -1; }
++// Programs. On the phone the driver's compiler (E031.38) can crash the process it runs in and stay broken afterwards, so every
++// program is compiled in a child process by campaign 1's libvollie_clc.so (tool/clc.c: <src> <bin> <options>; exit 0 built, 3 built
++// only with -cl-opt-disable, 1 failed, 2 setup) and loaded here as a binary, as every probe block did. There is no in-process
++// fallback on Android: a failed child means the lane is off. Off Android (host checks) the child is used when VOLLIE_C3_LANE_CLC is
++// set, else the source is built in-process. The child is started with posix_spawn (no fork of this multithreaded process).
++static void vl_self_dir(char * out, size_t n) {
++    Dl_info i; out[0] = 0;
++    if (dladdr((void *) &vl_self_dir, &i) && i.dli_fname) { snprintf(out, n, "%s", i.dli_fname); char * sl = strrchr(out, '/'); if (sl) { sl[1] = 0; } else { out[0] = 0; } }
++}
++static int vl_spit(const char * path, const char * text) {
++    FILE * f = fopen(path, "wb"); if (!f) { return -1; }
++    const size_t n = strlen(text); const int ok = fwrite(text, 1, n, f) == n; return fclose(f) == 0 && ok ? 0 : -1;
++}
++static char * vl_slurp(const char * path, size_t * n) {
++    FILE * f = fopen(path, "rb"); *n = 0; if (!f) { return NULL; }
++    fseek(f, 0, SEEK_END); const long m = ftell(f); fseek(f, 0, SEEK_SET);
++    char * b = m > 0 ? (char *) malloc((size_t) m + 1) : NULL;
++    if (b) { *n = fread(b, 1, (size_t) m, f); b[*n] = 0; }
++    fclose(f); return b;
++}
++static int vl_run_clc(const char * exe, const char * src, const char * bin, const char * opts, const char * logp, double * secs) {
++    const double t0 = vl_now_us(); *secs = 0;
++    posix_spawn_file_actions_t fa; posix_spawn_file_actions_init(&fa);
++    posix_spawn_file_actions_addopen(&fa, 2, logp, O_WRONLY | O_CREAT | O_TRUNC, 0600);
++    posix_spawn_file_actions_adddup2(&fa, 2, 1);
++    char a0[600], a1[600], a2[600], a3[800]; // posix_spawn takes char *const argv[]: writable copies
++    snprintf(a0, sizeof a0, "%s", exe); snprintf(a1, sizeof a1, "%s", src); snprintf(a2, sizeof a2, "%s", bin); snprintf(a3, sizeof a3, "%s", opts);
++    char * argv[5] = { a0, a1, a2, a3, NULL };
++    char envs[6][1024]; char * envp[7]; int ne = 0;
++#if defined(__ANDROID__)
++    snprintf(envs[ne], sizeof envs[0], "LD_LIBRARY_PATH=/vendor/lib64:/system/lib64"); envp[ne] = envs[ne]; ne++; // as campaign 1's retry patch
++#else
++    const char * keep[6] = { "PATH", "HOME", "LD_LIBRARY_PATH", "OCL_ICD_VENDORS", "OCL_ICD_FILENAMES", "RUSTICL_ENABLE" };
++    for (int i = 0; i < 6; i++) { const char * v = getenv(keep[i]); if (v) { snprintf(envs[ne], sizeof envs[0], "%s=%s", keep[i], v); envp[ne] = envs[ne]; ne++; } }
++#endif
++    envp[ne] = NULL;
++    pid_t pid = 0; int st = 0;
++    const int sp = posix_spawn(&pid, exe, &fa, NULL, argv, envp);
++    posix_spawn_file_actions_destroy(&fa);
++    if (sp != 0) { return -1000; }
++    int to = 0;
++    while (waitpid(pid, &st, WNOHANG) == 0) {
++        if (vl_now_us() - t0 > 120e6) { kill(pid, SIGKILL); waitpid(pid, &st, 0); to = 1; break; }
++        usleep(20000);
++    }
++    *secs = (vl_now_us() - t0) / 1e6;
++    return to ? -1001 : WIFSIGNALED(st) ? -WTERMSIG(st) : WIFEXITED(st) ? WEXITSTATUS(st) : -1002;
++}
++static vl_h vl_build(vl_h dev, const char * src, const char * opts, const char * what) {
++    vl_int e = 0, bs = 0, be = -9999;
++#if defined(__ANDROID__)
++    const int child = 1;
++#else
++    const int child = vl_clc_path[0] != 0 || vl_t_clcfail;
++#endif
++    if (!child) { // host only
++        vl_h prog = vl_cl.CreateProgramWithSource(vl_ctx, 1, &src, NULL, &e);
++        if (prog && !e) { be = vl_cl.BuildProgram(prog, 1, &dev, opts, NULL, NULL); }
++        fprintf(stderr, "vollie lane: compile %s how=inproc create_err=%d build_err=%d opts=\"%s\"\n", what, e, be, opts);
++        if (prog && !e && !be) { return prog; }
++        char log[4096] = { 0 };
++        if (prog) { vl_cl.GetProgramBuildInfo(prog, dev, 0x1183 /*BUILD_LOG*/, sizeof log - 1, log, NULL); }
++        fprintf(stderr, "vollie lane: %s build log: %s\n", what, log);
++        return NULL;
++    }
++    char exe[600], sf[600], bf[600], lf[600];
++    if (vl_clc_path[0]) { snprintf(exe, sizeof exe, "%s", vl_clc_path); } else { char d[512]; vl_self_dir(d, sizeof d); snprintf(exe, sizeof exe, "%slibvollie_clc.so", d); }
++    if (vl_t_clcfail) { snprintf(exe, sizeof exe, "/nonexistent/libvollie_clc.so"); } // test hook: the child cannot start
++    if (!vl_tmp_dir[0]) { fprintf(stderr, "vollie lane: compile %s how=fail reason=no_tmp_dir (set VOLLIE_C3_LANE_TMP)\n", what); return NULL; }
++    snprintf(sf, sizeof sf, "%s/vollie-lane-%s.cl", vl_tmp_dir, what); snprintf(bf, sizeof bf, "%s/vollie-lane-%s.bin", vl_tmp_dir, what);
++    snprintf(lf, sizeof lf, "%s/vollie-lane-%s.log", vl_tmp_dir, what);
++    remove(bf);
++    if (vl_spit(sf, src)) { fprintf(stderr, "vollie lane: compile %s how=fail reason=write_src errno=%d\n", what, errno); return NULL; }
++    double secs = 0; const int rc = vl_run_clc(exe, sf, bf, opts, lf, &secs);
++    size_t bl = 0, ll = 0; char * b = (rc == 0 || rc == 3) ? vl_slurp(bf, &bl) : NULL;
++    vl_h prog = NULL;
++    char o2[600]; snprintf(o2, sizeof o2, "%s%s", opts, rc == 3 ? " -cl-opt-disable" : "");
++    if (b && bl) {
++        const unsigned char * bp = (const unsigned char *) b;
++        prog = vl_cl.CreateProgramWithBinary(vl_ctx, 1, &dev, &bl, &bp, &bs, &e);
++        if (prog && !e) { be = vl_cl.BuildProgram(prog, 1, &dev, o2, NULL, NULL); }
++    }
++    free(b);
++    const int ok = prog && !e && !be;
++    fprintf(stderr, "vollie lane: compile %s how=%s rc=%d s=%.2f bin_bytes=%zu create_err=%d bin_status=%d build_err=%d exe=%s opts=\"%s\"\n", what,
++            ok ? (rc == 0 ? "clc" : "clc_noopt") : "fail", rc, secs, bl, e, bs, be, exe, o2);
++    if (!ok) {
++        char * lg = vl_slurp(lf, &ll);
++        if (lg && ll) { if (ll > 1500) { lg[1500] = 0; } fprintf(stderr, "vollie lane: compile %s child log: %s\n", what, lg); }
++        free(lg);
++        return NULL;
++    }
++    return prog;
++}
+ static int vl_gpu_init(void) {
+-    vl_ready = -1;
+-    if (vl_t_nodev) { fprintf(stderr, "vollie lane: test nodev, rows emulated\n"); return -1; }
++    if (vl_t_nodev) { return vl_fail("test nodev", 0); }
+     void * lib = NULL;
+     const char * names[] = { "libOpenCL.so", "/vendor/lib64/libOpenCL.so", "/system/vendor/lib64/libOpenCL.so",
+                              "/System/Library/Frameworks/OpenCL.framework/OpenCL" };
+     for (size_t i = 0; i < sizeof names / sizeof names[0] && !lib; i++) { lib = dlopen(names[i], RTLD_NOW | RTLD_LOCAL); }
+-    if (!lib) { fprintf(stderr, "vollie lane: no OpenCL library, rows emulated\n"); return -1; }
+-#define VL_S(f) if (!(*(void **) &vl_cl.f = dlsym(lib, "cl" #f))) { fprintf(stderr, "vollie lane: cl" #f " missing, rows emulated\n"); return -1; }
+-    VL_S(GetPlatformIDs) VL_S(GetDeviceIDs) VL_S(CreateContext) VL_S(CreateCommandQueue) VL_S(CreateBuffer) VL_S(CreateProgramWithSource)
+-    VL_S(BuildProgram) VL_S(GetProgramBuildInfo) VL_S(CreateKernel) VL_S(SetKernelArg) VL_S(EnqueueWriteBuffer) VL_S(EnqueueReadBuffer)
+-    VL_S(EnqueueNDRangeKernel) VL_S(Flush) VL_S(Finish) VL_S(GetEventInfo) VL_S(ReleaseEvent) VL_S(ReleaseMemObject)
++    if (!lib) { return vl_fail("no OpenCL library", 0); }
++#define VL_S(f) if (!(*(void **) &vl_cl.f = dlsym(lib, "cl" #f))) { return vl_fail("cl" #f " missing", 0); }
++    VL_S(GetPlatformIDs) VL_S(GetDeviceIDs) VL_S(GetDeviceInfo) VL_S(CreateContext) VL_S(CreateCommandQueue) VL_S(CreateBuffer) VL_S(CreateImage)
++    VL_S(CreateProgramWithSource) VL_S(CreateProgramWithBinary) VL_S(EnqueueMarkerWithWaitList) VL_S(BuildProgram) VL_S(GetProgramBuildInfo) VL_S(CreateKernel) VL_S(SetKernelArg) VL_S(EnqueueNDRangeKernel)
++    VL_S(EnqueueReadBuffer) VL_S(EnqueueMapBuffer) VL_S(Flush) VL_S(GetEventInfo) VL_S(GetEventProfilingInfo) VL_S(ReleaseEvent) VL_S(ReleaseMemObject)
+ #undef VL_S
++    *(void **) &vl_cl.SVMAlloc = dlsym(lib, "clSVMAlloc");
++    *(void **) &vl_cl.SetKernelArgSVMPointer = dlsym(lib, "clSetKernelArgSVMPointer");
+     vl_h plats[8]; vl_uint np = 0; vl_h dev = NULL; vl_int e = 0;
+-    if (vl_cl.GetPlatformIDs(8, plats, &np) || !np) { fprintf(stderr, "vollie lane: no OpenCL platform, rows emulated\n"); return -1; }
++    if (vl_cl.GetPlatformIDs(8, plats, &np) || !np) { return vl_fail("no OpenCL platform", 0); }
+     for (vl_uint i = 0; i < np && !dev; i++) { if (vl_cl.GetDeviceIDs(plats[i], 1 << 2 /*GPU*/, 1, &dev, NULL)) { dev = NULL; } }
+-    if (!dev) { fprintf(stderr, "vollie lane: no GPU device, rows emulated\n"); return -1; }
++    if (!dev) { return vl_fail("no GPU device", 0); }
++    char name[256] = "", cver[128] = "", ext[8192] = "", dver[256] = "", drv[256] = "";
++    vl_cl.GetDeviceInfo(dev, 0x102B, sizeof name - 1, name, NULL); vl_cl.GetDeviceInfo(dev, 0x103D, sizeof cver - 1, cver, NULL);
++    vl_cl.GetDeviceInfo(dev, 0x102F, sizeof dver - 1, dver, NULL); vl_cl.GetDeviceInfo(dev, 0x102D, sizeof drv - 1, drv, NULL);
++    // as the probe's kopts (upstream's get_adreno_gpu_gen and has_vector_subgroup_broadcast): A6x from the device version, then the name
++    static const char * const a6ids[20] = { "610", "612", "613", "615", "616", "618", "619", "620", "623", "630", "640", "642", "643", "644", "650", "660", "663", "680", "685", "690" };
++    int a6x = 0; for (int i = 0; i < 20 && !a6x; i++) { a6x = strstr(dver, a6ids[i]) != NULL; } for (int i = 0; i < 20 && !a6x; i++) { a6x = strstr(name, a6ids[i]) != NULL; }
++    const char * e031 = strstr(drv, "E031."); const int vsgb = e031 && atoi(e031 + 5) >= 47;
++    vl_cl.GetDeviceInfo(dev, 0x1030, sizeof ext - 1, ext, NULL);
++    vl_cl.GetDeviceInfo(dev, 0x1040 /*IMAGE_MAX_BUFFER_SIZE*/, sizeof vl_img_max, &vl_img_max, NULL);
++    vl_cl.GetDeviceInfo(dev, 0x1010 /*MAX_MEM_ALLOC_SIZE*/, sizeof vl_max_alloc, &vl_max_alloc, NULL);
++    uint64_t caps = 0; if (vl_cl.GetDeviceInfo(dev, 0x1053 /*SVM_CAPABILITIES*/, sizeof caps, &caps, NULL)) { caps = 0; }
++    int ma = 1, mi = 2; sscanf(cver, "OpenCL C %d.%d", &ma, &mi);
++    char cstd[16]; snprintf(cstd, sizeof cstd, "CL%d.%d", ma, mi);
++    vl_shim = !strstr(ext, "cl_khr_fp16") || !strstr(ext, "cl_khr_subgroups");
+     vl_ctx = vl_cl.CreateContext(NULL, 1, &dev, NULL, NULL, &e);
+-    if (!vl_ctx || e) { fprintf(stderr, "vollie lane: context error %d, rows emulated\n", e); return -1; }
+-    vl_q = vl_cl.CreateCommandQueue(vl_ctx, dev, 0, &e); // in order, no profiling
+-    if (!vl_q || e) { fprintf(stderr, "vollie lane: queue error %d, rows emulated\n", e); return -1; }
+-    vl_h prog = vl_cl.CreateProgramWithSource(vl_ctx, 1, &vl_src, NULL, &e);
+-    if (!prog || e || vl_cl.BuildProgram(prog, 1, &dev, "", NULL, NULL)) {
+-        char log[2048] = { 0 };
+-        if (prog) { vl_cl.GetProgramBuildInfo(prog, dev, 0x1183 /*BUILD_LOG*/, sizeof log - 1, log, NULL); }
+-        fprintf(stderr, "vollie lane: kernel build failed, rows emulated: %s\n", log);
+-        return -1;
++    if (!vl_ctx || e) { return vl_fail("context error", e); }
++    vl_q = vl_cl.CreateCommandQueue(vl_ctx, dev, 1 << 1 /*PROFILING, as R88 measured*/, &e);
++    if (!vl_q || e) { return vl_fail("queue error", e); }
++    char og[256], oc[128];
++    if (vl_shim) { snprintf(og, sizeof og, "-cl-std=CL1.2 -DHOST_SHIM%s -DSIMDGROUP_WIDTH=64", vl_kopt_nm ? " -DLANE_NOCONTRACT" : " -cl-mad-enable"); }
++    else { // R87 / R88's row kernel options byte for byte (the probe's kopts for the general kernel); nm: no contraction instead of mad
++        snprintf(og, sizeof og, "-cl-std=%s %s  -DSIMDGROUP_WIDTH=64%s", cstd, vl_kopt_nm ? "-DLANE_NOCONTRACT" : "-cl-mad-enable", a6x ? " -DGGML_CL_A6X_CONSTFOLD_FIX" : "");
+     }
+-    vl_kern = vl_cl.CreateKernel(prog, "vollie_lane_row", &e);
+-    if (!vl_kern || e) { fprintf(stderr, "vollie lane: kernel error %d, rows emulated\n", e); return -1; }
+-    fprintf(stderr, "vollie lane: GPU up\n");
+-    vl_ready = 1;
+-    return 1;
++    if (vsgb) { fprintf(stderr, "vollie lane: driver %s has vector sub-group broadcast; the lane kernel is upstream's other path (vsgb = 0, as measured on E031.38)\n", drv); }
++    vl_c11 = (caps & 2) && (caps & 8) && vl_cl.SVMAlloc && vl_cl.SetKernelArgSVMPointer && ma >= 2;
++    snprintf(oc, sizeof oc, "-cl-std=%s%s", vl_c11 ? "CL2.0" : cstd, vl_c11 ? " -DLANE_C11" : "");
++    vl_h pg = vl_build(dev, vl_src_gemv, og, "gemv"), pc = pg ? vl_build(dev, vl_src_ctl, oc, "ctl") : NULL;
++    if (!pg || !pc) { return vl_fail("kernel compile failed (see the compile lines)", 0); }
++    vl_kgemv = vl_cl.CreateKernel(pg, "kernel_gemv_noshuffle_q4_0_f32", &e);
++    vl_kspin = vl_cl.CreateKernel(pc, "lane_spin", &e); vl_kcopy = vl_cl.CreateKernel(pc, "lane_copy", &e); vl_kflag = vl_cl.CreateKernel(pc, "lane_flag", &e);
++    if (!vl_kgemv || !vl_kspin || !vl_kcopy || !vl_kflag) { return vl_fail("kernel create failed", e); }
++    fprintf(stderr, "vollie lane: GPU %s, %s, driver %s, a6x=%d vsgb=%d svm_caps=0x%llx form=%s gemv_opts=\"%s\" join_opts=\"%s\" img_max=%zu\n", name, cver, drv,
++            a6x, vsgb, (unsigned long long) caps, vl_c11 ? "svm_c11" : "hostptr", og, oc, vl_img_max);
++    vl_gpu = 1;
++    return 0;
+ }
+-
+-// the weight rows [0, rows) of src0 as a buffer over the served bytes (CL_MEM_USE_HOST_PTR, page-aligned inside src0's ggml
+-// buffer); NULL if refused. Whether the driver copies is the driver's (stage 2 reads rss_anon_delta_kb on the phone).
+-static struct vl_wbuf * vl_weights(const struct ggml_tensor * src0, int64_t rows) {
+-    for (int i = 0; i < vl_nw; i++) { if (vl_w[i].data == src0->data) { return vl_w[i].buf && vl_w[i].rows >= rows ? &vl_w[i] : NULL; } }
+-    if (vl_nw == (int) (sizeof vl_w / sizeof vl_w[0])) { return NULL; } // ponytail: fixed table, enough for 7 x 64 layers
+-    struct vl_wbuf * b = &vl_w[vl_nw++];
+-    b->data = src0->data; b->rows = rows;
+-    const uintptr_t pg = (uintptr_t) sysconf(_SC_PAGESIZE);
+-    const uintptr_t lo = (uintptr_t) ggml_backend_buffer_get_base(src0->buffer), hi = lo + ggml_backend_buffer_get_size(src0->buffer);
+-    const uintptr_t a = (uintptr_t) src0->data, end = a + (uintptr_t) rows * src0->nb[1];
+-    uintptr_t base = a & ~(pg - 1), top = (end + pg - 1) & ~(pg - 1);
+-    if (base < lo) { base = a; }
+-    if (top > hi) { top = end; }
++static vl_int vl_shm_arg(vl_h k, vl_uint i) { return vl_svm ? vl_cl.SetKernelArgSVMPointer(k, i, vl_svm) : vl_cl.SetKernelArg(k, i, sizeof(vl_h), &vl_shbuf); }
++static int vl_shm_make(size_t ints) {
+     vl_int e = 0;
+-    b->buf = vl_cl.CreateBuffer(vl_ctx, (1 << 2) /*READ_ONLY*/ | (1 << 3) /*USE_HOST_PTR*/, top - base, (void *) base, &e);
+-    if (!b->buf || e) { fprintf(stderr, "vollie lane: %s buffer refused (%d), its rows emulated\n", src0->name, e); b->buf = NULL; return NULL; }
+-    b->off = a - base;
+-    vl_wrapped_mb += (double) (top - base) / 1e6;
+-    return b;
++    if (vl_c11) {
++        vl_svm = vl_cl.SVMAlloc(vl_ctx, (1 << 0) | (1 << 10) | (1 << 11) /*RW, FINE_GRAIN_BUFFER, ATOMICS*/, ints * 4, 0);
++        vl_sh = (volatile int32_t *) vl_svm;
++    }
++    if (!vl_sh) { // no SVM (host checks): a mapped ALLOC_HOST_PTR buffer
++        vl_c11 = 0;
++        vl_shbuf = vl_cl.CreateBuffer(vl_ctx, (1 << 0) | (1 << 4), ints * 4, NULL, &e);
++        if (vl_shbuf) { vl_sh = (volatile int32_t *) vl_cl.EnqueueMapBuffer(vl_q, vl_shbuf, 1, 3, 0, ints * 4, 0, NULL, NULL, &e); }
++    }
++    if (!vl_sh) { return -1; }
++    for (size_t i = 0; i < ints; i++) { vl_sh[i] = 0; }
++    __atomic_thread_fence(__ATOMIC_SEQ_CST);
++    vl_shn = ints;
++    return 0;
++}
++static double vl_ev_us(vl_h ev) {
++    uint64_t a = 0, b = 0;
++    if (vl_cl.GetEventProfilingInfo(ev, 0x1282, 8, &a, NULL) || vl_cl.GetEventProfilingInfo(ev, 0x1283, 8, &b, NULL) || b < a) { return -1; }
++    return (b - a) * 1e-3;
++}
++// wait for an event with a deadline (load time only): 0 complete, < 0 error, 1 deadline
++static int vl_ev_wait(vl_h ev, double ms) {
++    const double t0 = vl_now_us();
++    for (;;) {
++        vl_int s = 1;
++        if (vl_cl.GetEventInfo(ev, 0x11D3, sizeof s, &s, NULL)) { return -1; }
++        if (s <= 0) { return s < 0 ? -1 : 0; }
++        if (vl_now_us() - t0 > ms * 1e3) { return 1; }
++    }
+ }
+ 
+-static int vl_grow(vl_h * buf, size_t * cap, size_t need, uint64_t flags) {
+-    if (*cap >= need) { return 0; }
+-    if (*buf) { vl_cl.ReleaseMemObject(*buf); } // in-order queue: commands already enqueued keep their reference
++static void vl_rel_ev(struct vl_prod * P) {
++    if (P->ev) { vl_cl.ReleaseEvent(P->ev); } if (P->evc) { vl_cl.ReleaseEvent(P->evc); }
++    P->ev = P->evc = NULL;
++}
++// ---- kernels in the queue
++static vl_int vl_enq1(vl_h k, size_t gs, vl_h * ev) { return vl_cl.EnqueueNDRangeKernel(vl_q, k, 1, NULL, &gs, &gs, 0, NULL, ev); }
++static vl_int vl_enq_spin(vl_int n, int ep, int cap, int slot) {
++    vl_int r = vl_shm_arg(vl_kspin, 0); r |= vl_cl.SetKernelArg(vl_kspin, 1, 4, &n); r |= vl_cl.SetKernelArg(vl_kspin, 2, 4, &ep);
++    r |= vl_cl.SetKernelArg(vl_kspin, 3, 4, &cap); r |= vl_cl.SetKernelArg(vl_kspin, 4, 4, &slot);
++    return r ? r : vl_enq1(vl_kspin, 1, NULL);
++}
++static vl_int vl_enq_copy(int K, int slot, vl_h * ev) {
++    vl_int r = vl_shm_arg(vl_kcopy, 0); r |= vl_shm_arg(vl_kcopy, 1); r |= vl_cl.SetKernelArg(vl_kcopy, 2, sizeof(vl_h), &vl_xd);
++    r |= vl_cl.SetKernelArg(vl_kcopy, 3, 4, &K); r |= vl_cl.SetKernelArg(vl_kcopy, 4, 4, &slot);
++    return r ? r : vl_enq1(vl_kcopy, 256, ev);
++}
++static vl_int vl_enq_flag(int M, int ob, int slot, int val, int bad, vl_h * ev) {
++    vl_int r = vl_shm_arg(vl_kflag, 0); r |= vl_shm_arg(vl_kflag, 1); r |= vl_cl.SetKernelArg(vl_kflag, 2, 4, &M); r |= vl_cl.SetKernelArg(vl_kflag, 3, 4, &ob);
++    r |= vl_cl.SetKernelArg(vl_kflag, 4, 4, &slot); r |= vl_cl.SetKernelArg(vl_kflag, 5, 4, &val); r |= vl_cl.SetKernelArg(vl_kflag, 6, 4, &bad);
++    return r ? r : vl_enq1(vl_kflag, 256, ev);
++}
++// upstream's arguments and sizes (ggml_cl_mul_mat_q4_0_f32_adreno, ne1 == 1), output at int offset ob of shared memory
++static vl_int vl_enq_gemv(const struct vl_copy * c, size_t ob, vl_h * ev) {
++    const uint64_t z = 0, od = (uint64_t) ob * 4; const int kk = (int) c->K, mm = (int) c->M, one = 1; vl_int e = 0;
++    e |= vl_cl.SetKernelArg(vl_kgemv, 0, sizeof(vl_h), &c->img); e |= vl_cl.SetKernelArg(vl_kgemv, 1, sizeof(vl_h), &c->d);
++    e |= vl_cl.SetKernelArg(vl_kgemv, 2, sizeof(vl_h), &vl_ximg); e |= vl_cl.SetKernelArg(vl_kgemv, 3, 8, &z); e |= vl_shm_arg(vl_kgemv, 4);
++    e |= vl_cl.SetKernelArg(vl_kgemv, 5, 8, &od); e |= vl_cl.SetKernelArg(vl_kgemv, 6, 4, &kk); e |= vl_cl.SetKernelArg(vl_kgemv, 7, 4, &mm);
++    e |= vl_cl.SetKernelArg(vl_kgemv, 8, 4, &one); e |= vl_cl.SetKernelArg(vl_kgemv, 9, 4, &kk); e |= vl_cl.SetKernelArg(vl_kgemv, 10, 4, &one);
++    e |= vl_cl.SetKernelArg(vl_kgemv, 11, 4, &mm); e |= vl_cl.SetKernelArg(vl_kgemv, 12, 4, &one); e |= vl_cl.SetKernelArg(vl_kgemv, 13, 4, &one);
++    e |= vl_cl.SetKernelArg(vl_kgemv, 14, 4, &one);
++    if (e) { return e; }
++    const size_t gws[3] = { (size_t) ((mm / 2 + 63) / 64) * 64, 4, 1 }, lws[3] = { 64, 4, 1 };
++    return vl_cl.EnqueueNDRangeKernel(vl_q, vl_kgemv, 3, NULL, gws, lws, 0, NULL, ev);
++}
++static int vl_newid(void) { // the slots of a fresh id: seen -1, spin -9, flag 0
++    const int id = vl_nid; vl_nid = (vl_nid + 1) % VL_NU; // ponytail: a ring of 1024 ids; at most ~16 are ever in flight
++    __atomic_store_n(&vl_sh[vl_SEEN + id], -1, __ATOMIC_RELAXED); __atomic_store_n(&vl_sh[vl_SPIN + id], -9, __ATOMIC_RELAXED);
++    __atomic_store_n(&vl_sh[vl_FLAG + id], 0, __ATOMIC_RELEASE);
++    return id;
++}
++static void * vl_shp(size_t i) { return (void *) ((uintptr_t) vl_sh + i * 4); } // shared memory without volatile, for memcpy
++static void vl_publish_input(const float * x, int64_t K, vl_int seq) { // the input, then the sequence number (release)
++    memcpy(vl_shp(32), x, (size_t) K * 4);
++    __atomic_thread_fence(__ATOMIC_RELEASE);
++    __atomic_store_n(&vl_sh[0], seq, __ATOMIC_RELEASE);
++}
++
++// ---- copies: rows [0, g) of each member, concatenated, in upstream's noshuffle layout (0036's make_hmat on the CPU), then uploaded
++static struct vl_copy * vl_copy_entry(const struct vl_prod * P) { // live or freed
++    for (int i = 0; i < vl_ncopy; i++) {
++        struct vl_copy * c = &vl_copies[i];
++        if (c->nm != P->nm || c->K != P->K || c->M != P->M) { continue; }
++        int ok = 1; for (int m = 0; m < P->nm; m++) { ok &= c->key[m] == P->w[m]->data; }
++        if (ok) { return c; }
++    }
++    return NULL;
++}
++static struct vl_copy * vl_copy_find(const struct vl_prod * P) { struct vl_copy * c = vl_copy_entry(P); return c && c->img ? c : NULL; } // live only
++static void vl_relay(const struct vl_prod * P, uint16_t * q, uint16_t * d) {
++    const int64_t M = P->M, nb = P->K / 32;
++    int64_t i = 0;
++    for (int m = 0; m < P->nm; m++) {
++        for (int64_t r = 0; r < P->g[m]; r++, i++) {
++            const block_q4_0 * row = (const block_q4_0 *) ((const char *) P->w[m]->data + r * P->w[m]->nb[1]);
++            for (int64_t b = 0; b < nb; b++) {
++                uint8_t q8[16];
++                for (int j = 0; j < 8; j++) {
++                    const uint8_t x0 = row[b].qs[2 * j], x1 = row[b].qs[2 * j + 1];
++                    q8[j] = (uint8_t) ((x0 & 0x0F) | ((x1 & 0x0F) << 4)); q8[j + 8] = (uint8_t) (((x0 & 0xF0) >> 4) | (x1 & 0xF0));
++                }
++                memcpy(&d[(size_t) b * M + i], &row[b].d, 2);
++                for (int j = 0; j < 8; j++) { q[(size_t) (b * 8 + j) * M + i] = (uint16_t) (q8[2 * j] | q8[2 * j + 1] << 8); }
++            }
++        }
++    }
++}
++static void vl_copy_drop(struct vl_copy * c) { // the device buffers only; key, timing and reference stay for a rebuild
++    if (c->img) { vl_cl.ReleaseMemObject(c->img); } if (c->q) { vl_cl.ReleaseMemObject(c->q); } if (c->d) { vl_cl.ReleaseMemObject(c->d); }
++    c->img = c->q = c->d = NULL;
++}
++static int vl_copy_make(struct vl_copy * c, const struct vl_prod * P) { // c: a new entry (zeroed) or a freed one (its ref is kept)
++    c->nm = P->nm; c->M = P->M; c->K = P->K; c->fresh = 1;
++    for (int m = 0; m < P->nm; m++) { c->key[m] = P->w[m]->data; }
++    const size_t qb = (size_t) P->M * P->K / 2, db = (size_t) P->M * (P->K / 32) * 2;
++    uint16_t * q = (uint16_t *) malloc(qb), * d = (uint16_t *) malloc(db);
++    vl_int e = !q || !d ? -1 : 0;
++    if (!e) {
++        vl_relay(P, q, d);
++        c->q = vl_cl.CreateBuffer(vl_ctx, (1 << 2) | (1 << 5) /*READ_ONLY, COPY_HOST_PTR*/, qb, q, &e);
++        if (c->q && !e) { c->d = vl_cl.CreateBuffer(vl_ctx, (1 << 2) | (1 << 5), db, d, &e); }
++        if (c->d && !e) {
++            const vl_uint fmt[2] = { 0x10B0 /*CL_R*/, 0x10DC /*UNSIGNED_INT32*/ };
++            struct { vl_uint type; size_t w, h, dd, arr, rowp, slicep; vl_uint mips, samples; vl_h buffer; } ds = { 0x10F6 /*IMAGE1D_BUFFER*/, qb / 4, 0, 0, 0, 0, 0, 0, 0, c->q };
++            c->img = vl_cl.CreateImage(vl_ctx, 1 << 2, fmt, &ds, NULL, &e);
++        }
++    }
++    free(q); free(d);
++    if (e || !c->img) { vl_copy_drop(c); return e ? e : -1; }
++    c->bytes = qb + db;
++    return 0;
++}
++// Wait (bounded) until the queue has run everything enqueued so far: the epoch is moved first, so queued spins leave at once.
++// 0 idle, else not idle (or an error). Thread 0 only, between graphs.
++static int vl_queue_idle(double ms) {
++    if (!vl_q) { return 0; }
++    if (vl_sh) { __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); }
++    vl_h ev = NULL; vl_int r = vl_cl.EnqueueMarkerWithWaitList(vl_q, 0, NULL, &ev);
++    if (!r) { r = vl_cl.Flush(vl_q); }
++    const int w = r || !ev ? -1 : vl_ev_wait(ev, ms);
++    if (ev && w == 0) { vl_cl.ReleaseEvent(ev); } // a marker still pending is leaked with the rest the GPU may still touch
++    return w;
++}
++// Free every live copy (lane off, or emulated, or the context goes): the queue must go idle within 200 ms, else nothing is freed
++// and the GPU stays off for the process. keep_refs = 0 (the model changed): the entries go as well.
++static int vl_copies_release(const char * why, int keep_refs) {
++    double mb = 0; int n = 0;
++    for (int i = 0; i < vl_ncopy; i++) { if (vl_copies[i].img) { mb += vl_copies[i].bytes / 1e6; n++; } }
++    if (!n && keep_refs) { return 0; }
++    const double t0 = vl_now_us();
++    for (int p = 0; p < vl_np; p++) { vl_rel_ev(&vl_p[p]); }
++    vl_np = 0; vl_cur = vl_qend = 0; memset(vl_pm_key, 0, sizeof vl_pm_key);
++    const int w = vl_queue_idle(200);
++    if (w) {
++        fprintf(stderr, "vollie lane: copies not freed (%s): the GPU queue did not go idle in 200 ms (%d); %d copies, %.1f MB kept, GPU off for this process\n", why, w, n, mb);
++        vl_gpu = -1; return -1;
++    }
++    const double t1 = vl_now_us();
++    for (int i = 0; i < vl_ncopy; i++) { vl_copy_drop(&vl_copies[i]); if (!keep_refs) { free(vl_copies[i].ref); } }
++    if (!keep_refs) { memset(vl_copies, 0, sizeof vl_copies); vl_ncopy = 0; }
++    vl_copy_mb = 0;
++    fprintf(stderr, "vollie lane: copies freed (%s): %d copies, %.1f MB, queue idle in %.1f ms, freed in %.1f ms%s\n", why, n, mb, (t1 - t0) / 1e3,
++            (vl_now_us() - t1) / 1e3, keep_refs ? ", references kept for the rebuild" : "");
++    return 0;
++}
++
++// ---- plan of one graph: products in node order
++static int vl_overlap(const struct ggml_tensor * a, const struct ggml_tensor * b) {
++    if (!a || !b || !a->data || !b->data) { return 0; }
++    const char * a0 = (const char *) a->data, * b0 = (const char *) b->data;
++    return a0 < b0 + ggml_nbytes(b) && b0 < a0 + ggml_nbytes(a);
++}
++static int vl_layer(const char * name) { int l = -1; return sscanf(name, "blk.%d.", &l) == 1 ? l : -1; }
++static int vl_pm_slot(const struct ggml_tensor * d) { return (int) (((uintptr_t) d >> 4) * 0x9E3779B1u % (8 * VL_MAXP)); }
++static int vl_pm_get(const struct ggml_tensor * d) { // product * 4 + member, or -1
++    for (int h = vl_pm_slot(d), i = 0; i < 8 * VL_MAXP; i++, h = (h + 1) % (8 * VL_MAXP)) {
++        if (!vl_pm_key[h]) { return -1; }
++        if (vl_pm_key[h] == d) { return vl_pm_val[h]; }
++    }
++    return -1;
++}
++static void vl_pm_put(const struct ggml_tensor * d, int v) {
++    int h = vl_pm_slot(d); while (vl_pm_key[h] && vl_pm_key[h] != d) { h = (h + 1) % (8 * VL_MAXP); }
++    vl_pm_key[h] = d; vl_pm_val[h] = v;
++}
++// The products of one graph, in node order. A product is one or more lane ops of one layer with the same input; it runs
++// entirely at its first op (all members' CPU rows there, the GPU's rows joined there). A later member's rows go to a lane-owned
++// stage and are copied into its output at its own op: the graph allocator may give that output's memory to a tensor that lives
++// until then (in llama's graph Vcur shares Qcur's memory, and rope(Q) sits between the q and the k / v products).
++static void vl_plan(const struct ggml_cgraph * cg) {
++    vl_np = 0; size_t ob = 0;
++    memset(vl_pm_key, 0, sizeof vl_pm_key);
++    struct vl_prod * P = NULL;
++    for (int i = 0; i < cg->n_nodes; i++) {
++        struct ggml_tensor * d = cg->nodes[i];
++        if (ggml_op_is_empty(d->op) || (d->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) { continue; }
++        const struct vl_wt * w = vl_cand(d) ? vl_find(d->src[0]->data) : NULL;
++        const int64_t g = w && w->t == d->src[0] ? w->g : 0;
++        if (!g) { // another node: it ends an open product if it writes the product's input
++            if (P && vl_overlap(d, P->dst[0]->src[1])) { P = NULL; }
++            continue;
++        }
++        const int64_t K = d->src[0]->ne[0];
++        if (P && P->nm < 3 && P->dst[0]->src[1] == d->src[1] && P->K == K && vl_layer(d->src[0]->name) == P->layer &&
++            (size_t) (P->M + g) * K / 8 <= vl_img_max && (uint64_t) (P->M + g) * K / 2 <= vl_max_alloc) {
++            vl_pm_put(d, (int) (P - vl_p) * 4 + P->nm);
++            P->dst[P->nm] = d; P->w[P->nm] = d->src[0]; P->g[P->nm] = g; P->nm++; P->M += g; ob += (size_t) g;
++            continue;
++        }
++        if (vl_np == VL_MAXP) { P = NULL; continue; } // ponytail: more products than slots: the rest run as single emulated ops
++        P = &vl_p[vl_np++];
++        memset(P, 0, sizeof *P);
++        P->nm = 1; P->dst[0] = d; P->w[0] = d->src[0]; P->g[0] = g; P->M = g; P->K = K; P->layer = vl_layer(d->src[0]->name); P->node = i;
++        P->ob = ob; ob += (size_t) g;
++        vl_pm_put(d, (int) (P - vl_p) * 4);
++    }
++    static float * stage; static size_t scap; size_t sn = 0; // later members' stages (never freed while a graph may use them)
++    for (int p = 0; p < vl_np; p++) { for (int m = 1; m < vl_p[p].nm; m++) { sn += (size_t) vl_p[p].dst[m]->ne[0]; } }
++    if (sn > scap) { stage = (float *) realloc(stage, sn * 4); scap = stage ? sn : 0; }
++    if (sn && !stage) { vl_np = 0; memset(vl_pm_key, 0, sizeof vl_pm_key); return; } // no memory: every op single and emulated
++    sn = 0;
++    for (int p = 0; p < vl_np; p++) { for (int m = 1; m < vl_p[p].nm; m++) { vl_p[p].stage[m] = stage + sn; sn += (size_t) vl_p[p].dst[m]->ne[0]; } }
++    for (int p = 0; p < vl_np; p++) {
++        struct vl_prod * Q = &vl_p[p];
++        Q->c = vl_gpu == 1 ? vl_copy_find(Q) : NULL;
++        if (Q->c && vl_OUT + Q->ob + Q->M > vl_shn) { Q->c = NULL; } // no room in shared memory: emulated
++    }
++    vl_cur = 0; vl_qend = 0;
++}
++// Every thread at a lane op: the planned product this op starts (NULL: a single op outside any plan), or VL_SKIP for a later
++// member (its rows were made at the product's first op; thread 0 copies them from the stage, vollie_lane_unstage).
++#define VL_SKIP ((const struct vl_prod *) 1)
++static float * vl_out_of(const struct vl_prod * P, int m) { return m ? P->stage[m] : (float *) P->dst[0]->data; }
++static void vollie_lane_unstage(const struct ggml_tensor * dst) {
++    const int v = vl_pm_get(dst);
++    if (v >= 0 && (v & 3)) { memcpy(dst->data, vl_p[v >> 2].stage[v & 3], (size_t) dst->ne[0] * 4); }
++}
++static const struct vl_prod * vollie_lane_prod(const struct ggml_tensor * dst) {
++    if (vl_graph_mode != VL_GPU || !vl_np) { return NULL; }
++    const int v = vl_pm_get(dst);
++    return v < 0 ? NULL : (v & 3) ? VL_SKIP : &vl_p[v >> 2];
++}
++
++// ---- the spin pre-flight: [spin copy flag] [spin copy flag] in one submission, the host answering each flag in turn
++static int vl_preflight_spin(void) {
++    // calibration: a spin on a number that never comes, to its cap, at two caps; the shortest of 32 each, long cap first, so that the
++    // limit is in polls at the raised GPU clock (one cold sample would cut the spin to a third of its time once the clock is up)
++    double t[2] = { -1, -1 }; const int caps[2] = { 64, 2048 };
++    for (int rep = 0; rep < 64; rep++) {
++        const int k = rep < 32;
++        vl_h ev = NULL; const int id = vl_newid(); __atomic_store_n(&vl_sh[16], 7, __ATOMIC_RELEASE);
++        vl_int r = vl_shm_arg(vl_kspin, 0); const vl_int n = 0x7fffffff, ep = 7, sl = (int) (vl_SPIN + id);
++        r |= vl_cl.SetKernelArg(vl_kspin, 1, 4, &n); r |= vl_cl.SetKernelArg(vl_kspin, 2, 4, &ep); r |= vl_cl.SetKernelArg(vl_kspin, 3, 4, &caps[k]);
++        r |= vl_cl.SetKernelArg(vl_kspin, 4, 4, &sl);
++        if (!r) { r = vl_enq1(vl_kspin, 1, &ev); } if (!r) { r = vl_cl.Flush(vl_q); }
++        if (r || !ev || vl_ev_wait(ev, 200)) { fprintf(stderr, "vollie lane: pre-flight: spin calibration failed (%d)\n", r); return 0; }
++        const double u = vl_ev_us(ev); vl_cl.ReleaseEvent(ev);
++        if (u > 0 && (t[k] < 0 || u < t[k])) { t[k] = u; }
++    }
++    __atomic_store_n(&vl_sh[16], 0, __ATOMIC_RELEASE); vl_epoch = 0;
++    if (t[0] > 0 && t[1] > t[0]) { vl_poll_us = (t[1] - t[0]) / (caps[1] - caps[0]); }
++    vl_spin_polls = (int) (vl_spin_us / vl_poll_us);
++    int ok = 1, why = 0;
++    for (int round = 0; round < 3 && ok; round++) {
++        int id[2]; vl_int seq[2], val[2]; vl_h ev[2] = { NULL, NULL };
++        vl_int r = 0;
++        for (int j = 0; j < 2 && !r; j++) {
++            id[j] = vl_newid(); seq[j] = ++vl_seq; val[j] = ++vl_gen;
++            r = vl_enq_spin(seq[j], vl_epoch, vl_spin_polls, (int) (vl_SPIN + id[j]));
++            if (!r) { r = vl_enq_copy(256, (int) (vl_SEEN + id[j]), NULL); }
++            if (!r) { r = vl_enq_flag(1, (int) vl_OUT, (int) (vl_FLAG + id[j]), val[j], 0, &ev[j]); }
++        }
++        if (!r) { r = vl_cl.Flush(vl_q); }
++        if (r) { ok = 0; why = 1; break; }
++        for (int j = 0; j < 2 && ok; j++) {
++            // the spin must be seen waiting first (a GPU write visible while its submission runs), then the host's own work
++            const double w0 = vl_now_us();
++            while (__atomic_load_n(&vl_sh[vl_SPIN + id[j]], __ATOMIC_ACQUIRE) != -3 && vl_now_us() - w0 < 20000) {}
++            if (__atomic_load_n(&vl_sh[vl_SPIN + id[j]], __ATOMIC_ACQUIRE) != -3) { ok = 0; why = 6; break; }
++            const double t0 = vl_now_us(); while (vl_now_us() - t0 < 100) {}
++            float x[256]; for (int i = 0; i < 256; i++) { x[i] = (float) (round * 2 + j + i); }
++            vl_publish_input(x, 256, seq[j]);
++            const double a = vl_now_us();
++            while (__atomic_load_n(&vl_sh[vl_FLAG + id[j]], __ATOMIC_ACQUIRE) != val[j] && vl_now_us() - a < 20000) {}
++            const int seen = __atomic_load_n(&vl_sh[vl_SEEN + id[j]], __ATOMIC_ACQUIRE), sp = __atomic_load_n(&vl_sh[vl_SPIN + id[j]], __ATOMIC_ACQUIRE);
++            if (__atomic_load_n(&vl_sh[vl_FLAG + id[j]], __ATOMIC_ACQUIRE) != val[j]) { ok = 0; why = 2; }
++            else if (sp < 0) { ok = 0; why = 3; }
++            else if (seen != seq[j]) { ok = 0; why = 4; }
++        }
++        for (int j = 0; j < 2; j++) { if (ev[j]) { if (vl_ev_wait(ev[j], 100)) { why = why ? why : 5; ok = 0; } vl_cl.ReleaseEvent(ev[j]); } }
++    }
++    static const char * const reason[7] = { "", "enqueue error", "flag not seen while the submission ran", "spin gave up", "copy saw a stale number", "events did not end",
++                                            "the waiting spin was not seen while its submission ran" };
++    fprintf(stderr, "vollie lane: pre-flight: us_per_poll=%.4f spin_polls=%d spin_us=%d flag joins %s%s\n", vl_poll_us, vl_spin_polls, vl_spin_us,
++            ok ? "WORK" : "DO NOT WORK: ", ok ? "" : reason[why]);
++    return ok;
++}
++
++// copies, timing, identity, pre-flight: at the first lane graph with the GPU (load time; no worker runs)
++// Copies for the planned products that have none, each timed once on a fixed input and compared bit for bit with the
++// emulation of the served rows (identity). At the first lane graph (load) and, for a product first met later (llama's first
++// decode graph may lack the last layer's FFN), at that graph's start, before any worker runs it. Returns 0, or a failure code:
++// 1 copy refused, 2 memory floor, 3 run failed, 4 over the cap, 5 rows differ.
++static int vl_copies_add(long * mis_out, long * rows_out) {
++    long avail; vl_int e = 0; int code = 0, nb = 0, nref = 0; const double t0 = vl_now_us();
++    for (int p = 0; p < vl_np && !code; p++) {
++        struct vl_prod * P = &vl_p[p];
++        if (vl_copy_find(P) || P->K > vl_kmax || P->ob + P->M > vl_out_cap) { continue; } // too large for the shared memory: emulated
++        if (vl_ncopy == VL_MAXP) { break; } // ponytail: more copies than slots: the rest emulated
++        if ((avail = vl_kv("/proc/meminfo", "MemAvailable")) >= 0 && avail < (long) vl_minavail_mb * 1024) {
++            fprintf(stderr, "vollie lane: MemAvailable %ld MB under the floor while building copies\n", avail / 1024); code = 2; break;
++        }
++        struct vl_copy * c = vl_copy_entry(P); const int is_new = !c;
++        if (is_new) { c = &vl_copies[vl_ncopy]; memset(c, 0, sizeof *c); }
++        if ((e = vl_copy_make(c, P))) { fprintf(stderr, "vollie lane: copy of %s refused (%d)\n", P->w[0]->name, e); code = 1; break; }
++        vl_ncopy += is_new; vl_copy_mb += c->bytes / 1e6; nb++;
++        P->c = c;
++    }
++    const double tv = vl_now_us();
++    float * x = (float *) malloc((size_t) vl_kmax * 4), * y = NULL; long mis = 0, rows = 0;
++    for (int64_t i = 0; i < vl_kmax; i++) { x[i] = (float) (((i * 2654435761u) >> 8) % 2001) / 1000.0f - 1.0f; }
++    for (int p = 0; p < vl_np && !code; p++) {
++        struct vl_prod * P = &vl_p[p]; struct vl_copy * c = vl_copy_find(P);
++        if (!c || !c->fresh) { continue; }
++        c->fresh = 0;
++        vl_publish_input(x, c->K, ++vl_seq);
++        const int id = vl_newid(); vl_h ev = NULL, evg = NULL;
++        e = vl_enq_copy((int) c->K, (int) (vl_SEEN + id), NULL);
++        if (!e) { e = vl_enq_gemv(c, vl_OUT + P->ob, &evg); }
++        if (!e) { e = vl_enq_flag((int) c->M, (int) (vl_OUT + P->ob), (int) (vl_FLAG + id), ++vl_gen, 0, &ev); }
++        if (!e) { e = vl_cl.Flush(vl_q); }
++        if (e || !ev || vl_ev_wait(ev, 2000)) { fprintf(stderr, "vollie lane: identity run of %s failed (%d)\n", P->w[0]->name, e); code = 3; break; }
++        const double pu = vl_ev_us(evg); vl_cl.ReleaseEvent(ev); vl_cl.ReleaseEvent(evg);
++        long bad = 0;
++        if (c->ref) { // a rebuild: the stored output of the first build (which matched the emulation) must come again, bit for bit
++            const float * o = (const float *) vl_shp(vl_OUT + P->ob);
++            for (int64_t r = 0; r < c->M; r++) { bad += memcmp(&o[r], &c->ref[r], 4) != 0; }
++            nref++;
++        } else {
++            c->proj_us = pu;
++            c->ref = (float *) malloc((size_t) c->M * 4);
++            y = (float *) realloc(y, (size_t) c->M * 4);
++            if (!c->ref || !y) { code = 1; break; }
++            int64_t off = 0;
++            for (int m = 0; m < P->nm; m++) { vl_emu_raw((const char *) P->w[m]->data, P->w[m]->nb[1], (int) (c->K / 32), x, y + off, 0, P->g[m]); off += P->g[m]; }
++            memcpy(c->ref, vl_shp(vl_OUT + P->ob), (size_t) c->M * 4);
++            for (int64_t r = 0; r < c->M; r++) { bad += memcmp(&y[r], &c->ref[r], 4) != 0; }
++        }
++        mis += bad; rows += c->M;
++        if (c->proj_us * 1.5 + 60 > vl_cap_us) { fprintf(stderr, "vollie lane: %s projects %.0f us, over the cap\n", P->w[0]->name, c->proj_us); code = 4; }
++        if (bad) { code = 5; }
++    }
++    free(x); free(y);
++    if (mis_out) { *mis_out = mis; } if (rows_out) { *rows_out = rows; }
++    if (nb || rows) {
++        fprintf(stderr, "vollie lane: copies built: %d (%.1f MB live) in %.1f ms; verified %ld rows (%d against the stored reference, %d against the emulation) in %.1f ms: %ld differ, code %d\n",
++                nb, vl_copy_mb, (tv - t0) / 1e3, rows, nref, nb - nref, (vl_now_us() - tv) / 1e3, mis, code);
++    }
++    return code;
++}
++
++static int vl_gpu_build(const struct ggml_cgraph * cg) {
++    if (vl_gpu == 0 && vl_gpu_init() < 0) { return -1; }
++    vl_plan(cg);
++    const double t0 = vl_now_us();
++    vl_kmax = 256; size_t outn = 0, alln = 0; // from the weight table: a product first met later fits too
++    for (int i = 0; i < vl_nwt; i++) { if (vl_wts[i].K > vl_kmax) { vl_kmax = vl_wts[i].K; } outn += (size_t) vl_wts[i].g; alln += (size_t) vl_wts[i].n; }
++    vl_SEEN = (size_t) (32 + vl_kmax + 15) / 16 * 16; vl_SPIN = vl_SEEN + VL_NU; vl_FLAG = vl_SPIN + VL_NU; vl_OUT = (vl_FLAG + VL_NU + 15) / 16 * 16;
++    vl_out_cap = outn + 4096; // every lane weight once, plus room
++    static size_t shneed;
++    // shared memory is never freed, so the first model takes room for all its rows (not only the GPU's): the next model of a like size,
++    // with its own share, then fits (three subjects in one process, R89)
++    if (vl_sh && vl_OUT + vl_out_cap > shneed) { return vl_fail("a reloaded model needs larger shared memory", 0); } // ponytail: not grown
++    if (!vl_sh) { shneed = vl_OUT + (alln > outn ? alln : outn) + 4096; if (vl_shm_make(shneed) < 0) { return vl_fail("shared memory refused", 0); } }
+     vl_int e = 0;
+-    *buf = vl_cl.CreateBuffer(vl_ctx, flags, need, NULL, &e);
+-    *cap = *buf && !e ? need : 0;
+-    return *cap ? 0 : -1;
++    static int64_t xk;
++    if (vl_xd && vl_kmax > xk) { return vl_fail("a reloaded model needs a larger input buffer", (int) vl_kmax); } // ponytail: not grown
++    if (!vl_xd) {
++        xk = vl_kmax;
++        vl_xd = vl_cl.CreateBuffer(vl_ctx, 1 << 0, (size_t) vl_kmax * 4, NULL, &e);
++        const vl_uint fmt[2] = { 0x10B5 /*RGBA*/, 0x10DE /*FLOAT*/ };
++        struct { vl_uint type; size_t w, h, dd, arr, rowp, slicep; vl_uint mips, samples; vl_h buffer; } ds = { 0x10F6, (size_t) vl_kmax / 4, 0, 0, 0, 0, 0, 0, 0, vl_xd };
++        if (vl_xd && !e) { vl_ximg = vl_cl.CreateImage(vl_ctx, 1 << 2, fmt, &ds, NULL, &e); }
++        if (!vl_ximg || e) { return vl_fail("input buffer refused", e); }
++    }
++    const double tb = vl_now_us(); long mis = 0, rows = 0;
++    const int code = vl_copies_add(&mis, &rows);
++    if (code && code != 5) { return vl_fail(code == 4 ? "a product's projected time is over the cap" : "copies failed", code); }
++    vl_plan(cg);
++    fprintf(stderr, "vollie lane: %d copies, %.1f MB; set-up %.2f s, copies with load identity %.2f s: %ld of %ld GPU rows differ from the emulation (mode %d)\n",
++            vl_ncopy, vl_copy_mb, (tb - t0) / 1e6, (vl_now_us() - tb) / 1e6, mis, rows, vl_emu_mode);
++    if (mis) { vl_gpu = -1; fprintf(stderr, "vollie lane: GPU rows differ from the emulation: GPU off for this process, rows emulated (void)\n"); return 0; }
++    // the spin limit in polls; flag joins only if the pre-flight shows them working
++    double pmax = 0; for (int i = 0; i < vl_ncopy; i++) { if (vl_copies[i].proj_us > pmax) { pmax = vl_copies[i].proj_us; } }
++    if (vl_spin_us > vl_cap_us - (int) (pmax * 1.5) - 60) { vl_spin_us = vl_cap_us - (int) (pmax * 1.5) - 60; }
++    if (vl_spin_us < 20) { vl_spin_us = 20; }
++    vl_spin_polls = (int) (vl_spin_us / vl_poll_us);
++    vl_flag_ok = vl_preflight_spin();
++    if (!vl_flag_ok && vl_t_noflight) { vl_flag_ok = 1; fprintf(stderr, "vollie lane: test noflight: flag joins kept although the pre-flight failed\n"); }
++    if (!vl_flag_ok) { fprintf(stderr, "vollie lane: USING LAUNCHED JOINS for this process (the spin join pre-flight failed)\n"); }
++    for (int p = 0; p < vl_np && p < 8; p++) {
++        const struct vl_prod * P = &vl_p[p];
++        fprintf(stderr, "vollie lane: plan p%d layer=%d %s%s%s%s%s M=%lld K=%lld proj_us=%.1f\n", p, P->layer, P->w[0]->name, P->nm > 1 ? "+" : "",
++                P->nm > 1 ? P->w[1]->name : "", P->nm > 2 ? "+" : "", P->nm > 2 ? P->w[2]->name : "", (long long) P->M, (long long) P->K, P->c ? P->c->proj_us : -1);
++    }
++    return 0;
+ }
+ 
+-// join interface (stage 1: the launched form). Thread 0, before the op's barrier: launch the GPU's rows, or mark the op emulated.
+-static void vollie_lane_launch(const struct ggml_tensor * src0, const struct ggml_tensor * src1, int64_t g) {
+-    vl_n_ops++;
+-    vl_op_emu = 1; vl_op_ev = NULL;
+-    if (vl_mode != VL_GPU || vl_ready < 0 || (vl_ready == 0 && vl_gpu_init() < 0)) { vl_n_emu++; return; }
+-    struct vl_wbuf * w = vl_weights(src0, g);
+-    const size_t xb = (size_t) src1->ne[0] * sizeof(float), yb = (size_t) g * sizeof(float);
+-    if (!w || vl_grow(&vl_xbuf, &vl_xcap, xb, 1 << 2) || vl_grow(&vl_ybuf, &vl_ycap, yb, 1 << 1)) { vl_n_emu++; return; }
+-    static size_t scap; // the previous op's read has completed (joined), so the old stage can go
+-    if (!vl_stage || scap < yb) { free(vl_stage); vl_stage = (float *) malloc(yb); scap = vl_stage ? yb : 0; }
+-    if (!vl_stage) { vl_n_emu++; return; }
+-    if (vl_t_hit(vl_t_enq)) { vl_n_enq++; vl_n_emu++; return; }
+-    uint64_t woff = w->off; vl_uint nb = (vl_uint) (src0->ne[0] / 32), rows = (vl_uint) g;
+-    const size_t gs = (size_t) ((g + 15) / 16) * 64, ls = 64;
+-    vl_int e = vl_cl.EnqueueWriteBuffer(vl_q, vl_xbuf, 0, 0, xb, src1->data, 0, NULL, NULL);
+-    e = e ? e : vl_cl.SetKernelArg(vl_kern, 0, sizeof(vl_h), &w->buf);
+-    e = e ? e : vl_cl.SetKernelArg(vl_kern, 1, sizeof woff, &woff);
+-    e = e ? e : vl_cl.SetKernelArg(vl_kern, 2, sizeof nb, &nb);
+-    e = e ? e : vl_cl.SetKernelArg(vl_kern, 3, sizeof rows, &rows);
+-    e = e ? e : vl_cl.SetKernelArg(vl_kern, 4, sizeof(vl_h), &vl_xbuf);
+-    e = e ? e : vl_cl.SetKernelArg(vl_kern, 5, sizeof(vl_h), &vl_ybuf);
+-    e = e ? e : vl_cl.EnqueueNDRangeKernel(vl_q, vl_kern, 1, NULL, &gs, &ls, 0, NULL, NULL);
+-    e = e ? e : vl_cl.EnqueueReadBuffer(vl_q, vl_ybuf, 0, 0, yb, vl_stage, 0, NULL, &vl_op_ev);
+-    if (e || !vl_op_ev) { // nothing queued writes vl_stage: this op is emulated, the lane stays up
+-        fprintf(stderr, "vollie lane: enqueue error %d on %s, its rows emulated\n", e, src0->name);
+-        vl_n_enq++; vl_n_emu++; vl_op_ev = NULL; return;
+-    }
+-    vl_cl.Flush(vl_q);
+-    vl_op_emu = 0;
+-    vl_n_gpu++;
++// ---- the graph thread at every graph's start, before any worker runs this graph
++static void vollie_lane_graph(const struct ggml_cgraph * cg) {
++    const char * e = getenv("VOLLIE_C3_LANE");
++    int m = !e || !*e || !strcmp(e, "0") ? VL_OFF : !strcmp(e, "emu") ? VL_EMU : !strcmp(e, "1") ? VL_GPU : -2;
++    if (m == -2) { static int said; if (!said++) { fprintf(stderr, "vollie lane: VOLLIE_C3_LANE=%s not understood, lane off\n", e); } m = VL_OFF; }
++    vl_graph_on = 0;
++    if (m == VL_OFF && !vl_prev_on) { return; } // unset and never on: nothing at all
++    const char * j = getenv("VOLLIE_C3_LANE_JOIN"), * rt = getenv("VOLLIE_C3_LANE_RUN");
++    char run[128]; snprintf(run, sizeof run, "%s", rt ? rt : "");
++    const int on = m != VL_OFF && !vl_broken;
++    if (vl_prev_on && (!on || strcmp(run, vl_run))) { // the previous run ends here
++        vl_counters_line(on ? "tag" : "off"); if (vl_nrg) { vl_res_line("end"); }
++        vl_counters_reset();
++    }
++    if (!on) { // arm T (or the lane broke): no copies may stay while a stock run is timed (R89 settled)
++        if (vl_gpu == 1 && vl_copy_mb > 0) { vl_copies_release("lane off", 1); }
++        if (vl_prev_on) { vl_touch_gpu_pages(); }
++        vl_prev_on = 0; return;
++    }
++    vl_parse_once();
++    static int atx; if (!atx++) { atexit(vl_atexit); }
++    int has = 0; for (int i = 0; i < cg->n_nodes && !has; i++) { has = vl_cand(cg->nodes[i]); }
++    const int decode = cg->n_nodes > 0 && cg->nodes[0]->ne[1] == 1; // one token: the first node is the embedding lookup
++    static int last_batch; // a batch (prompt) reads every row on the CPU: the GPU-owned pages are dropped again at the next decode graph
++    int drop_now = decode && last_batch && vl_nwt, dec_start = decode && (last_batch || vl_dec_flt0 < 0);
++    last_batch = !decode;
++    if (!has && decode && !vl_nwt) { static int said; if (!said++) { fprintf(stderr, "vollie lane: no lane op in the first decode graph (weights repacked, or no plain Q4_0 one-column product): stock rows\n"); } }
++    if (decode && getenv("VOLLIE_C3_LANE_DUMP") && !vl_nwt) {
++        for (int i = 0; i < cg->n_nodes && i < 64; i++) {
++            const struct ggml_tensor * d = cg->nodes[i];
++            fprintf(stderr, "vollie lane dump %d %s %s src0=%s src1=%s\n", i, ggml_op_name(d->op), d->name, d->src[0] ? d->src[0]->name : "-", d->src[1] ? d->src[1]->name : "-");
++        }
++    }
++    if (has && decode && !vl_weights_valid(cg)) { // first lane graph, or the model changed: (re)build everything
++        if (vl_nwt) { fprintf(stderr, "vollie lane: lane weights changed (model reloaded): rebuilding\n"); }
++        if (vl_gpu == 1 && vl_ncopy) { vl_copies_release("model changed", 0); }
++        vl_weights_build(cg);
++        vl_ranges_build(cg);
++        if (m == VL_GPU && vl_gpu >= 0) {
++            if (vl_gpu_build(cg) < 0) { vl_prev_on = 0; return; }
++            drop_now = 1;
++        }
++        vl_export_ranges();
++    } else if (has && decode && m == VL_GPU && vl_gpu == 0) { // the table was built by an emulated run: the GPU's part now
++        if (vl_gpu_build(cg) < 0) { vl_prev_on = 0; return; }
++        drop_now = 1;
++    }
++    if (!vl_prev_on || strcmp(run, vl_run)) { // a run starts
++        snprintf(vl_run, sizeof vl_run, "%s", run);
++        if (vl_nrg) { vl_res_line("start"); }
++        dec_start = decode;
++    }
++    vl_prev_on = 1;
++    vl_graph_on = 1; vl_graph_mode = m; vl_graph_join_flag = !(j && !strcmp(j, "launched"));
++    vl_c_graphs++;
++    // A batch (prompt) graph never uses the lane, also after it was built: its last layer has one-column products (only the last
++    // token's output is kept), and those must not depend on whether an earlier run built the table (arm-switch check, R89 review).
++    // Nothing is built in it either: the copies come at the first decode graph.
++    if (!decode) { vl_graph_on = 0; return; }
++    if (!has) { return; }
++    vl_lane_graphs++;
++    if (vl_res_every > 0 && vl_lane_graphs % vl_res_every == 0 && vl_nrg) { vl_res_line("every"); }
++    if (m != VL_GPU && vl_gpu == 1 && vl_copy_mb > 0) { vl_copies_release("lane emulated", 1); }
++    if (m != VL_GPU || vl_gpu != 1) { vl_np = 0; vl_dec_mark(dec_start); return; }
++    if (vl_np && vl_qend > vl_cur) { __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); } // left over from an aborted graph
++    for (int p = 0; p < vl_np; p++) { vl_rel_ev(&vl_p[p]); }
++    vl_plan(cg);
++    int miss = 0;
++    for (int p = 0; p < vl_np; p++) { miss += !vl_p[p].c && vl_p[p].K <= vl_kmax && vl_p[p].ob + vl_p[p].M <= vl_out_cap && vl_ncopy < VL_MAXP && !vl_copy_find(&vl_p[p]); }
++    if (miss) { // products first met in this graph: their copies now (between tokens; no worker runs)
++        if (vl_qend > vl_cur || vl_np) { __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); }
++        const double t0 = vl_now_us(); const double mb = vl_copy_mb; long mis = 0, rows = 0;
++        const int code = vl_copies_add(&mis, &rows);
++        fprintf(stderr, "vollie lane: late copies for %d products: %.1f MB in %.3f s, identity %ld of %ld rows differ, code %d\n", miss, vl_copy_mb - mb,
++                (vl_now_us() - t0) / 1e6, mis, rows, code);
++        if (code) { vl_c_faults++; vl_gpu = -1; fprintf(stderr, "vollie lane: GPU off for this process, rows emulated\n"); }
++        else { drop_now = 1; }
++        vl_plan(cg);
++    }
++    if (drop_now && vl_gpu == 1) { vl_drop_gpu_pages(); } // after any copy build (it read the GPU's served rows) or a prompt batch
++    vl_dec_mark(dec_start);
+ }
+ 
+-static double vl_now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
++// The CPU backend is freed (llama_free): the copies go (bounded wait for the queue), and the weight table and served ranges are
++// forgotten, so that nothing reads or advises the old model's pages later. The next lane graph builds everything again.
++static void vollie_lane_ctx_free(void) {
++    if (vl_prev_on) { vl_counters_line("free"); if (vl_nrg) { vl_res_line("end"); } vl_counters_reset(); vl_prev_on = 0; } // the run ends here
++    if (!vl_nwt && !vl_ncopy) { return; }
++    if (vl_gpu == 1 && vl_ncopy) { vl_copies_release("context freed", 0); }
++    vl_nrg = 0; vl_nwt = 0; memset(vl_hash, 0, sizeof vl_hash); vl_np = 0; memset(vl_pm_key, 0, sizeof vl_pm_key);
++}
++// ---- submissions (flag joins): products [p, end of p's layer) packed under the cap, then the next layer; two layers ahead
++static int vl_gpu_dead(const char * why, const struct vl_prod * P, int code) {
++    vl_c_faults++; vl_gpu = -1;
++    fprintf(stderr, "vollie lane: %s (%d) on %s: GPU off for this process, rows emulated\n", why, code, P ? P->w[0]->name : "-");
++    return -1;
++}
++static int vl_queue_layer(int p) {
++    const int L = vl_p[p].layer;
++    while (p < vl_np && vl_p[p].layer == L && vl_p[p].c) {
++        double proj = 0; int q = p;
++        while (q < vl_np && vl_p[q].layer == L && vl_p[q].c && (q == p || proj + vl_p[q].c->proj_us * 1.5 + 60 + vl_spin_us <= vl_cap_us)) {
++            proj += vl_p[q].c->proj_us * 1.5 + 60 + vl_spin_us; q++;
++        }
++        vl_int r = 0;
++        for (int k = p; k < q && !r; k++) {
++            struct vl_prod * P = &vl_p[k];
++            P->id = vl_newid(); P->seq = ++vl_seq; P->val = ++vl_gen; P->ev = P->evc = NULL;
++            r = vl_enq_spin(P->seq, vl_epoch, vl_spin_polls, (int) (vl_SPIN + P->id));
++            if (!r) { r = vl_enq_copy((int) P->K, (int) (vl_SEEN + P->id), &P->evc); }
++            if (!r) { r = vl_enq_gemv(P->c, vl_OUT + P->ob, NULL); }
++            if (!r) { r = vl_enq_flag((int) P->M, (int) (vl_OUT + P->ob), (int) (vl_FLAG + P->id), P->val, vl_t_hit(vl_t_wrong), &P->ev); }
++            if (!r) { P->st = VL_QUEUED; }
++        }
++        if (!r) { r = vl_cl.Flush(vl_q); vl_c_subs++; }
++        if (r) { vl_c_err++; return vl_gpu_dead("enqueue error", &vl_p[p], r); }
++        vl_qend = q; p = q;
++    }
++    if (p < vl_np && vl_p[p].layer == L) { vl_qend = p; } // a product without a copy stops the chain here
++    return 0;
++}
++static int vl_launch_one(struct vl_prod * P) { // a launched join: [copy gemv flag], its own submission (the input is published)
++    P->id = vl_newid(); P->val = ++vl_gen; P->ev = P->evc = NULL;
++    vl_int r = vl_enq_copy((int) P->K, (int) (vl_SEEN + P->id), &P->evc);
++    if (!r) { r = vl_enq_gemv(P->c, vl_OUT + P->ob, NULL); }
++    if (!r) { r = vl_enq_flag((int) P->M, (int) (vl_OUT + P->ob), (int) (vl_FLAG + P->id), P->val, vl_t_hit(vl_t_wrong), &P->ev); }
++    if (!r) { r = vl_cl.Flush(vl_q); vl_c_subs++; }
++    if (r) { vl_c_err++; return vl_gpu_dead("enqueue error", P, r); }
++    P->st = VL_LIVE;
++    return 0;
++}
++static void vl_discard_after(int p) { // every queued product after p: its chain is dropped (the epoch already moved)
++    for (int k = p + 1; k < vl_qend; k++) { vl_rel_ev(&vl_p[k]); vl_p[k].st = VL_NONE; }
++    vl_qend = p + 1;
++}
+ 
+-// Thread 0, after its CPU rows: wait for the GPU rows and put them into dst, or compute them here (correct output either way).
+-static void vollie_lane_join(const struct ggml_tensor * src0, const struct ggml_tensor * src1, struct ggml_tensor * dst, int64_t g) {
+-    if (vl_op_emu) { return; } // every thread emulated its share before the stock rows
+-    float * y = (float *) dst->data;
+-    const int trip_test = vl_t_dead >= 0 && vl_n_gpu - 1 == vl_t_dead;
+-    int st = 1; const double t0 = vl_now_ms();
+-    while (!trip_test) {
+-        vl_int s = 1;
+-        if (vl_cl.GetEventInfo(vl_op_ev, 0x11D3 /*EXECUTION_STATUS*/, sizeof s, &s, NULL)) { s = -1; }
+-        if (s <= 0) { st = s; break; } // 0 = CL_COMPLETE, < 0 = error
+-        if (vl_now_ms() - t0 > vl_cap_ms) { break; }
+-    }
+-    if (st == 0 && vl_t_hit(vl_t_evt)) { st = -1000; } // test: the GPU finished, its result is thrown away
+-    if (st == 0) {
+-        memcpy(y, vl_stage, (size_t) g * sizeof(float));
+-        if (vl_t_verify) {
+-            float * r = (float *) malloc((size_t) g * sizeof(float));
+-            vl_emu_rows(src0, src1, r, 0, g);
+-            for (int64_t i = 0; i < g; i++) { vl_n_verify_mis += memcmp(&r[i], &y[i], sizeof(float)) != 0; }
+-            free(r);
++// Thread 0 at a lane op that starts a product (or a single unplanned op), before the op's barrier. Sets vl_op_emu.
++static void vollie_lane_launch(const struct ggml_tensor * dst, const struct ggml_tensor * src1) {
++    vl_c_ops++;
++    vl_op_emu = 1;
++    const struct vl_prod * Pc = vollie_lane_prod(dst);
++    if (vl_graph_mode != VL_GPU) { return; }
++    if (!Pc) { vl_c_unplanned++; return; }
++    struct vl_prod * P = &vl_p[Pc - vl_p];
++    const int p = (int) (P - vl_p);
++    if (p > vl_cur && vl_qend > vl_cur) { // products the graph did not run: drop the queue from there
++        __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); vl_discard_after(vl_cur - 1);
++    }
++    vl_cur = p;
++    vl_c_prod++;
++    if (vl_gpu != 1 || !P->c) {
++        P->st = VL_PEMU; vl_c_emu++;
++        static int said; if (vl_gpu == 1 && !said++) { fprintf(stderr, "vollie lane: %s has no GPU copy, its rows emulated\n", P->w[0]->name); }
++        return;
++    }
++    const int flag = vl_flag_ok == 1 && vl_graph_join_flag;
++    if (flag) {
++        if (p >= vl_qend && vl_queue_layer(p) < 0) { P->st = VL_PEMU; vl_c_emu++; return; }
++        if (P->st != VL_QUEUED) { P->st = VL_PEMU; vl_c_emu++; return; }
++        if (vl_t_late_us > 0) { const double t0 = vl_now_us(); while (vl_now_us() - t0 < vl_t_late_us) {} }
++        if (!vl_t_hit(vl_t_miss)) { vl_publish_input((const float *) src1->data, P->K, P->seq); }
++        P->st = VL_LIVE; P->t_pub = vl_now_us();
++        // two layers in the queue: at the first product of a layer, the next layer goes in while the GPU works
++        if (vl_qend < vl_np && vl_qend > p && vl_p[vl_qend].layer != P->layer && vl_p[vl_qend - 1].layer == P->layer && vl_queue_layer(vl_qend) < 0) {
++            return; // the GPU is dead now: this product is LIVE and its join emulates it
+         }
+     } else {
+-        if (st == 1) { // cap trip: the queue may still write vl_stage later, so the GPU is never used again
+-            vl_n_trip++; vl_dead_at = vl_n_gpu - 1; vl_ready = -1; vl_stage = NULL; // ponytail: the old stage buffer is leaked
+-            fprintf(stderr, "vollie lane: join over %d ms on %s, GPU off for this process, rows emulated\n", vl_cap_ms, src0->name);
+-        } else if (st == -1000) {
+-            vl_n_evt++;
+-        } else { // event error: the queue state is unknown, same as a trip
+-            vl_n_evt++; vl_dead_at = vl_n_gpu - 1; vl_ready = -1; vl_stage = NULL;
+-            fprintf(stderr, "vollie lane: GPU error %d on %s, GPU off for this process, rows emulated\n", st, src0->name);
++        vl_publish_input((const float *) src1->data, P->K, ++vl_seq); P->seq = vl_seq;
++        if (vl_launch_one(P) < 0) { P->st = VL_PEMU; vl_c_emu++; return; }
++        P->t_pub = vl_now_us();
++    }
++    vl_op_emu = 0;
++    vl_c_gpu++;
++}
++static void vl_emu_share_prod(const struct vl_prod * P, int ith, int nth) {
++    for (int m = 0; m < P->nm; m++) { struct ggml_tensor t = *P->dst[m]; t.data = vl_out_of(P, m); vollie_lane_emu_share(P->w[m], P->dst[m]->src[1], &t, P->g[m], ith, nth); }
++}
++
++// poll the flag of P: 1 seen, 0 fault (GPU now dead)
++static int vl_poll_flag(struct vl_prod * P);
++static int vl_poll(struct vl_prod * P) {
++    const int r = vl_poll_flag(P);
++    if (r && !vl_c11 && P->ev) { // hostptr form (host checks only, never on the phone): wait for the flag kernel's event as well
++        const double t0 = vl_now_us(); const int s = vl_ev_wait(P->ev, vl_dead_ms); vl_c_wait_us += vl_now_us() - t0;
++        if (s) { if (s > 0) { vl_c_trip++; } else { vl_c_err++; } return vl_gpu_dead(s > 0 ? "event over the deadline (hostptr form)" : "event error (hostptr form)", P, s) + 1; }
++    }
++    return r;
++}
++static int vl_poll_flag(struct vl_prod * P) {
++    const double t0 = vl_now_us(); double last = t0;
++    const int njoin = (int) (vl_c_gpu - 1);
++    if (vl_t_err >= 0 && njoin == vl_t_err) { vl_c_err++; return vl_gpu_dead("test: event error", P, -9999) + 1; }
++    if (vl_t_dead >= 0 && njoin == vl_t_dead) { vl_c_trip++; return vl_gpu_dead("test: join over the deadline", P, vl_dead_ms) + 1; }
++    if (vl_t_ll >= 0 && njoin == vl_t_ll) { // test: the host is late past the deadline while the flag comes; the last look must take it
++        while (__atomic_load_n(&vl_sh[vl_FLAG + P->id], __ATOMIC_ACQUIRE) != P->val && vl_now_us() - t0 < vl_dead_ms * 1e3) { }
++        goto deadline;
++    }
++    if (__atomic_load_n(&vl_sh[vl_FLAG + P->id], __ATOMIC_ACQUIRE) == P->val) { vl_c_tail++; return 1; }
++    for (unsigned it = 0;; it++) {
++        if (__atomic_load_n(&vl_sh[vl_FLAG + P->id], __ATOMIC_ACQUIRE) == P->val) { vl_c_wait_us += vl_now_us() - t0; return 1; }
++        if (it & 31) { continue; }
++        const double now = vl_now_us();
++        if (now - t0 > vl_dead_ms * 1e3) {
++        deadline:
++            // a last look first: thread 0 may have been descheduled past the deadline while the flag came
++            if (__atomic_load_n(&vl_sh[vl_FLAG + P->id], __ATOMIC_ACQUIRE) == P->val) { vl_c_lastlook++; vl_c_wait_us += vl_now_us() - t0; return 1; }
++            vl_c_trip++; vl_c_wait_us += vl_now_us() - t0; return vl_gpu_dead("join over the deadline", P, vl_dead_ms) + 1;
++        }
++        if (now - last < 20) { continue; }
++        last = now;
++        vl_int s = 1;
++        if (!P->ev || vl_cl.GetEventInfo(P->ev, 0x11D3, sizeof s, &s, NULL) || s < 0) { vl_c_err++; return vl_gpu_dead("event error", P, s) + 1; }
++        if (s == 0) { // the flag kernel ended: the flag must show within 1 ms
++            const double f0 = vl_now_us();
++            while (vl_now_us() - f0 < 1000) { if (__atomic_load_n(&vl_sh[vl_FLAG + P->id], __ATOMIC_ACQUIRE) == P->val) { vl_c_wait_us += vl_now_us() - t0; return 1; } }
++            vl_c_lost++; return vl_gpu_dead("flag lost after its kernel ended", P, 0) + 1;
+         }
+-        vl_emu_rows(src0, src1, y, 0, g);
+     }
+-    vl_cl.ReleaseEvent(vl_op_ev);
+-    vl_op_ev = NULL;
++}
++static void vl_emu_product(const struct vl_prod * P) { // thread 0 alone: every member's rows [0, g)
++    for (int m = 0; m < P->nm; m++) { vl_emu_rows(P->w[m], P->dst[m]->src[1], vl_out_of(P, m), 0, P->g[m]); }
+ }
+ 
+-// Every thread, after the op's barrier, when the op is emulated: its 16-row tiles of [0, g)
+-static void vollie_lane_emu_share(const struct ggml_tensor * src0, const struct ggml_tensor * src1, struct ggml_tensor * dst, int64_t g, int ith, int nth) {
+-    for (int64_t r0 = (int64_t) ith * 16; r0 < g; r0 += (int64_t) nth * 16) {
+-        vl_emu_rows(src0, src1, (float *) dst->data, r0, r0 + 16 < g ? r0 + 16 : g);
++// Thread 0, after its CPU rows: the product's GPU rows into every member's dst (or the emulation's rows).
++static void vollie_lane_join(const struct ggml_tensor * dst) {
++    const struct vl_prod * Pc = vollie_lane_prod(dst);
++    if (!Pc || Pc == VL_SKIP) { return; }
++    struct vl_prod * P = &vl_p[Pc - vl_p];
++    vl_cur = (int) (P - vl_p) + 1;
++    if (P->st != VL_LIVE) { return; } // emulated: every thread did its share
++    if (vl_gpu != 1) { vl_emu_product(P); P->st = VL_DONE; return; } // the GPU died while this product was in flight
++    int hit = vl_poll(P);
++    if (hit && vl_flag_ok == 1 && vl_graph_join_flag) {
++        const int sp = __atomic_load_n(&vl_sh[vl_SPIN + P->id], __ATOMIC_ACQUIRE), seen = __atomic_load_n(&vl_sh[vl_SEEN + P->id], __ATOMIC_ACQUIRE);
++        if (sp >= 0) { vl_c_spin_polls += sp; } else if (sp == -1) { vl_c_spin_polls += vl_spin_polls; } // a given-up spin ran to its limit
++        if (sp < 0 || seen != P->seq) { // a miss: the input came after the spin gave up (or the copy read an older one)
++            vl_c_miss++; vl_c_gaveup += sp == -1;
++            __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); // every queued spin leaves at once
++            vl_discard_after(vl_cur - 1);
++            vl_rel_ev(P);
++            vl_publish_input((const float *) P->dst[0]->src[1]->data, P->K, P->seq); // (again: the test hook may have withheld it)
++            vl_c_relaunch++;
++            hit = vl_launch_one(P) == 0 && vl_poll(P);
++            if (hit && __atomic_load_n(&vl_sh[vl_SEEN + P->id], __ATOMIC_ACQUIRE) != P->seq) { hit = vl_gpu_dead("relaunch read a stale input", P, 0) + 1; }
++        }
++    } else if (hit && __atomic_load_n(&vl_sh[vl_SEEN + P->id], __ATOMIC_ACQUIRE) != P->seq) {
++        hit = vl_gpu_dead("launched join read a stale input", P, 0) + 1;
++    }
++    if (hit && P->evc && P->ev) { // the cap after the fact: copy start to flag end of this product, on the GPU's clock
++        uint64_t a = 0, b = 0;
++        const int ok = !vl_cl.GetEventProfilingInfo(P->evc, 0x1282, 8, &a, NULL) && !vl_cl.GetEventProfilingInfo(P->ev, 0x1283, 8, &b, NULL) && b > a;
++        if ((ok && (b - a) * 1e-3 > vl_cap_us) || (vl_t_cap >= 0 && vl_c_gpu - 1 == vl_t_cap)) {
++            vl_c_trip++; hit = vl_gpu_dead("a product ran over the cap", P, (int) ((b - a) / 1000)) + 1; // its rows emulated too
++        }
++    }
++    if (hit) { vl_rel_ev(P); }
++    P->ev = P->evc = NULL; // after a fault the events are leaked with everything else the GPU may still touch
++    if (!hit) { vl_emu_product(P); P->st = VL_DONE; return; }
++    const float * out = (const float *) vl_shp(vl_OUT + P->ob);
++    for (int m = 0, off = 0; m < P->nm; off += (int) P->g[m], m++) { memcpy(vl_out_of(P, m), out + off, (size_t) P->g[m] * 4); }
++    P->st = VL_DONE;
++    static int64_t nchk;
++    if (vl_check_n > 0 && ++nchk % vl_check_n == 0) { // the sampled check: the emulation of the served rows, bit for bit
++        long maj0, maj1, mn; vl_faults(&maj0, &mn); const double t0 = vl_now_us();
++        long bad = 0;
++        for (int m = 0; m < P->nm; m++) {
++            float * r = (float *) malloc((size_t) P->g[m] * 4);
++            vl_emu_rows(P->w[m], P->dst[m]->src[1], r, 0, P->g[m]);
++            for (int64_t i = 0; i < P->g[m]; i++) { bad += memcmp(&r[i], vl_out_of(P, m) + i, 4) != 0; }
++            memcpy(vl_out_of(P, m), r, (size_t) P->g[m] * 4); // the emulation's rows stay (what the quality gate ran)
++            free(r);
++        }
++        vl_c_check++; vl_c_check_mis += bad > 0; vl_c_check_us += vl_now_us() - t0;
++        vl_faults(&maj1, &mn); vl_c_check_flt += maj1 - maj0;
++        static int said; if (bad && said++ < 8) { fprintf(stderr, "vollie lane: CHECK MISMATCH on %s: %ld of %lld rows differ from the emulation (run void)\n", P->w[0]->name, bad, (long long) P->M); }
+     }
+ }

@@ -54,6 +54,14 @@ Each run prints tokens, tok/s, clocks, misses, relaunches, wait on each side, fa
 - **Spin limit 500 us** in the lane, so that a layer of given-up spins stays under 16 ms at a third of the GPU clock (*estimated*). `r89s` keeps R88's 1,000 us. **Join deadline 200 ms**, with a last look at the flag before the GPU is given up.
 - **Kernels are compiled in a child process** (`libvollie_clc.so`), as in every probe so far: this phone's compiler can crash the process it runs in.
 
+**Settled 2026-12-26, second note, before the kit** (lead, while joining the code and the app; no device data; no line or prediction moves):
+
+- **CPU ranges of the residency gate** are all served weight pages the CPU reads in a decode step. The token embedding is left out (one row per token is read), and so are the rows the GPU owns in F.
+- **Who measures.** The app reads the fraction at the true start and end of each run. Decode faults are the major faults of the per-token lines from the second token on, minus those of the sampled check. The lane's own lines print later and are only a cross-check.
+- **Dropped pages.** In F the served pages of the GPU's rows are dropped after a prompt batch. That happens in the first decode graph and its time counts against F.
+- **Share per model.** All three subjects run in one process, so the share is read again at each model load and printed.
+- **Spin limit calibration** uses the shortest of 32 short samples, so that 500 us still holds when the GPU clock is raised.
+
 ## 4. Predictions (P = lead's judgement)
 
 | # | centre (80 % band) | P(pass) | P(kill) |

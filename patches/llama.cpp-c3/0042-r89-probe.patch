@@ -1,0 +1,215 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+index a9e04f021..d109a430f 100644
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -96,12 +96,15 @@ double secs(clk::time_point a, clk::time_point b) { return std::chrono::duration
+ 
+ struct Out {
+     char * p; size_t cap, n = 0; FILE * tee = nullptr;   // r35: tee (child processes only) gets every line as it is printed
++    const char * re = nullptr;   // 0042: a line that starts "r88 j" starts with these 5 characters instead (r89s runs r88j's harness)
+     void line(const char * fmt, ...) {
+         if (n + 1 >= cap) return;
+         const size_t n0 = n;
+         n += snprintf(p + n, cap - n, "c3-probe: ");
++        const size_t nb = n;
+         va_list ap; va_start(ap, fmt);
+         if (n < cap) n += vsnprintf(p + n, cap - n, fmt, ap);
++        if (re && n >= nb + 5 && n < cap && !strncmp(p + nb, "r88 j", 5)) memcpy(p + nb, re, 5);
+         va_end(ap);
+         if (n < cap - 1) { p[n++] = '\n'; p[n] = 0; } else n = cap - 1;
+         if (tee) { fwrite(p + n0, 1, n - n0, tee); fflush(tee); }
+@@ -9563,6 +9566,16 @@ void r87(Out & o, const char * blk, const char * dir) {
+ //         first on both engines with a broken control; alone cells ABBA (widths 1 2 3 3 2 1), then both engines side by side ABBA.
+ //         GPU clock sampled per cell (mean, lo, hi) so that the 5 % match can be checked.
+ bool r88on(const char * blk) { const char * k = getenv(!strcmp(blk, "r88j") ? "VOLLIE_C3_R88J" : "VOLLIE_C3_R88W"); return k && !strcmp(k, "1"); }
++// ======== 0042-r89-probe (R89 part 1, Tom; prereg/R89-lane-decode-flag-joins.md; notes in memo-33-work/tom-lane-stage2.md): block r89s,
++// off unless VOLLIE_PROBE is set and VOLLIE_C3_R89S is exactly "1". It is r88j's harness (same kernels, shared memory, pre-flight, cap,
++// pins, CPU load, checks and lines, which start "r89 s" instead of "r88 j") with: two joins per submission (VOLLIE_C3_R89S_D, default
++// 2, so that a spin fits the 16 ms cap), the direct output form only, and the host doing its own work for 0, 60 or 200 us after it sees
++// a flag and before it writes the next input (a busy wait on the polling thread; the launched cells wait the same after each event).
++// Cells per delay: launched, pad 30, spin; the order is mirrored over the delays and a last launched cell at 0 closes the block.
++// Each cell adds a line "r89 s net" with the gap net of the host's work (gap_all_mean - delay); "r89 s line" scores the S line
++// (net <= 80 us at all three delays, misses <= 1 %, no wrong; kill: net > 200 us or misses > 20 % at any). Also in 0042: r88w without
++// variadic macros (the phone's compiler refused them in R88) and with the GPU clock read from devfreq/cur_freq.
++bool r89on() { const char * k = getenv("VOLLIE_C3_R89S"); return k && !strcmp(k, "1"); }
+ // host-check hook (never set by the app): VOLLIE_C3_R88_TEST=wrong:<pct> makes the flag kernel of pct % of the chained joins write a NaN
+ // into the last output element before its flag (must be counted wrong and void the cell); kbad:w88 / kbad:k88 put the broken GPU / CPU
+ // kernel in place of the width-2 one (identity must fail and void that engine's cells). jmiss and fakehit are 0039's hooks.
+@@ -9636,11 +9649,12 @@ struct Seen88 {
+     }
+     double us(int i) const { return i >= 0 && i < n ? t[i] : -1; }
+ };
+-void r88j(Gpu & g, Out & o, const std::string & dir) {
++void r88j(Gpu & g, Out & o, const std::string & dir, bool r89 = false) {
++    struct ReG { Out & o; ~ReG() { o.re = nullptr; } } reg{o}; if (r89) o.re = "r89 s";
+     Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, false);
+-    const H krow = G.row(); const int M = 11008, Kd = 4096, NJ = 600, D = std::max(1, std::min(8, (int) l31f("VOLLIE_C3_R88J_D", 4)));
++    const H krow = G.row(); const int M = 11008, Kd = 4096, NJ = 600, D = std::max(1, std::min(8, (int) (r89 ? l31f("VOLLIE_C3_R89S_D", 2) : l31f("VOLLIE_C3_R88J_D", 4))));
+     const double spin_us = std::max(50.0, std::min(cap_us() / 8, l31f("VOLLIE_C3_R88J_SPIN_US", 1000)));
+-    const char * ofk = getenv("VOLLIE_C3_R88J_OUT"); const std::string outs = ofk && *ofk ? ofk : "both";
++    const char * ofk = getenv("VOLLIE_C3_R88J_OUT"); const std::string outs = r89 ? "direct" : ofk && *ofk ? ofk : "both";
+     const bool watch = l31f("VOLLIE_C3_R88J_WATCH", 1) != 0;   // 0: events are not stamped (no event-seen times)
+     // shared memory, in ints: [0] sequence number, [16] epoch, [32, 32 + K) the input, then per enqueue id a seen slot (SB), a spin
+     // slot (PB) and a done flag (DB), then one output slot of M floats per join (OB + n M, 64-byte aligned)
+@@ -9722,20 +9736,32 @@ void r88j(Gpu & g, Out & o, const std::string & dir) {
+     const bool ready = !hung && !fg.trip && !ptrip && ya.size() == (size_t) M && yb.size() == (size_t) M && pad_rate > 0;
+     if (!ready && !e) o.line("r88 j error=not_ready hang=%d trip_row=%d trip_pad=%d ref=%zu/%zu", hung ? 1 : 0, fg.trip, ptrip, ya.size(), yb.size());
+     // cells: launched; copy pads 0 30 60 100, copy spin; direct spin, direct pads 100 60 30 0; launched (mirrored, so heat is balanced)
+-    struct C88 { int mg; bool direct; };   // mg: -1 launched, -2 spin, else the pad in us
+-    std::vector<C88> cells = { { -1, false } };
+-    const bool doc = outs != "direct", dod = outs != "copy";
+-    if (doc) for (int mg : { 0, 30, 60, 100, -2 }) cells.push_back({ mg, false });
+-    if (dod) for (int mg : { -2, 100, 60, 30, 0 }) cells.push_back({ mg, true });
+-    cells.push_back({ -1, false });
++    struct C88 { int mg; bool direct; int hd = 0; };   // mg: -1 launched, -2 spin, else the pad in us; hd: the host's own work (r89s)
++    std::vector<C88> cells;
++    if (r89) {   // r89s: per host delay launched, pad 30, spin (direct output); mirrored over the delays; a last launched cell at 0
++        cells = { { -1, true, 0 }, { 30, true, 0 }, { -2, true, 0 }, { -2, true, 60 }, { 30, true, 60 }, { -1, true, 60 },
++                  { -1, true, 200 }, { 30, true, 200 }, { -2, true, 200 }, { -1, true, 0 } };
++    } else {
++        cells = { { -1, false } };
++        const bool doc = outs != "direct", dod = outs != "copy";
++        if (doc) for (int mg : { 0, 30, 60, 100, -2 }) cells.push_back({ mg, false });
++        if (dod) for (int mg : { -2, 100, 60, 30, 0 }) cells.push_back({ mg, true });
++        cells.push_back({ -1, false });
++    }
++    struct S89 { int done = 0, pass = 0, kill = 0; double net = -1, mp = -1; long wrong = 0; std::string vd = "not_run"; };
++    std::map<int, S89> s89;   // r89s: the scored spin cell per host delay (the attempt that ended the cell)
++    double busy_s = 0; long busy_n = 0;   // the host work done in the current cell (printed in "r89 s net")
++    auto busy = [&](int us) { if (us <= 0) return; const auto a = clk::now(); while (secs(a, clk::now()) * 1e6 < us) {} busy_s += secs(a, clk::now()); busy_n++; };
+     for (size_t ci = 0; ci < cells.size() && ready && !hung; ci++) for (int att = 0; att < 2 && !hung; att++) {
+-        const int mg = cells[ci].mg; const bool direct = cells[ci].direct, isspin = mg == -2, launched = mg == -1;
++        const int mg = cells[ci].mg, hd = cells[ci].hd; const bool direct = cells[ci].direct, isspin = mg == -2, launched = mg == -1;
+         const char * wname = launched ? "launched" : isspin ? "spin" : "pad"; const char * oname = launched ? "-" : direct ? "direct" : "copy";
+         const int npad = mg > 0 ? std::max(1, (int) std::lround((mg - pad_icpt) / pad_rate)) : 0;
+         const double wus = isspin ? spin_us : std::max(0, mg), sub_proj = D * (fg.proj + wus + 50.0);   // + 50 us for the copy and flag kernels (*estimated*)
+         if (!launched && (sub_proj > cap_us() || (isspin && (strip_ || spin_cap <= 0)))) {
+-            o.line("r88 j cell wait=%s out=%s d=%d margin_us=%d sub_proj_us=%.1f cap_us=%.0f spin_trip=%d void=cap_sub", wname, oname, D, mg, sub_proj, cap_us(), strip_); break; }
+-        std::atomic<int> ph{0}; CpuW w[3]; Aff aff;
++            o.line("r88 j cell wait=%s out=%s d=%d margin_us=%d sub_proj_us=%.1f cap_us=%.0f spin_trip=%d void=cap_sub", wname, oname, D, mg, sub_proj, cap_us(), strip_);
++            if (r89) { o.line("r89 s net wait=%s delay_us=%d void=cap_sub", wname, hd); if (isspin) s89[hd].vd = "cap_sub"; }
++            break; }
++        std::atomic<int> ph{0}; CpuW w[3]; Aff aff; busy_s = 0; busy_n = 0;
+         std::vector<std::thread> wk; for (int i = 0; i < 3; i++) wk.emplace_back([&, i] { cpu_loop(A, 5 + i, i, 3, 0, ph, w[i]); });
+         const Pin lp = pin_hold(4); long loff = 0; sleep_s(0.2); ph = 1; Samp s; s.start();
+         struct Jn { int id = -1, wg = -1, wf = -1; H w = nullptr, c = nullptr, gm = nullptr, f = nullptr; };
+@@ -9793,11 +9819,11 @@ void r88j(Gpu & g, Out & o, const std::string & dir) {
+             const auto a = clk::now(); while (secs(a, clk::now()) < 2e-3) if (!memcmp(const_cast<const int *>(sh.p + OB + (size_t) n * M), (n % 2 ? yb : ya).data(), (size_t) M * 4)) { wrong_late++; return; }
+         };
+         auto after = [&](int n) {   // join n stands and its flag was seen: write the next input unless the hook makes join n + 1 miss
+-            if (n >= NJ) return; const bool inj = every88(n + 1, T.jmiss); injected += inj; if (!inj) wr(n + 1); W.step(4); };   // stamps after the write: off the GPU's path
++            if (n >= NJ) return; busy(hd); const bool inj = every88(n + 1, T.jmiss); injected += inj; if (!inj) wr(n + 1); W.step(4); };   // 0042: hd us of host work first   // stamps after the write: off the GPU's path
+         auto pres = [&](int r) { if (r == -1) hung = true; else if (r == -2) err = -2002; else if (r == 0) lost++; return r == 1; };
+         if (launched) {   // r87s's launched cell, unchanged
+             wr(0); err = relaunch(0, &stand[0].gm);
+-            for (int n = 1; n <= NJ && !err && !hung; n++) { if (!wait(stand[n - 1].gm)) break; err = relaunch(n, &stand[n].gm); loff += off(4, where()); }
++            for (int n = 1; n <= NJ && !err && !hung; n++) { if (!wait(stand[n - 1].gm)) break; busy(hd); err = relaunch(n, &stand[n].gm); loff += off(4, where()); }
+             if (!hung && !err && stand[NJ].gm) wait(stand[NJ].gm);
+         } else {
+             __atomic_store_n(sh.p, 0, __ATOMIC_RELEASE); __atomic_store_n(sh.p + 16, 0, __ATOMIC_RELEASE);
+@@ -9872,7 +9898,9 @@ void r88j(Gpu & g, Out & o, const std::string & dir) {
+         const long attn = att_c[1] + att_c[2] + att_c[3], misn = mis_c[1] + mis_c[2] + mis_c[3];
+         auto pc = [](long a, long b) { return b ? 100.0 * a / b : -1.0; };
+         const double gall = mean87(all), mp = launched ? -1 : pc(misn, attn);
+-        const int lpass = !launched && gall >= 0 && gall <= 60.0 && mp >= 0 && mp <= 5.0 && !wr_, lkill = !launched && ((gall >= 150.0) || mp > 20.0);
++        const double gnet = gall >= 0 ? gall - hd : -1;   // r89s: the gap net of the host's own work
++        const int lpass = r89 ? isspin && gall >= 0 && gnet <= 80.0 && mp >= 0 && mp <= 1.0 && !wr_ : !launched && gall >= 0 && gall <= 60.0 && mp >= 0 && mp <= 5.0 && !wr_,
++                  lkill = r89 ? isspin && (gnet > 200.0 || mp > 20.0) : !launched && ((gall >= 150.0) || mp > 20.0);
+         o.line("r88 j cell wait=%s out=%s form=%s d=%d margin_us=%d pad_iter=%d spin_polls=%d attempt=%d joins=%d checked=%ld subs=%ld discarded=%ld att_in=%ld att_b=%ld att_r=%ld mis_in=%ld mis_b=%ld mis_r=%ld "
+                "miss_pct=%.2f miss_in_pct=%.2f miss_b_pct=%.2f spin_gaveup=%ld gaveup_seen=%ld spin_polls_p50=%.0f injected=%ld fake_hits=%ld wrong=%ld wrong_hit=%ld wrong_at_flag=%ld wrong_late=%ld stale=%ld stale_at_flag=%ld lost=%ld "
+                "gap_all_mean=%.2f gap_all_p50=%.2f gap_all_p90=%.2f n_all=%zu gap_in_mean=%.2f gap_in_p50=%.2f gap_in_p90=%.2f n_in=%zu gap_b_mean=%.2f gap_b_p50=%.2f n_b=%zu gap_r_mean=%.2f n_r=%zu "
+@@ -9885,9 +9913,22 @@ void r88j(Gpu & g, Out & o, const std::string & dir) {
+                mean87(gm_), p_of(gm_, 0.5), gm_.size(), p_of(wtu, 0.5), p_of(cpu_, 0.5), p_of(awu, 0.5), p_of(flu, 0.5), p_of(gmu, 0.5),
+                p_of(fe_all, 0.5), p_of(fe_all, 0.9), fe_all.size(), p_of(fe_b, 0.5), p_of(fe_b, 0.9), fe_b.size(), fe_b500, p_of(fe_in, 0.5), fb_sub, fa_sub, fb_r, fa_r, nfa,
+                p_of(pollv, 0.5), p_of(chk_us, 0.5), mx, wall, (w[0].b + w[1].b + w[2].b) / std::max(wall, 1e-9) / 1e9, pins.c_str(), offc, lpass, lkill, trip, hung ? 1 : 0, err, vd, clk46(s, th).c_str());
++        if (r89) {
++            o.line("r89 s net wait=%s delay_us=%d attempt=%d host_work_n=%ld host_work_s=%.4f gap_all_mean=%.2f gap_net_mean=%.2f gap_all_p50=%.2f n_all=%zu miss_pct=%.2f wrong=%ld wrong_at_flag=%ld lost=%ld s_pass=%d s_kill=%d void=%s",
++                   wname, hd, att, busy_n, busy_s, gall, gnet, p_of(all, 0.5), all.size(), mp, wrong, wrong_at, lost, lpass, lkill, vd);
++            if (isspin) { S89 & q = s89[hd]; q.done = !strcmp(vd, "0"); q.pass = lpass; q.kill = lkill; q.net = gnet; q.mp = mp; q.wrong = wrong + wrong_at + wrong_hit; q.vd = vd; }
++        }
+         if (pl || hung || err) break;
+     }
+     if (hung) o.line("r88 j hang block_stopped=1");
++    if (r89) {   // the S line over the three host delays; a delay without a valid spin cell makes it "not measured"
++        int all3 = 1, pass = 1, kill = 0; std::string net, mis, vds;
++        for (int hd : { 0, 60, 200 }) { const S89 & q = s89[hd]; char b[64];
++            snprintf(b, sizeof b, "%s%.2f", net.empty() ? "" : "/", q.net); net += b; snprintf(b, sizeof b, "%s%.2f", mis.empty() ? "" : "/", q.mp); mis += b;
++            vds += (vds.empty() ? "" : "/") + q.vd; all3 &= q.done; pass &= q.done && q.pass; kill |= q.done && q.kill; }
++        o.line("r89 s line delays_us=0/60/200 gap_net_mean=%s miss_pct=%s voids=%s measured=%d pass=%d kill=%d verdict=%s", net.c_str(), mis.c_str(), vds.c_str(), all3, all3 && pass, kill,
++               kill ? "kill" : !all3 ? "not_measured" : pass ? "pass" : "between");
++    }
+     if (!hung) { for (auto & r : ring) rel(g, r); rel(g, sink); rel(g, xd.img); rel(g, xd.b); release(g, rg); if (shok) sh.free_(g); }
+     for (H k : { kpad, ksp, kcp, kfl }) if (k) g.cl.ReleaseKernel(k);
+     if (pj.prg) g.cl.ReleaseProgram(pj.prg);
+@@ -9922,12 +9963,16 @@ const char * const SRC_W88 = R"r88cl(// R88 T33-B: upstream's Adreno Q4_0 decode
+ #define NIB1(w) ((w & 0x00F0) >> 4)
+ #define NIB2(w) ((w & 0x0F00) >> 8)
+ #define NIB3(w) ((w & 0xF000) >> 12)
++// 0042: no variadic macros (R88: the phone's compiler refused EACH(X, ...)); EACH takes one argument, COL is spelled per NC
+ #if NC == 1
+-#define EACH(X, ...) X(0, __VA_ARGS__)
++#define EACH(X, a) X(0, a)
++#define COL(e, L, n0, n1, q0, q1) COL1(0, e, L, n0, n1, q0, q1)
+ #elif NC == 2
+-#define EACH(X, ...) X(0, __VA_ARGS__) X(1, __VA_ARGS__)
++#define EACH(X, a) X(0, a) X(1, a)
++#define COL(e, L, n0, n1, q0, q1) COL1(0, e, L, n0, n1, q0, q1) COL1(1, e, L, n0, n1, q0, q1)
+ #else
+-#define EACH(X, ...) X(0, __VA_ARGS__) X(1, __VA_ARGS__) X(2, __VA_ARGS__)
++#define EACH(X, a) X(0, a) X(1, a) X(2, a)
++#define COL(e, L, n0, n1, q0, q1) COL1(0, e, L, n0, n1, q0, q1) COL1(1, e, L, n0, n1, q0, q1) COL1(2, e, L, n0, n1, q0, q1)
+ #endif
+ #ifdef HOST_SHIM
+ static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 * s; vstore_half_rte(p, 0, (half *) &h); return vload_half(0, (half *) &h); }
+@@ -9944,7 +9989,6 @@ static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 *
+ #define TERM(t, n, sc, sy) t += (n - 8) * sc * sy;
+ #endif
+ #define COL1(c, e, L, n0, n1, q0, q1) shared_y##c = BCAST(c, e, L); TERM(totalSum##c.s0, n0, q0, shared_y##c) TERM(totalSum##c.s1, n1, q1, shared_y##c)
+-#define COL(e, L, n0, n1, q0, q1) EACH(COL1, e, L, n0, n1, q0, q1)
+ #define QUAD(b, sc, wa, wb, L, e0, e1, e2, e3) \
+     COL(e0, L, NIB0(b.wa), NIB0(b.wb), sc.s0, sc.s1) \
+     COL(e1, L, NIB1(b.wa), NIB1(b.wb), sc.s0, sc.s1) \
+@@ -10203,7 +10247,7 @@ void r88w(Gpu * gp, Out & o, const std::string & dir) {
+                 auto step = [&] { if (P) { next = 0; P->pass(); } else sleep_s(0.02); };
+                 const auto w0 = clk::now(); while (secs(w0, clk::now()) < 1.0) step();
+                 Mhz mz; std::string cap4, cur4; long glo = LONG_MAX, ghi = LONG_MIN, gsum = 0, gn = 0; auto add = [](std::string & s, long v) { s += (s.empty() ? "" : "/") + std::to_string(v); };
+-                auto gsamp = [&] { const long v = gpu_mhz("gpuclk"); if (v > 0) { glo = std::min(glo, v); ghi = std::max(ghi, v); gsum += v; gn++; } };
++                auto gsamp = [&] { long v = gpu_mhz("devfreq/cur_freq"); if (v <= 0) v = gpu_mhz("gpuclk"); if (v > 0) { glo = std::min(glo, v); ghi = std::max(ghi, v); gsum += v; gn++; } };
+                 if (P) std::fill(P->offp.begin(), P->offp.end(), 0);
+                 Samp sm; sm.start(); if (F) F->ph = 1; add(cap4, d84::cap_of(4)); add(cur4, d84::mhz_of(4)); gsamp();
+                 const auto a = clk::now(); double tot = 0, last = 0, lastg = 0; long passes = 0;
+@@ -10239,7 +10283,7 @@ void r88(Out & o, const char * blk, const char * dir) {
+     therm(o, blk, "before"); cond(o);
+     Gpu g; const bool ok = g.init(); if (!ok) o.line("r88 error=%s", g.err.c_str()); else { XC.load(g); info(g, o, "r88"); }
+     if (!strcmp(blk, "r88w")) r88w(ok ? &g : nullptr, o, dir);
+-    else if (ok) r88j(g, o, dir);
++    else if (ok) r88j(g, o, dir, !strcmp(blk, "r89s"));
+     therm(o, blk, "after");
+     if (live) { o.tee = nullptr; fclose(live); }
+ }
+@@ -10257,7 +10301,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     static const char * const known[] = { "hdr", "p2", "p2d", "x1", "x2", "p1", "a", "l1", "l4", "l23", "l5", "l6", "l7", "anon34", "anon42", "x3b", "x3g", "x3c", "x3r",
+                                           "x4i", "x4a", "x4b", "x4f", "x4c", "x4d", "x4e", "x4m", "x4s", "x4r", "x4d_c", "x4e1_c", "x4e2_c", "x4e3_c", "x4k_c",
+                                           "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd", "t1",
+-                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31", "r87s", "r87g", "r87z", "r88j", "r88w" };
++                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31", "r87s", "r87g", "r87z", "r88j", "r88w", "r89s" };
+     bool ok = false; for (const char * k : known) ok |= !strcmp(block, k);
+     if (!ok) return -2;
+     if (!strncmp(block, "r46", 3)) { const char * k = getenv("VOLLIE_C3_R46_PROBE"); if (!k || strcmp(k, "1")) { out[0] = 0; return -1; } }   // 0027: its own knob
+@@ -10267,6 +10311,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+     if (!strcmp(block, "l31") && !r86::l31on()) { out[0] = 0; return -1; }   // 0038: its own knob
+     if (!strncmp(block, "r87", 3) && !r86::r87on(block)) { out[0] = 0; return -1; }   // 0039: one knob per block
+     if (!strncmp(block, "r88", 3) && !r86::r88on(block)) { out[0] = 0; return -1; }   // 0040: one knob per block
++    if (!strcmp(block, "r89s") && !r86::r89on()) { out[0] = 0; return -1; }   // 0042: its own knob
+     hdr(o);
+     if (!strcmp(block, "hdr")) {}
+     else if (!strcmp(block, "a")) r32::anchors(o);
+@@ -10293,7 +10338,7 @@ extern "C" int llama_vollie_probe(const char * block, const char * dir, char * o
+         FILE * live = nullptr; if (!o.tee && (live = fopen((std::string(dir ? dir : ".") + "/x4-live-l31.txt").c_str(), "w"))) o.tee = live;
+         r86::l31(o, dir ? dir : "."); if (live) { o.tee = nullptr; fclose(live); } }
+     else if (!strncmp(block, "r87", 3)) r86::r87(o, block, dir ? dir : ".");
+-    else if (!strncmp(block, "r88", 3)) r86::r88(o, block, dir ? dir : ".");
++    else if (!strncmp(block, "r88", 3) || !strcmp(block, "r89s")) r86::r88(o, block, dir ? dir : ".");
+     else p1(o, dir ? dir : ".");
+     o.line("%s end s=%.1f", block, secs(t0, clk::now()));
+     return (int) o.n;
