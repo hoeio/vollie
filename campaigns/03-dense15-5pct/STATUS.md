@@ -1498,3 +1498,7 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 **Update 2026-12-25 (lead, log row 148): E31-3 scored** ([memo-31 section 7](reports/memo-31-lane-and-ideas.md)), *host*, 40 chunks. The column rule on the GPU's rows only: PASS at GPU share 0.5 (0.31 to 0.59 of the full rule's points, 6 of 6 cells); BETWEEN at 0.65 (Llama-2 `-b 512` 0.672 over the 0.65 line). Largest cost 1.0284. GD stays on the try list. No host run is left; the two owner questions of row 147 are open.
 
 | 2026-12-25 | 148 (lead) | E31-3: GD passes at GPU share 0.5, between at 0.65; memo-31 added to the memo index. |
+
+**Update 2026-12-25 (lead, log row 149): the owner keeps the goal at 12 tok/s** (CAMPAIGN.md, end). The 7.0 proposal is dropped. Joint round memo-32 is open on the bottleneck, bytes per token against the bus: Bonnie prices what 12 requires and the best combinations (`reports/memo-32-work/bonnie-bottleneck32.md`), Ebony looks for ways to get more tokens or fewer bytes per pass (`reports/memo-32-work/ebony-bottleneck32.md`). The lane build stands; R87 (patch 0038) is pre-registered after memo-32, so that one kit can carry the cells it asks for.
+
+| 2026-12-25 | 149 (lead) | Owner: goal stays 12, research the bottleneck; memo-32 opened with two briefs. |

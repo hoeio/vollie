@@ -195,3 +195,11 @@ Lead's reading:
 - **Residency gate (told to the owner with the question):** a run counts as a speed only if the served pages it reads and the copies stay in memory through the run; otherwise it is "not resident".
 - The size of the copies is written in each pre-registration. Budget +5 % at both settings is unchanged.
 - *Correction 2026-12-24 (lead, from `reports/memo-31-work/bonnie-lane31.md` section 5):* the GPU copy is 1.5 to 2.0 GB at the share the lane needs (about 0.5), not 1.1 to 1.2 GB (*estimated*). The owner decided on the smaller figure and has been told of the larger one.
+
+*Owner decision 2026-12-25, after memo-31* (asked: lower the goal to 7.0 tok/s on each subject? reopen width 2 for a cost measurement?): "목표는 유지합니다. 그 무슨 한이 있더라도요. 병목을 해결할 방법을 연구하세요"
+Lead's reading:
+- **The goal stays 12 tok/s on each of the three subjects** (Amendment 1), budget +5 % at both settings. The part of the 2026-12-24 decision that lowers the goal is withdrawn; no lowered number was ever written. The proposed 7.0 is not a goal.
+- **The GPU lane build stands** (2026-12-24), as the base that a stack toward 12 would run on.
+- **Arm L still counts for the goal.** The owner allowed the copies and counted them while the goal was to be lowered; the lead reads that as holding for 12 too and has told the owner so. The residency gate is unchanged.
+- **Joint round memo-32 is open** on one question: how to break the bottleneck (bytes read per token against the 45.2 GB/s bus). It ends with its memo (rule of 2026-11-26).
+- **Width 2 and other draft-type methods:** the owner did not answer that question directly. They may be priced on paper in memo-32, since they act on this bottleneck. No code, host run or device cell for them without the owner's word (set aside 2026-12-13).
