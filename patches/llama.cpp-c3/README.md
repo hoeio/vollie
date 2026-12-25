@@ -500,3 +500,14 @@ On 0039. Changes only `src/llama-vollie-probe.cpp`. sha256 `211d172df32fc8f643d3
 memory, GPU waits by pad or bounded spin. `r88w`: one, two and three input columns on GPU and CPU. *Device* (R88): `r88j` ran; the GPU kernels of `r88w` did not compile on the phone
 (variadic macros) and its GPU clock was unreadable, so do not reuse that block as it is. Kit r55 = kit r54's series + 0040. Details:
 `campaigns/03-dense15-5pct/reports/memo-33-work/tom-r88-probe.md`, `campaigns/03-dense15-5pct/reports/R88-result.md`.
+
+## 0041-lane-stage2.patch: the CPU + GPU lane in decode (off unless `VOLLIE_C3_LANE` is set)
+
+On 0006 + 0037. Adds `vollie-lane-cl.h`, rewrites `vollie-lane.h` (CPU module). sha256 `bae138eb020ac432362a04d1f4783b58cc2fd01bef31f83b21a79513ce878f59` (2026-12-26). GPU rows from re-laid copies, four joins per
+layer in one submission, done flags in shared memory with a bounded spin, launched joins as the fallback, kernels compiled in `libvollie_clc.so`, copies freed while the lane is off. *Host*: knob unset
+bit-identical on all three subjects; F repeats bit for bit across arm and model switches. Never run on a phone before R89. Details: `campaigns/03-dense15-5pct/reports/memo-33-work/tom-lane-stage2.md`.
+
+## 0042-r89-probe.patch: block r89s, and r88w with its two faults fixed (probe only)
+
+On 0040. Changes only `src/llama-vollie-probe.cpp`. sha256 `f8776bfea7de8e0d2466412479e65fe8f241796ee0364d201cb46da0eaa51ee7`. `VOLLIE_C3_R89S`: r88j's harness at two joins per submission, so that the spin fits the cap.
+Kit r56 = kit r55's series, **then** 0006, 0037, 0041, 0042 in that order (0006 does not apply at its own number, before 0015).

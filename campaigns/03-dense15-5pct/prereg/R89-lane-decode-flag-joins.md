@@ -83,4 +83,28 @@ The arithmetic says 1.14 / 1.27 / 1.15 at R87's `Pb` rates and 0.99 / 1.14 / 1.0
 
 ## 6. Build under test
 
-To be filled when kit r56 exists. Run steps for the owner are added with the hashes.
+Built by the lead on 2026-12-26 with `tools/c2_build_kit.sh`; the script checked the tree against the patch series file by file. Sections 1 to 5, with both settled notes, were pushed before the kit was finished (commit `728cc67`).
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r56.apk` (1.56.0+56, 17,108,358 B) | `d96f30165a9f15f6bc077b575aa93ed7d32d469337942e5d0b5e3802cca7a71a` |
+| `BUILD-r56.txt` | `20733abb4fe45ce9802fc2b4a65f21a04756235762feaa769a82d14692d9b530` |
+| `libggml-cpu-android_armv8.2_2.so` (new: r55's series + 0006, 0037, 0041) | `704560ba0bb3638d5006982b96ecaf0a47641a4b9640c6efed583f333a56d625` |
+| `libllama.so` (r55's series + 0042) | `e7d1482136c33c515cba5b9368e04d7b0616cd2ab45526c7346121bcc4c47999` |
+| patch 0041 / 0042 | `bae138eb020ac432362a04d1f4783b58cc2fd01bef31f83b21a79513ce878f59` / `f8776bfea7de8e0d2466412479e65fe8f241796ee0364d201cb46da0eaa51ee7` |
+| app patch 0026 | `41336e68720dc031dd8c0bf87ab057f3693fb95a3f6cba27c1677cffa35f4f6a` |
+
+**Checked (*host*):**
+
+- Lane off: per-chunk perplexity of all three subjects at `-b 512`, `-ub 32` and `-ub 1` is unchanged (9 of 9, 2 chunks each).
+- Three subjects in one process, arms T F T F J: T and F each repeat bit for bit, F = J, and each equals its value in a fresh process. The sampled check found 0 mismatches in 9 lane runs.
+- Finished APK: only the manifest, `kit_build.json`, `libapp.so` and the two libraries above differ from r55. Same signing certificate, so it installs over r55. One run button and one save button, both R89. No token inside.
+
+**Not checked, only the phone can show it:** the phone's compiler on the lane's two sources, shared memory between CPU and GPU in decode, the spin's timing, page dropping, residency, heat and speed. The kit has never run on a phone.
+
+**Run steps for the owner:**
+
+1. Install the APK over r55 (do not uninstall; the models stay). Unplug the charger, power saving off, battery at 80 % or more, phone cool, other apps closed.
+2. Research page, choose the session label, press **Run R89**. Keep the screen on and do not touch the phone: about 1.5 to 2 hours (*estimated*).
+3. If it stops in part 2, press the same button again; it goes on from part 2.
+4. Press **Save R89 results** and send both JSON files, also from a stopped run.
