@@ -1560,3 +1560,12 @@ A road needs nearly free joins, a cheap second GPU column and a draft layer at a
 **Update 2026-12-25 (lead, log row 160): kit r55 is uploaded** to `HoeioUser/vollie-kits/r55/` (Hugging Face commit `3e85a852`; re-downloaded, all three hashes match). **Waiting for the owner:** the tag `prereg-R88` on `052361b` (not on the remote yet), the R88 run and `vollie-c3probe-r55-*.json`.
 
 | 2026-12-25 | 160 (lead) | Kit r55 uploaded and verified; tag prereg-R88 and the R88 run wait for the owner. |
+
+**Update 2026-12-25 (lead, log row 161): R88 is scored,** [reports/R88-result.md](reports/R88-result.md) (*device*, run 19:47:36, both blocks finished).
+- **A passes:** a join inside one submission costs 56.6 us with a GPU-written done flag, 0 misses of 600. R87's failure was the OpenCL event arriving over 1 ms late.
+- **B-CPU passes its line (1.721 ≤ 1.75), but the line was too loose:** re-priced, width 2 on the CPU path is 7.36 / 5.58 / 5.92 tok/s (*estimated*), below today's 7.55 / 6.44 / 6.53. Not recommended as a build.
+- **B-GPU is not measured,** by our faults: the kernel source used macros the phone's compiler refuses, and the clock was read from a closed file.
+- **Draft road:** not closed by rule, but even a free second GPU column would need first-guess acceptance 0.44 / 0.68 / 0.65 at the best rates (*estimated*); own layers give 0.342 / 0.534 / 0.387 (*host*). ET24 and T33-D are not proposed.
+- **Next, waiting for the owner's word:** lane stage 2 with flag joins at width 1, about 8.6 / 8.2 / 7.5 cool and 7.5 / 7.3 / 6.6 hot (*estimated*); the fixed B-GPU block rides in the same kit. Tag `prereg-R88` on `052361b` is still missing on the remote.
+
+| 2026-12-25 | 161 (lead) | R88 scored: flag joins pass (56.6 us); CPU width 2 passes its line but is priced below today; GPU second column not measured; lane stage 2 with flag joins proposed. |

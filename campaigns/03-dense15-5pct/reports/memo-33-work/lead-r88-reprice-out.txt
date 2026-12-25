@@ -1,0 +1,27 @@
+long-row share 0.26 / 0.22 / 0.22 | CPU body cost of a second position: measured 1.52 / 1.51 / 1.51 | memo-33's model 1.19 / 1.19 / 1.19
+CPU path, width 2, scored prompt: model 8.97 / 6.79 / 7.13 | R88 cost 7.36 / 5.58 / 5.92 | worst shape everywhere 1.721 6.63 / 4.99 / 5.31
+CPU path, width 2, set: model 8.09 / 7.33 / 7.49 | R88 cost 6.63 / 6.03 / 6.22 | worst shape everywhere 1.721 5.97 / 5.40 / 5.59
+CPU path, width 2, every guess right: model 11.38 / 9.78 / 9.69 | R88 cost 9.40 / 8.09 / 8.11 | worst shape everywhere 1.721 8.49 / 7.26 / 7.32
+first-guess acceptance needed at width 2 (layer, shortlist head, one join per FFN); CPU inputs of memo-33 unchanged
+  45.2 join 230.0 us: cg 1.2: 0.52 / 0.77 / 0.69 | cg 1.35: 0.57 / 0.82 / 0.74 | cg 1.7: 0.65 / 0.93 / 0.85 | cg 2.1: 0.74 /   -  / 0.94 | cg 3.3: 0.91 /   -  /   - 
+  45.2 join  56.6 us: cg 1.2: 0.28 / 0.51 / 0.46 | cg 1.35: 0.32 / 0.57 / 0.51 | cg 1.7: 0.41 / 0.68 / 0.61 | cg 2.1: 0.50 / 0.78 / 0.70 | cg 3.3: 0.66 / 0.98 / 0.89
+    Pb join 230.0 us: cg 1.2: 0.71 / 0.85 / 0.88 | cg 1.35: 0.73 / 0.89 / 0.91 | cg 1.7: 0.80 / 0.97 / 0.99 | cg 2.1: 0.86 /   -  /   -  | cg 3.3: 0.97 /   -  /   - 
+    Pb join  56.6 us: cg 1.2: 0.47 / 0.60 / 0.65 | cg 1.35: 0.49 / 0.64 / 0.68 | cg 1.7: 0.56 / 0.72 / 0.75 | cg 2.1: 0.61 / 0.82 / 0.81 | cg 3.3: 0.73 /   -  / 0.97
+the same need with R88's CPU increments in the lane ('-' = not reachable with every guess right)
+  45.2 join  56.6 us: cg 1.0: 0.44 / 0.68 / 0.65 | cg 1.2: 0.56 / 0.83 / 0.78 | cg 1.35: 0.64 / 0.93 / 0.87 | cg 1.7: 0.79 /   -  /   - 
+    Pb join  56.6 us: cg 1.0: 0.66 / 0.77 / 0.87 | cg 1.2: 0.80 / 0.93 /   -  | cg 1.35: 0.89 /   -  /   -  | cg 1.7:   -  /   -  /   - 
+tok/s of the lane at width 2, join 56.6 us, shortlist head, layer accepted at 0.342 / 0.534 / 0.387 (measured, *host*) and at 0.68 on all three, before memo-32's median factor
+  45.2 cg 1.2: 10.50 / 10.30 / 9.66 | 12.82 / 11.15 / 11.41
+  45.2 cg 1.35: 10.04 / 9.84 / 9.26 | 12.27 / 10.65 / 10.94
+  45.2 cg 1.7: 9.26 / 9.04 / 8.57 | 11.32 / 9.80 / 10.14
+    Pb cg 1.2: 9.23 / 9.83 / 8.64 | 11.28 / 10.64 / 10.21
+    Pb cg 1.35: 8.83 / 9.39 / 8.28 | 10.79 / 10.16 / 9.79
+    Pb cg 1.7: 8.14 / 8.63 / 7.66 | 9.96 / 9.35 / 9.07
+lane at width 1 (no draft), shortlist head: 4 joins per layer | one per FFN, join 56.6 us, before | after the median factor
+  45.2: 11.28 / 9.67 / 10.13 -> 10.58 / 8.87 / 9.33 | 11.52 / 9.85 / 10.31 -> 10.81 / 9.04 / 9.49
+    Pb: 9.62 / 9.13 / 8.81 -> 9.02 / 8.38 / 8.11 | 9.80 / 9.29 / 8.95 -> 9.19 / 8.52 / 8.24
+   res: 8.41 / 8.16 / 7.76 -> 7.89 / 7.49 / 7.15 | 8.55 / 8.29 / 7.87 -> 8.02 / 7.61 / 7.25
+the same lane at width 1 with today's head, 4 joins per layer, join 56.6 us, after the median factor (stage 2 as designed: no FF, no shortlist head)
+  45.2: 9.99 / 8.69 / 8.56 ; with launched joins (0.23 / 0.44 ms) 8.03 / 7.14 / 7.14
+    Pb: 8.59 / 8.21 / 7.53 ; with launched joins (0.23 / 0.44 ms) 7.10 / 6.82 / 6.41
+   res: 7.48 / 7.32 / 6.59 ; with launched joins (0.23 / 0.44 ms) 5.33 / 5.22 / 4.92
