@@ -1521,3 +1521,7 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 **Update 2026-12-25 (lead, log row 152): kit r54 is built and checked on the host**; hashes in [prereg/R87](prereg/R87-lane-residency-joins-skipping.md) section 6 (APK `8ae3ab6f…7963`). Not uploaded. **Waiting for the owner:** a Hugging Face write token for the upload, the tag `prereg-R87` on this commit, then the R87 run (one button, 20 to 45 min).
 
 | 2026-12-25 | 152 (lead) | Kit r54 built and checked; waiting for the token, the tag and the R87 run. |
+
+**Update 2026-12-25 (lead, log row 153): kit r54 is uploaded** to `HoeioUser/vollie-kits/r54/` (Hugging Face commit `7cf9f121`; re-downloaded, all three hashes match). Tag `prereg-R87` is on the remote at `59dcbe1`. **Waiting for the owner:** the R87 run and `vollie-c3probe-r54-*.json`.
+
+| 2026-12-25 | 153 (lead) | Kit r54 uploaded and verified; tag prereg-R87 present; R87 run waits for the owner. |
