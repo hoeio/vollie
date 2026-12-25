@@ -15,6 +15,8 @@
 # "R84 D", see r84dreport; a report without block r84d prints exactly what it printed before.
 # kit r52, 0036-r86-lane-parts: R86 part 1's blocks r86k / r86z / r86p / r86j (the 'r86' lines: K GPU column kernels, Z CPU strips, P GPU and
 # CPU together, J padded join chain) under "R86", see r86report; data only, it scores nothing; a report without them prints as before.
+# kit r54, 0039-r87-probe (+ 0038): R87's blocks r87s / r87g / r87z and the lane cell l31 (one block per subject, its 'subject' field) under
+# "R87", see r87report; void rules are columns of its tables; a report without them prints as before.
 # usage: python3 -I tools/c3_probe_parse.py <vollie-c3probe-r29-*.json>      python3 -I tools/c3_probe_parse.py --selftest
 # Every number it prints is *device* (from the phone's lines); the ratios are arithmetic on them. A cell whose workers did
 # not all stay on their cpu (cpu_ok < n) is marked '*' and should not be used for a claim.
@@ -36,7 +38,7 @@ def num(v):
 
 def parse(rep):
     out = {'p2': [], 'p2hot': [], 'p2col': [], 'p2col_id': None, 'x1': [], 'x2': [], 'x1gpu': [], 'p1': [], 'p1_info': {},
-           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [], 'r84d': [], 'blk84d': [], 'r86': [], 'blk86': [],
+           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [], 'r84d': [], 'blk84d': [], 'r86': [], 'blk86': [], 'r87': [], 'blk87': [],
            'gates': [], 'errors': [], 'meta': {k: rep.get(k) for k in ('kit', 'app', 'started', 'label', 'session_label',
                                                                           'deep_sleeping_list', 'stopped_early', 'model_unloaded')}}
     for b in rep.get('blocks', []):
@@ -62,10 +64,24 @@ def parse(rep):
             pw = b.get('power_before') or {}
             out['blk86'].append({'block': b.get('block'), 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
                                  'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
+        b87 = str(b.get('block', '')).startswith('r87') or b.get('block') == 'l31'   # kit r54: R87 blocks; l31 once per subject
+        n87 = 'l31:%s' % b['subject'] if b.get('block') == 'l31' and b.get('subject') else b.get('block')
+        if b87:
+            pw = b.get('power_before') or {}
+            out['blk87'].append({'block': b.get('block'), 'name': n87, 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
+                                 'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', [])), 'skipped': b.get('skipped')})
         for line in b.get('lines', []):
             if 'c3-probe:' not in line:
                 continue
             tag, f = kv(line)
+            if b87 and tag != 'hdr' and line.split('c3-probe:', 1)[1].split()[1:2] != ['end']:   # 'r87 s cell ...' -> 's_cell'; 'l31 mem ...' -> 'l31_mem'
+                w = line.split('c3-probe:', 1)[1].split(); n = 1
+                while n < len(w) and '=' not in w[n]:
+                    n += 1
+                out['r87'].append(('_'.join(w[1:n]) if tag == 'r87' else '_'.join(w[0:n]), f, n87))
+                if 'error' in f:
+                    out['errors'].append(' '.join(w))
+                continue
             if line.split('c3-probe:', 1)[1].split()[1:2] == ['end']:
                 out['meta']['%s_s' % tag] = f.get('s')
             elif str(b.get('block', '')).startswith('r86') and tag != 'hdr':   # kit r52: 'r86 z cold image ...' -> 'z_cold_image'; 'r46 therm' -> 'r46_therm'
@@ -363,6 +379,7 @@ def report(p):
     L += r84report(p)
     L += r84dreport(p)
     L += r86report(p)
+    L += r87report(p)
     L += header(p['hdr'])
     return '\n'.join(L)
 
@@ -1336,6 +1353,167 @@ def r86report(p):
     return L
 
 
+def r87report(p):
+    """R87 (kit r54): blocks r87s (D2, single-submission chain), r87g (D4 / E31-2 K1g, and D3 b1s beside the GPU), r87z (E32-3 zigzag GPU
+    column kernel) and l31 (0038: Adreno identity, the GPU copy at the design size, CPU rows beside the GPU, residency), one l31 block per
+    subject. Data only: the pass and kill columns apply the lines of the R87 brief as printed beside them; the pre-registration's lines
+    decide. A cell is VOID when its own void field is not 0 (identity, cap, cap_sub, hang, err, wrong, placement, nogpu); a block is VOID
+    on charger, power saving, an error or a hang, and its cells are listed but not used. Every number is *device* on a phone report."""
+    R = p.get('r87') or []
+    if not R and not p.get('blk87'):
+        return []
+    L = ['\nR87: single-submission joins, K1g, zigzag column kernel, lane cell l31 (kit r54; numbers *device*)']
+    bv = {}
+    for b in p.get('blk87', []):
+        L.append('  block %(name)s: plugged=%(plugged)s power_save=%(power_save)s gate_timeout=%(gate_timeout)s error=%(error)s hang=%(hang)s lines=%(lines)s' % b
+                 + (' SKIPPED (%s): not run, no data' % b['skipped'] if b.get('skipped') else ''))
+        bv[b['name']] = bool(b['plugged'] or b['power_save'] or b['error'] or b['hang'])
+    for kind, f, blk in R:
+        if 'error' in f:
+            bv[blk] = True
+    by = {}
+    for kind, f, blk in R:
+        by.setdefault((blk, kind), []).append(f)
+    st = lambda f, blk: 'VOID (block)' if bv.get(blk) else 'ok' if f.get('void', '0') == '0' else 'VOID (%s)' % f.get('void')
+    # r87s (D2)
+    sc = r86retry(by.get(('r87s', 's_cell'), []), lambda f: (f.get('form'), f.get('margin_us')))
+    if sc:
+        rows = []
+        for f in sc:
+            s = st(f, 'r87s'); r = {k: f.get(k) for k in ('form', 'd', 'margin_us', 'attempt', 'subs', 'discarded', 'miss_pct', 'miss_in_pct', 'miss_b_pct', 'wrong', 'wrong_hit', 'stale',
+                                                         'gap_in_mean', 'gap_in_p50', 'gap_in_p90', 'n_in', 'gap_b_mean', 'gap_b_p50', 'gap_b_p90', 'n_b', 'gap_all_mean', 'gap_all_p50', 'gap_all_p90')}
+            ok = s == 'ok' and f.get('form') == 'sub'
+            r['pass_line'] = ('yes' if f.get('ln_pass') == '1' else 'no') if ok else '-'
+            r['kill_line'] = ('YES' if f.get('ln_kill') == '1' else 'no') if ok else '-'
+            r['status'] = s; rows.append(r)
+        L.append('R87 S cells (D2; gap = START(gemv n) - END(gemv n-1), device profiling clock, us; in = inside one submission, b = at a pre-fed submission start; '
+                 'misses relaunch; launched = the reference, its gaps in gap_all)')
+        table(L, rows, ['form', 'd', 'margin_us', 'attempt', 'subs', 'discarded', 'miss_pct', 'miss_in_pct', 'miss_b_pct', 'wrong', 'wrong_hit', 'stale', 'gap_in_mean', 'gap_in_p50',
+                        'gap_in_p90', 'n_in', 'gap_b_mean', 'gap_b_p50', 'gap_b_p90', 'n_b', 'gap_all_mean', 'gap_all_p50', 'gap_all_p90', 'pass_line', 'kill_line', 'status'])
+        ref = [f for f in sc if f.get('form') == 'launched' and st(f, 'r87s') == 'ok']
+        L.append('  S launched reference: ' + ('; '.join('mean %s p50 %s p90 %s' % (f.get('gap_all_mean'), f.get('gap_all_p50'), f.get('gap_all_p90')) for f in ref) or '-'))
+        L.append('  S lines (brief): pass = gap_in_mean <= 100 and miss_pct <= 5 (cells: %s); kill = gap_in_mean >= 180, or miss_pct > 20 at margin 100 (cells: %s)'
+                 % (', '.join(r['margin_us'] for r in rows if r['pass_line'] == 'yes') or 'none', ', '.join(r['margin_us'] for r in rows if r['kill_line'] == 'YES') or 'none'))
+        L.append('  S outputs wrong in any cell: %s' % ('YES' if any(f.get('wrong') not in ('0', None) or f.get('wrong_hit') not in ('0', None) for f in sc) else 'no'))
+    # r87g (D4, D3)
+    for f in by.get(('r87g', 'g_id'), []):
+        L.append('  G identity: K1g = K1 in %s cells (mis %s), broken address caught %s of %s -> %s' % (f.get('cells'), f.get('mis_k1g_k1'), f.get('bad_caught'), f.get('bad_cells'),
+                 'IDENTICAL' if f.get('ok') == '1' else 'NOT SHOWN (K1g cells VOID)'))
+    gc = r86retry(by.get(('r87g', 'g_cell'), []), lambda f: (f.get('shape'), f.get('cond'), f.get('pos')))
+    if gc:
+        rows = [dict({k: f.get(k) for k in ('shape', 'cond', 'pos', 'kern', 'attempt', 'G', 'gbs', 'gpu_gbs', 'gpu_dev_gbs', 'cap4_s', 'cur4_s', 'majflt', 'off_passes')}, status=st(f, 'r87g')) for f in gc]
+        L.append('R87 G cells (cpus 4-7, ABBA; gbs = touched bytes / wall: dense bytes for read and b1s, kept bytes for k1 / k1g / k1gpf)')
+        table(L, rows, ['shape', 'cond', 'pos', 'kern', 'attempt', 'G', 'gbs', 'gpu_gbs', 'gpu_dev_gbs', 'cap4_s', 'cur4_s', 'majflt', 'off_passes', 'status'])
+        frac = {(f.get('id'), f.get('cond')): num(f.get('frac')) for f in by.get(('r87g', 'g_shape'), [])}
+        sums = []
+        for (sh, cd) in dict.fromkeys((r['shape'], r['cond']) for r in rows):
+            g = {}
+            for r in rows:
+                if (r['shape'], r['cond']) == (sh, cd) and r['status'] == 'ok' and num(r['gbs']) is not None:
+                    g.setdefault(r['kern'], []).append(num(r['gbs']))
+            m = {k: sum(v) / len(v) for k, v in g.items()}; fr = frac.get((sh, cd))
+            best = max((m[k], k) for k in ('k1g', 'k1gpf') if k in m) if any(k in m for k in ('k1g', 'k1gpf')) else None
+            s = {'shape': sh, 'cond': cd, 'frac': fmt(fr, '%.4f'), 'ideal': fmt(1 / fr if fr else None), 'b1s': fmt(m.get('b1s')), 'k1': fmt(m.get('k1')), 'k1g': fmt(m.get('k1g')),
+                 'k1gpf': fmt(m.get('k1gpf')), 'n': '/'.join(str(len(g.get(k, []))) for k in ('read', 'b1s', 'k1', 'k1g', 'k1gpf'))}
+            ratio = best[0] / m['k1'] if best and m.get('k1') else None
+            spd = best[0] / m['b1s'] / fr if best and m.get('b1s') and fr else None
+            s.update(best=best[1] if best else '-', best_over_k1=fmt(ratio), speedup_vs_b1s=fmt(spd), ret_rate=fmt(best[0] / m['b1s'] if best and m.get('b1s') else None),
+                     ret_skip=fmt((1 - 1 / spd) / (1 - fr) if spd and fr else None))
+            if cd == 'gpu':
+                s['line'] = '-' if ratio is None else 'pass part (>= 1.30)' if ratio >= 1.30 else 'KILL (< 1.08)' if ratio < 1.08 else 'between'
+                s['d3_b1s'] = '-' if m.get('b1s') is None else 'pass (>= 20.0)' if m['b1s'] >= 20.0 else 'KILL (< 17.0)' if m['b1s'] < 17.0 else 'between'
+            else:
+                s['line'] = '-' if ratio is None else 'pass part (>= 1.10)' if ratio >= 1.10 else 'below 1.10'
+                s['d3_b1s'] = '-'
+            if bv.get('r87g'):
+                s['line'] = s['d3_b1s'] = 'VOID (block)'
+            sums.append(s)
+        L.append('R87 G sums (means of the valid ABBA cells; returned share: ret_rate = K1g touched rate / b1s dense rate, ideal 1; speedup_vs_b1s = t_b1s / t_K1g, ideal 1 / frac; '
+                 'ret_skip = (1 - t_K1g / t_b1s) / (1 - frac), ideal 1)')
+        table(L, sums, ['shape', 'cond', 'n', 'b1s', 'k1', 'k1g', 'k1gpf', 'best', 'best_over_k1', 'frac', 'ideal', 'speedup_vs_b1s', 'ret_rate', 'ret_skip', 'line', 'd3_b1s'])
+        L.append('  G lines (brief, D4): pass = best K1g / K1 >= 1.30 beside the GPU and >= 1.10 alone; kill = < 1.08 beside the GPU. D3: b1s beside the GPU row kernel >= 20.0 GB/s, kill < 17.0')
+    # r87z (E32-3)
+    zi = by.get(('r87z', 'z_id'), [])
+    if zi:
+        rows = [{k: f.get(k) for k in ('m', 'k', 'seed', 'kern', 'keep', 'kept', 'mis_mode2', 'mis_mode1', 'match', 'caught', 'err_vs_s2', 'err_vs_f64')} for f in zi]
+        L.append('R87 Z identity (zz against a CPU emulation of its own order, bit for bit; error against S2 and float64; zz1bad must be caught)')
+        table(L, rows, ['m', 'k', 'seed', 'kern', 'keep', 'kept', 'mis_mode2', 'mis_mode1', 'match', 'caught', 'err_vs_s2', 'err_vs_f64'])
+    zs = by.get(('r87z', 'z_sum'), [])
+    zc = by.get(('r87z', 'z_cell'), [])
+    if zc:
+        t, drop, mhz = {}, {}, {}
+        for f in zc:
+            k = f.get('kern'); sh = '%sx%s' % (f.get('m'), f.get('k'))
+            if st(f, 'r87z') != 'ok':
+                drop[k] = drop.get(k, 0) + 1; continue
+            v = num(f.get('dev_us_p50'))
+            if v and v > 0:
+                t.setdefault((sh, k), []).append(v); mhz.setdefault(k, set()).add(f.get('gpu_mhz', '-'))
+        shapes = sorted({sh for sh, k in t}, key=lambda s: -int(s.split('x')[0])); rows = []
+        for k in ('row', 's2', 'zz1', 'zz4'):
+            r = {'kern': k, 'dropped_cells': drop.get(k, 0), 'gpu_mhz': ' '.join(sorted(mhz.get(k, []))) or '-'}; gs = []
+            for sh in shapes:
+                c, c0 = t.get((sh, k)), t.get((sh, 'row'))
+                tk = statistics.median(c) if c else None; tr = statistics.median(c0) if c0 else None
+                r['t_us ' + sh] = fmt(tk, '%.2f'); r['n ' + sh] = len(c) if c else 0
+                if tk and tr and k != 'row':
+                    gs.append(tk / tr / 0.6); r['kg ' + sh] = fmt(gs[-1])
+            if k != 'row':
+                r['line'] = 'VOID (block)' if bv.get('r87z') else '-' if len(gs) < 2 else 'PASS (<= 1.15 both)' if max(gs) <= 1.15 else 'KILL (> 1.40 either)' if max(gs) > 1.40 else 'between'
+            rows.append(r)
+        L.append('R87 Z cells (dev_us_p50 medians over seeds and both passes; kg = (t / t_row) / 0.6; row is dense; zz1 = one work-group per 256 rows, zz4 = four plus an ordered reduce)')
+        table(L, rows, ['kern'] + ['t_us ' + sh for sh in shapes] + ['n ' + sh for sh in shapes] + ['kg ' + sh for sh in shapes] + ['dropped_cells', 'gpu_mhz', 'line'])
+        L.append('  Z lines (brief): kg <= 1.15 at keep 0.6 on both shapes at 840 MHz; kill kg > 1.40 on either (check gpu_mhz). Identity: %s'
+                 % (', '.join('id_ok=%s hang=%s' % (f.get('id_ok'), f.get('hang')) for f in zs) or '-'))
+    # l31, per subject
+    for b in [x for x in p.get('blk87', []) if x['name'].startswith('l31')]:
+        n = b['name']; sub = n.split(':', 1)[1] if ':' in n else '-'
+        L.append('\nl31 lane cell, subject %s (0038)' % sub)
+        ids = by.get((n, 'l31_id_cell'), [])
+        if ids:
+            mt = {}
+            for f in ids:
+                if f.get('kern') == 'bad':
+                    mt.setdefault('bad', []).append(f.get('caught'))
+                elif 'match' in f:
+                    mt.setdefault(f.get('kern'), []).append(f.get('match'))
+            L.append('  id (Adreno re-laid row kernel against 0006 emulation, %d lines): ' % len(ids) + '; '.join(
+                '%s %s' % (k, ', '.join('%s %d/%d' % (m, v.count(m), len(v)) for m in sorted(set(v)))) if k != 'bad' else 'bad caught %d/%d' % (v.count('1'), len(v)) for k, v in mt.items()))
+            bad = mt.get('bad', [])
+            L.append('  id status: %s' % ('ok' if bad and all(c == '1' for c in bad) else 'VOID (broken control not caught in every configuration)'))
+        for key, lab in (('l31_src', 'src'), ('l31_copy', 'copy'), ('l31_drop', 'drop'), ('l31_pf', 'pre-flight'), ('l31_rate', 'rate')):
+            for f in by.get((n, key), []):
+                L.append('  %s: %s' % (lab, ' '.join('%s=%s' % kv_ for kv_ in f.items())))
+                if key == 'l31_copy' and (f.get('stopped') != 'no' or f.get('err') != '0'):
+                    L.append('  copy status: SHORT (stopped=%s err=%s): the design size was not reached; rate and res are not at the design size' % (f.get('stopped'), f.get('err')))
+        cells = by.get((n, 'l31_cell'), [])
+        if cells:
+            rows = [dict({k: f.get(k) for k in ('id', 'gpu', 'cpu', 'secs', 'gpu_gbs', 'gpu_dev_gbs', 'gpu_busy', 'cpu_gbs', 'majflt', 'batch', 'max_us')}, status=st(f, n)) for f in cells]
+            table(L, rows, ['id', 'gpu', 'cpu', 'secs', 'gpu_gbs', 'gpu_dev_gbs', 'gpu_busy', 'cpu_gbs', 'majflt', 'batch', 'max_us', 'status'])
+            g = {}
+            for r in rows:
+                if r['status'] == 'ok' and r['id'] != 'res':
+                    g.setdefault(r['id'], []).append(r)
+            mean = lambda id_, k: (lambda v: sum(v) / len(v) if v else None)([num(r[k]) for r in g.get(id_, []) if num(r[k]) is not None])
+            pb = mean('Pb', 'cpu_gbs')
+            L.append('  rate means: G gpu %s; Cn cpu %s; Cb cpu %s; Pn cpu %s gpu %s; Pb cpu %s gpu %s; Gnm gpu %s' % (fmt(mean('G', 'gpu_gbs')), fmt(mean('Cn', 'cpu_gbs')), fmt(mean('Cb', 'cpu_gbs')),
+                     fmt(mean('Pn', 'cpu_gbs')), fmt(mean('Pn', 'gpu_gbs')), fmt(pb), fmt(mean('Pb', 'gpu_gbs')), fmt(mean('Gnm', 'gpu_gbs'))))
+            L.append('  D3 on the served file (b1s rows beside the GPU row kernel, brief lines >= 20.0 / < 17.0): %s' % (
+                'VOID (block)' if bv.get(n) else '-' if pb is None else 'pass' if pb >= 20.0 else 'KILL' if pb < 17.0 else 'between'))
+        mem = by.get((n, 'l31_mem'), [])
+        if mem:
+            rows = [{k: f.get(k) for k in ('when', 'rss_anon_kb', 'rss_file_kb', 'vm_swap_kb', 'mem_avail_kb', 'majflt', 'cpu_resident', 'gpu_served_resident', 'kgsl_page_alloc', 'zram_mm_stat')} for f in mem]
+            table(L, rows, ['when', 'rss_anon_kb', 'rss_file_kb', 'vm_swap_kb', 'mem_avail_kb', 'majflt', 'cpu_resident', 'gpu_served_resident', 'kgsl_page_alloc', 'zram_mm_stat'])
+            res = [f for f in mem if f.get('when', '').startswith('res_') or f.get('when') == 'end']
+            cr = [num(f.get('cpu_resident')) for f in res if num(f.get('cpu_resident')) is not None and num(f.get('cpu_resident')) >= 0]
+            kg = [num(f.get('kgsl_page_alloc')) for f in mem if f.get('when', '').startswith('res_') and num(f.get('kgsl_page_alloc')) is not None]
+            rc = [f for f in cells if f.get('id') == 'res']
+            L.append('  residency (thresholds are the pre-registration\'s; parser default 0.99 shown): cpu_resident min over res %s (%s); majflt in the res cell %s; kgsl page_alloc %s; res cell %s'
+                     % (fmt(min(cr) if cr else None, '%.4f'), '-' if not cr else 'ok' if min(cr) >= 0.99 else 'NOT RESIDENT', rc[0].get('majflt') if rc else '-',
+                        '-' if len(kg) < 2 else 'fell' if min(kg) < kg[0] else 'held', st(rc[0], n) if rc else '-'))
+    return L
+
+
 R38_SUBJ = ('yi15-6b', 'llama2-7b', 'deepseek7b')
 
 
@@ -1455,6 +1633,7 @@ def selftest():
     r50selftest()
     r51selftest()
     r86selftest()
+    r87selftest()
     print('selftest ok')
 
 
@@ -2013,6 +2192,90 @@ def r86selftest():
     r = report(parse(r52lines('late')))
     assert '| chain | 60 | 0 | 600 | 600 | 3 | 0.50 | 0 | 1 | 1 | 0 | 0 | NO |' in r and 'outputs wrong in any cell: YES' in r, r
     print('selftest r86 ok')
+
+
+def r54lines(variant='pass'):
+    """r52lines() plus blocks r87s / r87g / r87z / l31 (one subject) as the probe prints them; variants: wronghit (a hit with a wrong output at
+    margin 30), lowmem (l31 copy stopped early), k1gbad (K1g identity fails)"""
+    rep = r52lines()
+    T = ' thr=none mhz_range=1..1,n=3 max_mhz=p0:1804/1804 gpu_mhz=840..840,n=9,src=gpuclk gpu_max_mhz=840 thermal_pwrlevel=0 hr=na'
+    s = ['c3-probe: r87 s setup m=11008 k=4096 joins=600 d=4 cap_us=16000 shm=svm_fg pad=1 copy=1 row=1 arena_mb=512 err=0 test=none fakehit=0']
+    for form, mg, mp, gin in (('launched', -1, '-1.00', '-1.00'), ('sub', 0, '40.00', '60.00'), ('sub', 30, '4.00', '90.00'), ('sub', 60, '1.00', '120.00'), ('sub', 100, '25.00', '150.00'),
+                              ('launched', -1, '-1.00', '-1.00')):
+        wh = 1 if variant == 'wronghit' and mg == 30 else 0
+        s.append('c3-probe: r87 s cell form=%s d=4 margin_us=%d pad_iter=0 attempt=0 joins=600 checked=600 subs=150 discarded=0 att_in=450 att_b=149 att_r=1 mis_in=0 mis_b=0 mis_r=0 '
+                 'miss_pct=%s miss_in_pct=%s miss_b_pct=%s injected=0 fake_hits=0 wrong=%d wrong_hit=%d stale=0 gap_in_mean=%s gap_in_p50=%s gap_in_p90=1 n_in=450 gap_b_mean=210.00 gap_b_p50=200 '
+                 'gap_b_p90=260 n_b=149 gap_r_mean=1 n_r=1 gap_m_mean=1 gap_m_p50=1 n_m=0 gap_all_mean=%s gap_all_p50=1 gap_all_p90=1 pad_us_p50=1 copy_us_p50=1 after_pad_us_p50=1 max_us=900 '
+                 'wall_s=1 cpu_gbs=12 pins=4:ok,5:ok,6:ok,7:ok off_calls=0 ln_pass=%d ln_kill=%d trip=0 hang=0 err=0 void=%s' % (form, mg, mp, mp, mp, wh, wh, gin, gin,
+                 '293.00' if form == 'launched' else gin, mg >= 0 and float(gin) <= 100 and float(mp) <= 5, mg == 100 and float(mp) > 20, 'wrong' if wh else '0') + T)
+    s.append('c3-probe: r87s end s=30.0')
+    g = ['c3-probe: r87 g id cells=60 rows_per_cell=1408 mis_k1g_k1=%d bad_cells=30 bad_caught=30 ok=%d test=none' % ((5, 0) if variant == 'k1gbad' else (0, 1)),
+         'c3-probe: r87 g cold image bytes=557973504 write_s=9.0 fsync=0 fadvise_dontneed=0 free_gb=20.00 ddr_node=none id_ok=%d gpu=1 test=none' % (0 if variant == 'k1gbad' else 1)]
+    gb = {'alone': {'read': 22.0, 'b1s': 25.0, 'k1': 17.0, 'k1g': 19.0, 'k1gpf': 20.0}, 'gpu': {'read': 15.0, 'b1s': 18.0, 'k1': 13.0, 'k1g': 16.0, 'k1gpf': 17.0}}
+    for cd in ('alone', 'gpu'):
+        g.append('c3-probe: r87 g shape id=tall k=4096 rows=242176 tiles=1892 G=8 kept=2463 keep=0.6013 touched_strip=360236800 frac=0.6456 ideal=1.5489 cond=%s' % cd)
+        for pos, k in enumerate(('read', 'b1s', 'k1', 'k1g', 'k1gpf', 'k1gpf', 'k1g', 'k1', 'b1s', 'read')):
+            bad = variant == 'k1gbad' and k.startswith('k1g')
+            g.append('c3-probe: r87 g cell shape=tall cond=%s pos=%d kern=%s attempt=0 G=8 gbs=%.3f passes=9 secs=3.0 bytes_per_pass=1 gpu_gbs=%s gpu_dev_gbs=1 gpu_launches=1 gpu_max_us=900 '
+                     'cap4_s=2419 cap7_s=2841 cur4_s=2419 cur7_s=2841 ddr_cur_freq=null mhz_range=1..1,n=3 majflt=0 minflt=0 pins=4:ok,5:ok,6:ok,7:ok d_thr=4>4 off_passes=0/0/0/0 id_ok=%d trip=0 '
+                     'hang=0 void=%s' % (cd, pos, k, gb[cd][k], '24.00' if cd == 'gpu' else '-1.00', -1 if not k.startswith('k1g') else 0 if bad else 1, 'identity' if bad else '0') + T)
+    g.append('c3-probe: r87g end s=200.0')
+    z = ['c3-probe: r87 z setup cap_us=16000 copies=20 warm=20 timed=200 keep=0.6 s2_sg=64 row=1 test=none']
+    for m, kk in ((11008, 4096), (4096, 11008)):
+        for kern in ('zz1', 'zz4', 'zz1bad'):
+            z.append('c3-probe: r87 z id m=%d k=%d seed=1 kern=%s keep=0.6 kept=2458 mis_mode2=0 mis_mode1=900 %s err_vs_s2=3e-06 err_vs_f64=7e-04' % (m, kk, kern, 'caught=1' if 'bad' in kern else 'match=mode2'))
+        us = {'row': 1000.0, 's2': 1000.0 * 0.6 * (1.43 if m == 11008 else 1.8), 'zz1': 1000.0 * 0.6 * 1.10, 'zz4': 1000.0 * 0.6 * (1.2 if m == 11008 else 1.5)}
+        for seed in (1, 2):
+            for ps in (1, 2):
+                for kern in ('row', 's2', 'zz1', 'zz4'):
+                    z.append('c3-probe: r87 z cell m=%d k=%d seed=%d pass=%d kern=%s keep=%s kept=2458 touched_mb=1 dev_us_p50=%.2f dev_us_mean=1 gbs=1 proj_us=1 batch=8 max_us=1 trip=0 hang=0 err=0 '
+                             'id_ok=1 void=0' % (m, kk, seed, ps, kern, '1.0' if kern == 'row' else '0.6', us[kern]) + T)
+    z += ['c3-probe: r87 z sum id_ok=1 s2_sg=64 hang=0', 'c3-probe: r87z end s=40.0']
+    l = []
+    for cfg in ('file_normal', 'subnormal_normal'):
+        for kern, tail in (('up', 'match=mode1'), ('nm', 'match=mode2'), ('bad', 'caught=1')):
+            l.append('c3-probe: l31 id cell k=4096 m=512 cfg=%s kern=%s mis_mode2=1 mis_mode1=0 nan_both=0 nan_ref=0 pf_us=1 %s' % (cfg, kern, tail))
+    l += ['c3-probe: l31 src file=llama-2-7b-chat.Q4_0.gguf bytes=3825807040 span=3825807040 chunks=150 chunk_b=25362432 split=0.500 gpu_rows=5504 cpu_rows=5504 gpu_mb=1902.2 cpu_mb=1902.2 drop=cold minavail_mb=400 test=none',
+          'c3-probe: l31 copy chunks=%s of=150 gpu_copy_mb=1902.2 secs=4.00 stopped=%s err=0' % (('90', 'lowmem') if variant == 'lowmem' else ('150', 'no'))]
+    for i, (id_, gg, cg) in enumerate((('G', 24.0, -1), ('Cn', -1, 23.0), ('Cb', -1, 24.0), ('Pn', 21.0, 16.0), ('Pb', 21.0, 18.0), ('Pb', 21.0, 18.4), ('Pn', 21.0, 16.0), ('Cb', -1, 24.0), ('Cn', -1, 23.0),
+                                      ('G', 24.0, -1), ('Gnm', 23.0, -1), ('res', 21.0, 16.0))):
+        l.append('c3-probe: l31 cell id=%s gpu=%s cpu=%s secs=10.00 gpu_launches=1 gpu_gbs=%.2f gpu_dev_gbs=1 gpu_busy=0.9 cpu_gbs=%.2f cpu_gbs_thr=1/1/1/1 pins=4:ok off_calls=0 batch=8 max_us=900 '
+                 'majflt=%d minflt=0 trip=0 hang=0 err=0 void=0' % (id_, 'up' if gg > 0 else '-', 'b1s' if id_ in ('Cb', 'Pb') else 'nosub' if cg > 0 else '-', gg, cg, 3 if id_ == 'res' else 0) + T)
+    for w, cr in (('start', -1), ('res_start', 1.0), ('res_t5', 0.999), ('res_t30', 0.985), ('end', 0.99)):
+        l.append('c3-probe: l31 mem when=%s rss_anon_kb=1 rss_file_kb=1 vm_swap_kb=0 mem_avail_kb=900000 swap_free_kb=1 majflt=1 minflt=1 cpu_resident=%.4f gpu_served_resident=0.1000 '
+                 'kgsl_page_alloc=%d kgsl_proc=e13 zram_mm_stat=1' % (w, cr, 2000000000 if w != 'res_t30' else 1900000000))
+    l.append('c3-probe: l31 end s=200.0')
+    rep['kit'] = 'r54'
+    for blk, c in (('r87s', s), ('r87g', g), ('r87z', z), ('l31', l)):
+        e = {'block': blk, 'gate': {'timeout': False, 'series': [[0, 0.3]]}, 'power_before': {'powerSave': False}, 'plugged_before': False, 'ms': 1, 'lines': c}
+        if blk == 'l31':
+            e['subject'] = 'llama2-7b'
+        rep['blocks'].append(e)
+    return rep
+
+
+def r87selftest():
+    base = report(parse(r52lines()))
+    assert 'R87' not in base
+    r = report(parse(r54lines()))
+    c0 = r.index('\n\nR87:'); c1 = r.find('\n\nhdr', c0) if '\n\nhdr' in r[c0:] else r.find('\nD3 header', c0)
+    sec = r[c0:c1] if c1 > 0 else r[c0:]
+    keep = lambda t: [x for x in t.split('\n') if not x.startswith(('meta:', 'gate '))]
+    assert keep(r[:c0] + (r[c1:] if c1 > 0 else '')) == keep(base), 'blocks r87* / l31 must not change any other line of the report'
+    for want in ('| sub | 4 | 30 | 0 | 150 | 0 | 4.00 |', '| yes | no | ok |', 'S lines (brief): pass = gap_in_mean <= 100 and miss_pct <= 5 (cells: 30); kill = gap_in_mean >= 180, or miss_pct > 20 at margin 100 (cells: 100)',
+                 'S launched reference: mean 293.00', 'S outputs wrong in any cell: no', 'G identity: K1g = K1 in 60 cells (mis 0), broken address caught 30 of 30 -> IDENTICAL',
+                 '| tall | gpu | 2/2/2/2/2 | 18.000 | 13.000 | 16.000 | 17.000 | k1gpf | 1.308 |', 'pass part (>= 1.30) | between |', '| tall | alone | 2/2/2/2/2 | 25.000 | 17.000 | 19.000 | 20.000 | k1gpf | 1.176 |',
+                 '| zz1 | 660.00 | 660.00 | 4 | 4 | 1.100 | 1.100 | 0 | 840..840,n=9,src=gpuclk | PASS (<= 1.15 both) |', '| zz4 |', 'between |', '| s2 |', 'KILL (> 1.40 either) |',
+                 'l31 lane cell, subject llama2-7b (0038)', 'up mode1 2/2', 'nm mode2 2/2', 'bad caught 2/2', 'id status: ok', 'D3 on the served file (b1s rows beside the GPU row kernel, brief lines >= 20.0 / < 17.0): between',
+                 'cpu_resident min over res 0.9850 (NOT RESIDENT); majflt in the res cell 3; kgsl page_alloc fell; res cell ok'):
+        assert want in sec, (want, sec)
+    r = report(parse(r54lines('wronghit')))
+    assert '| sub | 4 | 30 | 0 | 150 | 0 | 4.00 | 4.00 | 4.00 | 1 | 1 |' in r and '| - | - | VOID (wrong) |' in r and 'S outputs wrong in any cell: YES' in r and '(cells: none); kill' in r, r
+    r = report(parse(r54lines('lowmem')))
+    assert 'copy status: SHORT (stopped=lowmem err=0)' in r, r
+    r = report(parse(r54lines('k1gbad')))
+    assert 'NOT SHOWN (K1g cells VOID)' in r and '| 2/2/2/0/0 |' in r and 'VOID (identity)' in r, r
+    print('selftest r87 ok')
 
 
 if __name__ == '__main__':

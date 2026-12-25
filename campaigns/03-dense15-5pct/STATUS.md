@@ -1513,3 +1513,7 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 - Checked by the lead: Ebony's model output reproduces; Bonnie's 20-minute script is being rerun. **Waiting for the owner:** nothing now; a Hugging Face token when kit r54 is ready.
 
 | 2026-12-25 | 150 (lead) | memo-32 closed: no route to 12 at a useful probability; bytes and joins must fall together; R87 probe handed to Tom. |
+
+**Update 2026-12-25 (lead, log row 151): R87's lines are fixed** ([prereg/R87-lane-residency-joins-skipping.md](prereg/R87-lane-residency-joins-skipping.md)), before kit r54 is built. Patch 0039 (single-submission joins, K1g, zigzag kernel), app patch 0024 and the parser are in the repository; host checks only (`reports/memo-32-work/tom-r87-probe.md`). The lead reran the patch reproduction, the parser self-test and the 51 Dart tests: all pass. Bonnie's memo-32 script reproduces. Next: build kit r54, add its hashes, push, upload (owner: Hugging Face token). H1 (FF on the host, 6 to 8 h) is not started.
+
+| 2026-12-25 | 151 (lead) | R87 lines and predictions fixed; patches 0039 and app 0024 committed; kit r54 build next. |

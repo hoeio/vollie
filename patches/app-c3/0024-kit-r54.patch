@@ -1,0 +1,358 @@
+diff --git a/pubspec.yaml b/pubspec.yaml
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -2,7 +2,7 @@
+ description: "Vollie — a private AI assistant that runs entirely on your Android phone."
+ publish_to: 'none'
+ 
+-version: 1.53.0+53
++version: 1.54.0+54
+ 
+ environment:
+   sdk: ^3.10.7
+diff --git a/lib/research.dart b/lib/research.dart
+--- a/lib/research.dart
++++ b/lib/research.dart
+@@ -46,12 +46,12 @@
+ /// power saving and thermal status), T-D's smaps match by inode, the session label (deep-sleeping list) and the power-save
+ /// state read at the start, and T-A's cap probe ([capProbe], no model).
+ extension Research on Assistant {
+-  static const kit = 'r53';
+-  static const app = '1.53.0+53';
++  static const kit = 'r54';
++  static const app = '1.54.0+54';
+   /// r47: kit r46's measurement unchanged (same native libraries) plus the HF upload; the c3 probe report keeps r46's
+   /// name and 'kit' field so R83's parser and pre-registration stay valid ('app' says 1.47.0+47).
+   /// r48 (R84): the report is the r48 probe's (`vollie-c3probe-r48-<time>.json`, 'kit' r48).
+-  static const c3ProbeKit = 'r53';
++  static const c3ProbeKit = 'r54';
+   /// r47: the HF path prefix of the c3 probe report (HoeioUser/vollie-results, `r83/<file>`).
+   /// r48: R84's reports go to `r84/<file>`. r49: the same dir, now uploaded (built with the token); report 'kit' r49.
+   /// r50 (R84 amendment 2): the same dir; report 'kit' r50. r51 (R84 amendment 3): the same dir; report 'kit' r51.
+@@ -1196,9 +1196,45 @@
+   /// minute must not collide; the native save does not make names unique); null unless [kit] is this kit or r52
+   /// (r53 is r52 with the gate fix: r52's kept part 1 must still export, or the resume would stop).
+   static String? r86FileName(int part, Object? kit, Object? started) {
+-    if ((kit != Research.kit && kit != 'r52') || started is! String || started.length < 19) return null;
++    if ((kit != 'r53' && kit != 'r52') || started is! String || started.length < 19) return null;   // r54: R86's own kits only
+     return '${part == 1 ? 'vollie-c3probe' : 'vollie-research'}-$kit-${started.replaceAll(':', '').substring(0, 17)}.json';
+   }
++  /// Kit r54 (R87; patches/llama.cpp-c3/0038 + 0039; memo-32 D1 to D4 and E32-3): one press runs these blocks in this order, each
++  /// after the r16 gate. l31 runs once per subject with VOLLIE_C3_L31_FILE = that subject's served file in the kit folder. Order:
++  /// the residency cell first on Llama-2 and DeepSeek (they need it most), right after the model is unloaded and while the phone is
++  /// coolest; then the model-free blocks (r87s single-submission joins, r87g K1g, r87z zigzag kernel); Yi last, so that the round
++  /// budget, if it bites, cuts Yi first.
++  static const r87Plan = <(String, String?)>[('l31', 'llama2-7b'), ('l31', 'deepseek7b'), ('r87s', null), ('r87g', null), ('r87z', null), ('l31', 'yi15-6b')];
++  /// r54: estimated seconds per block on the phone (memo-32-work/tom-r87-probe.md, *estimated*), for the round budget.
++  static const r87Est = {'l31': 240, 'r87s': 60, 'r87g': 240, 'r87z': 90};
++  /// r54: the round, cool-down gates included, stays inside this; a block that would end after it is skipped and recorded
++  /// ('skipped': 'round budget'), and each gate waits at most what is left after its block's estimate (and never over c3GateWait).
++  static const r87Budget = Duration(minutes: 45);
++  static const r87Key = 'r87_report';
++  static const r87Label = 'Run R87 (kit r54: lane cell on Llama-2, DeepSeek, Yi; joins, K1g, zigzag; no model needed; about 20 to 45 min; no charger)';
++  static const r87LabelNoSession = 'Run R87: choose the session label first';
++  static const r87SaveLabel = 'Save R87 results (kit r54) to Downloads';
++  /// r54: the knobs set around one native call of block [blk] (each block has its own knob; l31 also gets its subject's file);
++  /// all of [r87EnvKeys] are unset after every call.
++  static Map<String, String> r87Env(String blk, String? file) => {
++        'VOLLIE_PROBE': '1', 'VOLLIE_C3_GPU_CAP_MS': c3CapMs,
++        if (blk == 'r87s') 'VOLLIE_C3_R87S': '1',
++        if (blk == 'r87g') 'VOLLIE_C3_R87G': '1',
++        if (blk == 'r87z') 'VOLLIE_C3_R87Z': '1',
++        if (blk == 'l31') ...{'VOLLIE_C3_L31': '1', 'VOLLIE_C3_L31_FILE': file ?? ''},
++      };
++  static const r87EnvKeys = ['VOLLIE_PROBE', 'VOLLIE_C3_GPU_CAP_MS', 'VOLLIE_C3_R87S', 'VOLLIE_C3_R87G', 'VOLLIE_C3_R87Z', 'VOLLIE_C3_L31', 'VOLLIE_C3_L31_FILE'];
++  /// r54: how long block [blk]'s gate may wait when [elapsed] of the round is gone; null = skip the block (it would end after the budget).
++  static Duration? r87GateMax(String blk, Duration elapsed) {
++    final left = r87Budget - elapsed - Duration(seconds: r87Est[blk] ?? 240);
++    if (left.isNegative) return null;
++    return left < c3GateWait ? left : c3GateWait;
++  }
++  /// r54: the Downloads name of the R87 report, from its own 'kit' and 'started' fields, to the second; null unless kit is r54.
++  static String? r87FileName(Object? kit, Object? started) {
++    if (kit != 'r54' || started is! String || started.length < 19) return null;
++    return 'vollie-c3probe-$kit-${started.replaceAll(':', '').substring(0, 17)}.json';
++  }
+   /// r48: the per-dispatch cap in ms (owner, 2026-12-18: 16).
+   static const c3CapMs = '16';
+   /// r36: a block that has not returned after this long is recorded as hung (`hang`, the lines it wrote to
+@@ -1217,7 +1253,8 @@
+ 
+   /// [r86] (kit r52): R86 part 1: blocks [Research.r86Blocks] with VOLLIE_C3_R86=1, report under [Research.r86Part1Key]; no
+   /// upload (the r52 build carries no token).
+-  Future<void> c3Probe({bool r86 = false}) async {
++  /// [r87] (kit r54): R87: [Research.r87Plan] with [Research.r87Env] per block, report under [Research.r87Key], the round budget.
++  Future<void> c3Probe({bool r86 = false, bool r87 = false}) async {
+     if (isBusy || optimizing != null || researching) return;
+     if (Research.deepSleep.value == null) {
+       kitNote = 'c3 probe: choose the session label (deep-sleeping list on or off) first.';
+@@ -1260,7 +1297,13 @@
+               'K: S2 and M identity, sub-group, row / r83m / s2 / m / s2load / s2arith at keep 0.6, two shapes, ABBA; Z: k1zm identity, '
+               'K1 / k1zm / b1s / read on cpus 4-7 over a 558 MB cold image, ABBA; P: GPU row or S2 beside CPU K1 or k1zm, 10 s; '
+               'J: launched join and the padded chain at margins 0 / 30 / 60 / 100 us, 600 joins per cell; pins held, void=placement and one retry'},
+-          'design': r86 ? 'R86 part 1: see r86' : 'campaign 3 R84 lane probe v2 (prereg/R84-probe-lane-v2.md, R84-amendment-2.md, R84-amendment-3.md, memo-25-work/tom-kit-r48.md, memo-26-work/tom-kit-r50.md, memo-27-work/tom-kit-r51.md): blocks '
++          if (r87) 'r87': {'plan': 'campaign 3 R87 (memo-32 D1 to D4, E32-3; memo-32-work/tom-r87-probe.md): '
++              '${Research.r87Plan.map((e) => e.$2 == null ? e.$1 : '${e.$1}:${e.$2}').join(' ')}; each block only with its own knob, VOLLIE_C3_GPU_CAP_MS=${Research.c3CapMs}; '
++              'r16 gate before each block (at most ${Research.c3GateWait.inSeconds} s, less near the end of the ${Research.r87Budget.inMinutes} min budget); no model; '
++              'l31: Adreno identity, the GPU copy of the served file at the design size, CPU rows beside the GPU, residency 30 s (VOLLIE_C3_L31_FILE = the subject\'s kit file); '
++              'r87s: D = 4 joins per submission, pads 0 / 30 / 60 / 100 us, launched reference; r87g: K1g, read / b1s / K1 / K1g / K1g+PRFM, tall G 8 and wide G 4, alone and beside the GPU row kernel, ABBA; '
++              'r87z: zigzag column kernel zz1 / zz4 against row and S2 at keep 0.6, two shapes', 'budget_min': Research.r87Budget.inMinutes, 'est_s': Research.r87Est},
++          'design': r87 ? 'R87: see r87' : r86 ? 'R86 part 1: see r86' : 'campaign 3 R84 lane probe v2 (prereg/R84-probe-lane-v2.md, R84-amendment-2.md, R84-amendment-3.md, memo-25-work/tom-kit-r48.md, memo-26-work/tom-kit-r50.md, memo-27-work/tom-kit-r51.md): blocks '
+               '${Research.c3Blocks.join(' ')}; VOLLIE_C3_R46_V2=1, VOLLIE_C3_GPU_CAP_MS=${Research.c3CapMs}; r16 gate before each block (up to 180 s); no model; '
+               'A: row, strip v2 and E6 v2 at keep 1.0 and 0.6, r83m and r83 at 0.6 (attribution), 11008x4096 and 4096x11008, 20 copies, 20 warm-up + 200 timed launches, pre-flight and batches inside the cap, A2 beside four CPU K1 threads if 8 launches fit the cap; '
+               'B: persistent strip kernel v2 (ngroups sized to 0.75 x cap, SVM flags, joiner on cpu 7, 0.1 s watchdog, deadline on every wait) vs launches vs no-wait, 10 repeats, child process; '
+@@ -1272,15 +1315,23 @@
+         };
+     Future<void> save(Map<String, Object?> r) async {
+       final js = jsonEncode(r);
+-      await _prefs.setString(r86 ? Research.r86Part1Key : Research.c3ProbeKey, js);
++      await _prefs.setString(r87 ? Research.r87Key : r86 ? Research.r86Part1Key : Research.c3ProbeKey, js);
+       try {
+         File('$dir/c3probe-${Research.c3ProbeKit}-${started.toIso8601String().replaceAll(':', '').substring(0, 15)}.json').writeAsStringSync(js);
+       } catch (_) {}
+     }
+     try {
+-      for (final blk in r86 ? Research.r86Blocks : Research.c3Blocks) {
++      final plan = r87 ? Research.r87Plan : [for (final b in r86 ? Research.r86Blocks : Research.c3Blocks) (b, null)];
++      for (final (blk, subj) in plan) {
+         if (_stopTest) break;
+-        await save(await report(running: blk));
++        final gateMax = r87 ? Research.r87GateMax(blk, DateTime.now().difference(started)) : Research.c3GateWait;
++        final file = subj == null ? null : '${Research.kitIntDir ?? dir}/${Research.models[subj]!.file}';
++        if (gateMax == null || (file != null && !Research.modelReady(File(file).parent.path, Research.models[subj]!))) {
++          blocks.add({'block': blk, if (subj != null) 'subject': subj, 'skipped': gateMax == null ? 'round budget' : 'file missing', 'elapsed_s': DateTime.now().difference(started).inSeconds});
++          await save(await report());
++          continue;
++        }
++        await save(await report(running: subj == null ? blk : '$blk:$subj'));
+         final g0 = DateTime.now();
+         final series = <List<num?>>[];
+         var timeout = true;
+@@ -1294,14 +1345,17 @@
+               timeout = false;
+               break;
+             }
+-            if (ms >= Research.c3GateWait.inMilliseconds) break;
+-            _researchStatus('${label == 'power-save on' ? 'POWER SAVING IS ON · ' : ''}c3 probe · $blk · cooling: headroom '
++            if (ms >= gateMax.inMilliseconds) break;
++            _researchStatus('${label == 'power-save on' ? 'POWER SAVING IS ON · ' : ''}c3 probe · $blk${subj == null ? '' : ' $subj'} · cooling: headroom '
+                 '${h == null ? '?' : (h * 100).round()}% (gate ${(Assistant.coolHeadroom * 100).round()}%), ${ms ~/ 1000} s');
+             await Future<void>.delayed(Research.gatePoll);
+           }
+-          _researchStatus('c3 probe · $blk running (do not touch the phone)');
++          _researchStatus('c3 probe · $blk${subj == null ? '' : ' $subj'} running (do not touch the phone)');
+           final pw = await DeviceProfile.powerState();
+           final bt = await DeviceProfile.battery();
++          if (r87) {
++            Research.r87Env(blk, file).forEach(setNativeEnv); // r54: only this block's knob (and l31's file)
++          } else {
+           setNativeEnv('VOLLIE_PROBE', '1');
+           setNativeEnv('VOLLIE_C3_R46_PROBE', '1'); // r46: the R83 blocks need their own knob as well
+           setNativeEnv('VOLLIE_C3_R46_V2', '1'); // r48 (R84): v2 kernels + per-dispatch cap (c3 0029)
+@@ -1309,6 +1363,7 @@
+           setNativeEnv('VOLLIE_C3_R84_Q6K', '1'); // r50 (R84 amendment 2): block r84c (c3 0031)
+           setNativeEnv('VOLLIE_C3_R84_B1S', '1'); // r51 (R84 amendment 3): block r84d (c3 0033)
+           if (r86) setNativeEnv('VOLLIE_C3_R86', '1'); // r52 (R86 part 1): blocks r86k / r86z / r86p / r86j (c3 0036)
++          }
+           final t0 = DateTime.now();
+           Map<String, Object?> r;
+           try {
+@@ -1329,16 +1384,18 @@
+             unsetNativeEnv('VOLLIE_C3_R84_Q6K');
+             unsetNativeEnv('VOLLIE_C3_R84_B1S');
+             unsetNativeEnv('VOLLIE_C3_R86');
++            Research.r87EnvKeys.forEach(unsetNativeEnv);
+           }
+           blocks.add({
+-            'block': blk, 'gate': {'below': Assistant.coolHeadroom, 'timeout': timeout, 'max_s': Research.c3GateWait.inSeconds, 'series': series},
++            'block': blk, if (subj != null) 'subject': subj, if (file != null) 'file': file.split('/').last,
++            'gate': {'below': Assistant.coolHeadroom, 'timeout': timeout, 'max_s': gateMax.inSeconds, 'series': series},
+             'power_before': pw, 'battery_c_before': bt.tempC, 'plugged_before': bt.plugged,
+             'ms': DateTime.now().difference(t0).inMilliseconds, 'battery_c_after': (await DeviceProfile.battery()).tempC, ...r,
+           });
+         } catch (e) {
+           blocks.add({
+-            'block': blk, 'error': 'block: $e',
+-            'gate': {'below': Assistant.coolHeadroom, 'timeout': timeout, 'max_s': Research.c3GateWait.inSeconds, 'series': series},
++            'block': blk, if (subj != null) 'subject': subj, 'error': 'block: $e',
++            'gate': {'below': Assistant.coolHeadroom, 'timeout': timeout, 'max_s': gateMax.inSeconds, 'series': series},
+           });
+         }
+         await save(await report());
+@@ -1351,7 +1408,11 @@
+       unsetNativeEnv('VOLLIE_C3_R84_Q6K');
+       unsetNativeEnv('VOLLIE_C3_R84_B1S');
+       unsetNativeEnv('VOLLIE_C3_R86');
++      Research.r87EnvKeys.forEach(unsetNativeEnv);
+       try {
++        File('$dir/r87g-image.bin').deleteSync(); // r54: block r87g's 558 MB image (the block unlinks it itself; this covers a crash)
++      } catch (_) {}
++      try {
+         File('$dir/r86z-image.bin').deleteSync(); // r52: block Z's 558 MB image (the block unlinks it itself; this covers a crash)
+       } catch (_) {}
+       try {
+@@ -1364,7 +1425,10 @@
+       await DeviceProfile.keepScreenOn(false);
+       researching = false;
+       optimizing = null;
+-      if (r86) {
++      if (r87) {
++        kitNote = 'R87 ${_stopTest ? 'stopped' : 'done'} ($label, ${Research.sessionLabel}); ${await r87SaveToDownloads()}';
++        _kitChanged();
++      } else if (r86) {
+         kitNote = 'R86 part 1 done ($label, ${Research.sessionLabel}); ${await r86SaveToDownloads(part: 1)}';
+         _kitChanged();
+       } else {
+@@ -2670,5 +2734,52 @@
+     return out.join('; ');
+   }
+ 
++  /// Kit r54, the round's one run button: an R87 report kept from an earlier press goes to Downloads first (a failed save stops
++  /// the press and keeps it), then [c3Probe] with r87 (no model needed; the loaded one is unloaded and reloaded at the end).
++  Future<void> r87Run() async {
++    if (isBusy || optimizing != null || researching) return;
++    if (_prefs.getString(Research.r87Key) != null) {
++      try {
++        await _r87Export();
++      } catch (e) {
++        kitNote = 'R87 not started: the earlier R87 report could not be saved to Downloads ($e); it is kept. Free space and press again.';
++        _kitChanged();
++        return;
++      }
++      await _prefs.remove(Research.r87Key);
++    }
++    await c3Probe(r87: true);
++  }
++
++  Future<String> _r87Export() async {
++    final r = _prefs.getString(Research.r87Key);
++    if (r == null) throw StateError('no report');
++    final m = jsonDecode(r) as Map;
++    final name = Research.r87FileName(m['kit'], m['started']);
++    if (name == null) throw StateError('report kit ${m['kit']} is not r54');
++    final tmp = File('${_kitDir ?? Directory.systemTemp.path}/$name');
++    tmp.writeAsStringSync(r);
++    try {
++      final saved = await const MethodChannel('vollie/downloads').invokeMethod<String>('saveToDownloads', {'path': tmp.path, 'name': name});
++      if (saved == null) throw StateError('save returned nothing');
++      return saved;
++    } finally {
++      try {
++        tmp.deleteSync();
++      } catch (_) {}
++    }
++  }
++
++  /// Kit r54, the round's one save button.
++  Future<String> r87SaveToDownloads() async {
++    try {
++      return 'saved in Downloads as ${await _r87Export()}';
++    } catch (e) {
++      return 'not saved ($e)';
++    }
++  }
++
++  bool get r87HasReport => _prefs.getString(Research.r87Key) != null;
++
+   bool get r86HasReport => _prefs.getString(Research.r86Part1Key) != null || _prefs.getString(Research.r86Part2Key) != null;
+ }
+diff --git a/lib/settings_screen.dart b/lib/settings_screen.dart
+--- a/lib/settings_screen.dart
++++ b/lib/settings_screen.dart
+@@ -416,7 +416,7 @@
+             : OutlinedButton.icon(
+                 onPressed: busy || optimizing ? null : () => _downloadKitModels(context, assistant),
+                 icon: const Icon(Icons.download_rounded),
+-                label: Text('Download kit r53 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
++                label: Text('Download kit r54 models into internal storage: ${assistant.kitModelsMissing.map((m) => m.file).join(', ')} '
+                     '(${(assistant.kitMissingBytes / 1e9).toStringAsFixed(1)} GB; asks first on mobile data)'),
+               ),
+       if (assistant.kitModelReady)
+@@ -431,9 +431,9 @@
+                 // r52 (owner, 2026-12-23): only this round's button; older rounds' run buttons are gone
+                 builder: (_, v, __) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                   OutlinedButton.icon(
+-                    onPressed: busy || optimizing || v == null ? null : assistant.r86Run,
++                    onPressed: busy || optimizing || v == null ? null : assistant.r87Run,
+                     icon: const Icon(Icons.science_rounded),
+-                    label: Text(v == null ? 'Run R86: choose the session label first' : 'Run R86 (kit r53: part 1 is skipped if kept from r52, then decode nosub vs b1s ~65 min; no charger)'),
++                    label: Text(v == null ? Research.r87LabelNoSession : Research.r87Label),
+                   ),
+                 ]),
+               ),
+@@ -447,16 +447,16 @@
+           padding: const EdgeInsets.symmetric(vertical: 4),
+           child: Text(assistant.kitNote!, style: subtle),
+         ),
+-      // r52: the round's one save button: part 1 and part 2 of R86, only reports whose 'kit' field is r52, named by that field
+-      if (!assistant.researching && assistant.r86HasReport)
++      // r54: the round's one save button: the R87 report, only when its 'kit' field is r54, named by that field
++      if (!assistant.researching && assistant.r87HasReport)
+         TextButton.icon(
+           onPressed: () async {
+             final m = ScaffoldMessenger.of(context);
+-            final s = await assistant.r86SaveToDownloads();
+-            m.showSnackBar(SnackBar(content: Text('$s. Send those files.')));
++            final s = await assistant.r87SaveToDownloads();
++            m.showSnackBar(SnackBar(content: Text('$s. Send that file.')));
+           },
+           icon: const Icon(Icons.save_alt_rounded),
+-          label: const Text('Save R86 results (kit r53) to Downloads'),
++          label: const Text(Research.r87SaveLabel),
+         ),
+       if (assistant.phoneTestReport != null && !assistant.phoneTesting)
+         TextButton.icon(
+diff --git a/test/kit_lines_test.dart b/test/kit_lines_test.dart
+--- a/test/kit_lines_test.dart
++++ b/test/kit_lines_test.dart
+@@ -216,8 +216,8 @@
+     // r46: the c3 probe runs R83's blocks (kit r43's ['t1'] is gone)
+     expect(Research.c3Blocks, ['r46a', 'r46b', 'r84c', 'r84d']); // r48 (R84): no r46c; r50 (R84 amendment 2): + r84c, the Q6_K head; r51: + r84d
+     expect(Research.c3CapMs, '16');
+-    expect(Research.c3ProbeKit, 'r53'); // r49: kit r48 + upload token; r50: + block r84c; r51: + block r84d; r52: R86 blocks
+-    expect([Research.kit, Research.app], ['r53', '1.53.0+53']);
++    expect(Research.c3ProbeKit, 'r54'); // r49: kit r48 + upload token; r50: + block r84c; r51: + block r84d; r52: R86 blocks; r54: R87
++    expect([Research.kit, Research.app], ['r54', '1.54.0+54']);
+     expect(Research.r86Blocks, ['r86k', 'r86z', 'r86p', 'r86j']); // r52 (R86 part 1)
+     expect(Research.r86Part1Key == Research.c3ProbeKey || Research.r86Part2Key == 'research_report', false); // r52: own keys
+     expect(Research.c3UploadDir, 'r84');
+@@ -293,5 +293,39 @@
+     final gate = run.lastIndexOf('_researchStatus(', run.indexOf('researchRun(r86: true)'));
+     expect(gate > 0, true);
+     expect(run.substring(gate, run.indexOf('researchRun(r86: true)')).contains('optimizing = null;'), true);
++  });
++  test('kit r54: one R87 button, its labels, plan, knobs, budget and file name', () {
++    expect(Research.r87Plan, [('l31', 'llama2-7b'), ('l31', 'deepseek7b'), ('r87s', null), ('r87g', null), ('r87z', null), ('l31', 'yi15-6b')]);
++    for (final (b, s) in Research.r87Plan) {
++      expect(Research.r87Est.containsKey(b), true);
++      if (s != null) expect(Research.models.containsKey(s), true);
++    }
++    expect(Research.r87Env('r87s', null), {'VOLLIE_PROBE': '1', 'VOLLIE_C3_GPU_CAP_MS': '16', 'VOLLIE_C3_R87S': '1'});
++    expect(Research.r87Env('r87g', null).keys.where((k) => k.startsWith('VOLLIE_C3_R87')), ['VOLLIE_C3_R87G']);
++    expect(Research.r87Env('l31', '/d/llama2-7b-q4_0.gguf'),
++        {'VOLLIE_PROBE': '1', 'VOLLIE_C3_GPU_CAP_MS': '16', 'VOLLIE_C3_L31': '1', 'VOLLIE_C3_L31_FILE': '/d/llama2-7b-q4_0.gguf'});
++    for (final b in ['r87s', 'r87g', 'r87z', 'l31']) {
++      expect(Research.r87EnvKeys.toSet().containsAll(Research.r87Env(b, 'f').keys), true);
++    }
++    // worst case: every gate at its maximum and every block at its estimate stays inside the budget
++    final est = Research.r87Plan.fold<int>(0, (a, e) => a + Research.r87Est[e.$1]!);
++    expect(est + Research.r87Plan.length * Research.c3GateWait.inSeconds <= Research.r87Budget.inSeconds, true);
++    expect(Research.r87GateMax('r87s', Duration.zero), Research.c3GateWait);
++    expect(Research.r87GateMax('l31', const Duration(minutes: 40)), const Duration(seconds: 60));
++    expect(Research.r87GateMax('l31', const Duration(minutes: 42)), null);
++    expect(Research.r87FileName('r54', '2026-12-26T09:15:42.123'), 'vollie-c3probe-r54-2026-12-26T091542.json');
++    expect(Research.r87FileName('r53', '2026-12-26T09:15:42.123'), null);
++    expect(Research.r87Label.startsWith('Run R87 (kit r54'), true);
++    expect(Research.r87SaveLabel, 'Save R87 results (kit r54) to Downloads');
++    // the research page has one run button (R87's) and no older round's run or save button
++    final ui = File('lib/settings_screen.dart').readAsStringSync();
++    expect('assistant.r87Run'.allMatches(ui).length, 1);
++    for (final old in ['r86Run', 'r86SaveToDownloads', 'c3Probe(', 'researchRun(', "'Run R8", "'Save R8"]) {
++      expect(ui.contains(old), false, reason: old);
++    }
++    // r53's gate fix stays: c3Probe clears the gate status in its finally
++    final s = File('lib/research.dart').readAsStringSync();
++    final c3 = s.substring(s.indexOf('Future<void> c3Probe('), s.indexOf('Future<String> uploadC3Probe()'));
++    expect(c3.substring(c3.lastIndexOf('} finally {')).contains('optimizing = null;'), true);
+   });
+ }

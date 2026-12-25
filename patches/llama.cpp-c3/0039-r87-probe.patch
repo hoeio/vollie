@@ -1,0 +1,737 @@
+diff --git a/src/llama-vollie-probe.cpp b/src/llama-vollie-probe.cpp
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -8842,7 +8842,704 @@
+     memline(o, "end", mm);
+     if (!hung) { for (auto & m : cps) release(g, m); rel(g, xr.img); rel(g, xr.b); rel(g, dst); }
+     munmap(map, fsz); (void) sink; fin();
++}
++
++// ---- 0039 (R87, Tom; memo-32 D2 / D4 / E32-3): blocks r87s, r87g, r87z (probe only; no graph calls them). Each block is off unless
++// VOLLIE_PROBE is set and its own knob is exactly "1": VOLLIE_C3_R87S (r87s), VOLLIE_C3_R87G (r87g), VOLLIE_C3_R87Z (r87z).
++//   r87s  D2, single-submission chain: one flush carries D joins (VOLLIE_C3_R87S_D, default 4): [pad] copy gemv, D times. The next
++//         submission is enqueued and flushed while the one before it runs (two in flight), so a join at a submission's start is a
++//         queued kernel behind a new kgsl submission, and a join inside one is a queued kernel inside the same submission. The host
++//         writes the input of join n into host-visible memory (sequence number last) when gemv n - 1 ends (event polled), while the
++//         queue runs; the copy kernel reads the sequence number first, then the input, and stores the number it saw at a slot of its
++//         own. A miss (number not n) is detected by the host after the copy ends: the rest of that submission and the next one are
++//         discarded (they still run; their outputs are overwritten later in queue order), join n is relaunched (write + gemv + flush,
++//         the launched form), and the chain starts again at n + 1. Every join's output is compared with the reference (memcmp), so a
++//         stale input can never pass as a good result: a hit with a wrong output prints wrong_hit and voids the cell.
++//         Gap of join n = START(the gemv that produced join n) - END(the gemv that produced join n - 1), OpenCL profiling timestamps on
++//         the profiling queue (the device clock as the driver reports it, ns). Classes: in = both gemvs in one submission (hit);
++//         b = first join of a pre-fed submission (hit); r = first join after a relaunch (hit); m = misses (includes the discarded work).
++//         Cells: launched, pads 0 / 30 / 60 / 100 us, launched (block J's order); 600 joins each; lead on cpu 4, three K1 threads 5-7.
++//         Submission projected time D x (gemv + pad) must be inside the cap or the cell is void=cap_sub; every dispatch is checked
++//         against the cap afterwards (trip voids the cell); every wait has 0008's deadline.
++//   r87g  D4 / E31-2 (and D3): K1g cells. Z's 558 MB file-backed cold image read as tall (11008-row matrices, K 4096) and as wide
++//         (4096-row, K 11008): read, b1s (dense rows), K1 (0032's strip kernel), K1g without and with PRFM (G 8 tall, G 4 wide) at
++//         keep 0.6, four threads on cpus 4-7, ABBA, alone and beside the GPU row kernel (0036 block P's feeder). Identity first.
++//   r87z  E32-3: zigzag-form GPU column kernel (arXiv 2511.04477 sections 4.1 and 4.2, adapted to Q4_0's row scales), against the row
++//         kernel (dense) and S2 at keep 0.6, shapes 11008 x 4096 and 4096 x 11008; identity against a CPU emulation of its own order,
++//         error against S2 and float64, a broken control.
++bool r87on(const char * blk) {
++    const char * n = !strcmp(blk, "r87s") ? "VOLLIE_C3_R87S" : !strcmp(blk, "r87g") ? "VOLLIE_C3_R87G" : "VOLLIE_C3_R87Z";
++    const char * k = getenv(n); return k && !strcmp(k, "1");
++}
++double mean87(const std::vector<double> & v) { if (v.empty()) return -1; double s = 0; for (double x : v) s += x; return s / v.size(); }
++// host-check hook (never set by the app): VOLLIE_C3_R87_TEST=fakehit:<pct> makes r87s count pct % of its misses as hits (the output check
++// must then void the cell: wrong_hit), kbad:k1g / kbad:zz go through VOLLIE_C3_R86_TEST as 0036's hooks
++int r87_fakehit() { static const int v = [] { const char * s = getenv("VOLLIE_C3_R87_TEST"); int n = 0; return s && sscanf(s, "fakehit:%d", &n) == 1 ? n : 0; }(); return v; }
++uint64_t pt87(Gpu & g, H ev, cl_uint w) { uint64_t v = 0; if (ev) g.cl.GetEventProfilingInfo(ev, w, 8, &v, nullptr); return v; }   // 0x1282 START, 0x1283 END
++
++// ---- r87s
++const char * const SRC_S87 = R"r87cl(
++__kernel void r87_pad(global float * sink, int n) {
++    float a = (float) get_global_id(0) + 1.0f;
++    for (int i = 0; i < n; i++) a = mad(a, 0.9999999f, 1.0f);
++    if (a == -1.0f) sink[0] = a;
++}
++// shm[0] = sequence number, shm[16 + i] = input bits, shm[hb + id] = the number this copy saw (one slot per enqueued copy)
++__kernel void r87_copy(global volatile int * shm, global float * xd, int K, int id, int hb) {
++    __local int s;
++    if (get_local_id(0) == 0) s = shm[0];
++    barrier(CLK_LOCAL_MEM_FENCE | CLK_GLOBAL_MEM_FENCE);
++    for (int i = get_local_id(0); i < K; i += get_local_size(0)) xd[i] = as_float(shm[16 + i]);
++    if (get_local_id(0) == 0) shm[hb + id] = s;
++}
++)r87cl";
++void r87s(Gpu & g, Out & o, const std::string & dir) {
++    Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, false);
++    const H krow = G.row(); const int M = 11008, Kd = 4096, NJ = 600, D = std::max(1, std::min(8, (int) l31f("VOLLIE_C3_R87S_D", 4)));
++    const int HB = 16 + Kd, NU = 17 * NJ + 64;
++    P46 pj = build(g, o, dir, "r87s", SRC_S87); H kpad = kern(g, pj, "r87_pad"), kcp = kern(g, pj, "r87_copy");
++    QM m; make_qm(m, M, Kd, 4600, true, false); cl_int e = 0; GMat rg; if (krow) e = up(g, rg, m.row);
++    const std::vector<float> xa = xin(Kd, 1), xb = xin(Kd, 2); const KL L1 = kept(xa, 1.0);
++    XIn xd; if (!e) e = xin_img(g, xd, xa, true);
++    std::vector<H> ring(NJ + 1, nullptr); for (auto & r : ring) if (!e) r = buf(g, (size_t) M * 4, nullptr, e);
++    H sink = e ? nullptr : buf(g, 4, nullptr, e);
++    Shm sh; const bool shok = !e && sh.make(g, (size_t)(HB + NU) * 4);
++    Arena A; const bool ar = !e && A.make((size_t) 1 << 29);
++    o.line("r87 s setup m=%d k=%d joins=%d d=%d cap_us=%.0f shm=%s pad=%d copy=%d row=%d arena_mb=%zu err=%d test=%s fakehit=%d", M, Kd, NJ, D, cap_us(), sh.mode, kpad ? 1 : 0, kcp ? 1 : 0,
++           krow ? 1 : 0, A.n >> 20, e, T.text.c_str(), r87_fakehit());
++    if (e || !shok || !ar || !kpad || !kcp || !krow) o.line("r87 s error=setup err=%d shm=%d", e, shok ? 1 : 0);
++    bool hung = false; std::vector<H> evs_;   // every event of a cell, released at its end
++    auto gemv = [&](int n, H * ev) { cl_int r = lrow(g, krow, rg, xd, ring[n], Kd, nullptr, ev); if (ev && *ev) evs_.push_back(*ev); return r; };
++    auto copy = [&](int id, H * ev) {
++        cl_int r = sh.arg(g, kcp, 0); r |= g.cl.SetKernelArg(kcp, 1, sizeof(H), &xd.b); r |= g.cl.SetKernelArg(kcp, 2, 4, &Kd); r |= g.cl.SetKernelArg(kcp, 3, 4, &id);
++        r |= g.cl.SetKernelArg(kcp, 4, 4, &HB); if (r) return r;
++        const size_t gs = 256; r = g.cl.EnqueueNDRangeKernel(g.qp, kcp, 1, nullptr, &gs, &gs, 0, nullptr, ev); if (!r && *ev) evs_.push_back(*ev); return r;
++    };
++    auto pad = [&](int n, H * ev) { cl_int r = g.cl.SetKernelArg(kpad, 0, sizeof(H), &sink); r |= g.cl.SetKernelArg(kpad, 1, 4, &n); if (r) return r;
++                                    const size_t gs = 1; r = g.cl.EnqueueNDRangeKernel(g.qp, kpad, 1, nullptr, &gs, &gs, 0, nullptr, ev); if (!r && ev && *ev) evs_.push_back(*ev); return r; };
++    auto wr = [&](int seq) {
++        const std::vector<float> & x = seq % 2 ? xb : xa; for (int i = 0; i < Kd; i++) { int v; memcpy(&v, &x[i], 4); sh.p[16 + i] = v; }
++        __atomic_thread_fence(__ATOMIC_RELEASE); __atomic_store_n(sh.p, seq, __ATOMIC_RELEASE);
++    };
++    auto wait = [&](H ev) { if (!ev) return true; const cl_int s = spin_ev(ev); if (s == EV_DL) { hung = true; return false; } return true; };
++    auto relaunch = [&](int n, H * ev) {
++        const std::vector<float> & x = n % 2 ? xb : xa; cl_int r = XC.EnqueueWriteBuffer(g.qp, xd.b, 0, 0, (size_t) Kd * 4, x.data(), 0, nullptr, nullptr);
++        if (!r) r = gemv(n, ev); if (!r) r = XC.Flush(g.qp); return r;
++    };
++    std::vector<float> ya, yb; PF fg; double pad_rate = -1, pad_icpt = 0; int ptrip = 1;
++    if (!e && shok && ar && kpad && kcp && krow) {
++        fg = preflight(g, [&](const GL & l, H * ev) { return lrow(g, krow, rg, xd, ring[0], (int) l.n, nullptr, ev); }, L1);
++        o.line("r87 s pf kern=row stage=%d pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", fg.stage, fg.us, fg.proj, cap_us(), fg.trip, fg.hang, fg.err);
++        hung |= fg.hang != 0;
++        for (int s = 0; s < 2 && !hung && !fg.trip; s++) { H ev = nullptr; cl_int r = relaunch(s, &ev); if (!r && wait(ev)) { std::vector<float> y = rdback(g, ring[s], M); (s ? yb : ya).swap(y); } }
++        // pad calibration as block J (no pad dispatch passes the cap)
++        double t[2] = { -1, -1 }; int nn[2] = { 256, 4096 };
++        auto tpad = [&](int n) { double best = -1; for (int r = 0; r < 3 && !hung; r++) { H ev = nullptr; if (!pad(n, &ev) && !XC.Flush(g.qp) && wait(ev)) { const double v = evs(g, ev) * 1e6; if (v > 0 && (best < 0 || v < best)) best = v; } if (best > cap_us()) break; } return best; };
++        t[0] = tpad(nn[0]);
++        for (int k = 0; k < 6 && !hung && t[0] > 0 && t[0] <= cap_us(); k++) { t[1] = tpad(nn[1]); if (t[1] > cap_us() || t[1] >= 50.0 || k == 5) break; nn[1] *= 4; }
++        if (t[0] > 0 && t[1] > t[0]) { pad_rate = (t[1] - t[0]) / (nn[1] - nn[0]); pad_icpt = t[0] - pad_rate * nn[0]; }
++        ptrip = !(t[1] > 0 && t[1] <= cap_us());
++        o.line("r87 s pad cal n=%d/%d us=%.2f/%.2f us_per_iter=%.5f icpt_us=%.2f trip=%d", nn[0], nn[1], t[0], t[1], pad_rate, pad_icpt, ptrip);
++        if (!hung) g.cl.Finish(g.qp);
++        for (H ev : evs_) g.cl.ReleaseEvent(ev); evs_.clear();
++    }
++    const bool ready = !hung && !fg.trip && !ptrip && ya.size() == (size_t) M && yb.size() == (size_t) M && pad_rate > 0;
++    if (!ready && !e) o.line("r87 s error=not_ready hang=%d trip_row=%d trip_pad=%d ref=%zu/%zu", hung ? 1 : 0, fg.trip, ptrip, ya.size(), yb.size());
++    const int MARG[6] = { -1, 0, 30, 60, 100, -1 };   // -1 = the launched join
++    for (int ci = 0; ci < 6 && ready && !hung; ci++) for (int att = 0; att < 2 && !hung; att++) {
++        const int mg = MARG[ci]; const int npad = mg > 0 ? std::max(1, (int) std::lround((mg - pad_icpt) / pad_rate)) : 0;
++        const double sub_proj = D * (fg.proj + std::max(0, mg) + 20.0);   // + 20 us for the copy kernel (*estimated*)
++        if (mg >= 0 && sub_proj > cap_us()) { o.line("r87 s cell form=sub d=%d margin_us=%d sub_proj_us=%.1f cap_us=%.0f void=cap_sub", D, mg, sub_proj, cap_us()); break; }
++        std::atomic<int> ph{0}; CpuW w[3]; Aff aff;
++        std::vector<std::thread> wk; for (int i = 0; i < 3; i++) wk.emplace_back([&, i] { cpu_loop(A, 5 + i, i, 3, 0, ph, w[i]); });
++        const Pin lp = pin_hold(4); long loff = 0; sleep_s(0.2); ph = 1; Samp s; s.start();
++        // per join n: fin = the gemv whose output stands, cls 0 launched / initial, 1 in, 2 b, 3 r (hits), 5 / 6 / 7 the same classes missed
++        std::vector<H> fin(NJ + 1, nullptr), pdj(NJ + 1, nullptr), cpj(NJ + 1, nullptr); std::vector<int> cls(NJ + 1, 0);
++        long att_c[4] = { 0, 0, 0, 0 }, mis_c[4] = { 0, 0, 0, 0 }, injected = 0, nsub = 0, ndisc = 0, nfake = 0; int nu = 0; cl_int err = 0;
++        struct Sub { int first = 0, len = 0; std::vector<H> pd, cp, gm; std::vector<int> id; };
++        auto enq = [&](int first, Sub & S) -> cl_int {
++            S = Sub(); S.first = first; S.len = std::max(0, std::min(D, NJ - first + 1));
++            S.pd.assign(S.len, nullptr); S.cp.assign(S.len, nullptr); S.gm.assign(S.len, nullptr); S.id.assign(S.len, -1);
++            cl_int r = 0;
++            for (int k = 0; k < S.len && !r; k++) {
++                if (npad) r = pad(npad, &S.pd[k]);
++                if (!r) { if (nu >= NU) return -9001; S.id[k] = nu++; __atomic_store_n(sh.p + HB + S.id[k], -1, __ATOMIC_RELEASE); r = copy(S.id[k], &S.cp[k]); }
++                if (!r) r = gemv(first + k, &S.gm[k]);
++            }
++            if (!r && S.len) { r = XC.Flush(g.qp); nsub++; }
++            return r;
++        };
++        wr(0); err = relaunch(0, &fin[0]);
++        const auto t0 = clk::now();
++        if (mg < 0) {
++            for (int n = 1; n <= NJ && !err && !hung; n++) { if (!wait(fin[n - 1])) break; err = relaunch(n, &fin[n]); loff += off(4, where()); }
++        } else {
++            Sub cur, nxt; bool restart = true;
++            if (!err) err = enq(1, cur); if (!err) err = enq(1 + cur.len, nxt);
++            while (!err && !hung && cur.len) {
++                bool missed = false;
++                for (int k = 0; k < cur.len && !err; k++) {
++                    const int n = cur.first + k, c = k > 0 ? 1 : restart ? 3 : 2;
++                    const bool inj = T.jmiss > 0 && (n * T.jmiss) / 100 > ((n - 1) * T.jmiss) / 100; injected += inj;
++                    if (!wait(fin[n - 1])) break;
++                    if (!inj) wr(n);
++                    if (!wait(cur.cp[k])) break;
++                    bool hit = __atomic_load_n(sh.p + HB + cur.id[k], __ATOMIC_ACQUIRE) == n;
++                    if (!hit && r87_fakehit() && (n * r87_fakehit()) / 100 > ((n - 1) * r87_fakehit()) / 100) { hit = true; nfake++; }
++                    if (inj) wr(n);
++                    att_c[c]++; loff += off(4, where());
++                    if (hit) { fin[n] = cur.gm[k]; pdj[n] = cur.pd[k]; cpj[n] = cur.cp[k]; cls[n] = c; continue; }
++                    mis_c[c]++; cls[n] = 4 + c; missed = true; ndisc += (cur.len - k) + nxt.len;
++                    err = relaunch(n, &fin[n]);
++                    if (!err) { restart = true; err = enq(n + 1, cur); if (!err) err = enq(n + 1 + cur.len, nxt); }
++                    break;
++                }
++                if (hung || err) break;
++                if (!missed) { cur = nxt; restart = false; err = enq(cur.first + cur.len, nxt); }
++            }
++        }
++        if (!hung && !err && fin[NJ]) wait(fin[NJ]);
++        const double wall = secs(t0, clk::now()); ph = 2; s.end(); for (auto & t : wk) t.join();
++        if (!hung && !err) g.cl.Finish(g.qp);
++        long wrong = 0, wrong_hit = 0, stale = 0, nchk = 0;
++        if (!hung && !err) for (int n = 1; n <= NJ; n++) {
++            const std::vector<float> y = rdback(g, ring[n], M); const std::vector<float> & want = n % 2 ? yb : ya, & other = n % 2 ? ya : yb; nchk++;
++            const bool bad = memcmp(y.data(), want.data(), (size_t) M * 4) != 0; wrong += bad; stale += bad && !memcmp(y.data(), other.data(), (size_t) M * 4);
++            wrong_hit += bad && cls[n] >= 1 && cls[n] <= 3;
++        }
++        std::vector<double> gp[8], pdu, cpu_, apu; double mx = 0; int trip = 0;
++        if (!hung && !err) {
++            for (H ev : evs_) { const double t = evs(g, ev) * 1e6; mx = std::max(mx, t); if (t > cap_us()) trip = 1; }
++            for (int n = 1; n <= NJ; n++) {
++                const uint64_t a = pt87(g, fin[n - 1], 0x1283), b = pt87(g, fin[n], 0x1282); if (!a || !b) continue;
++                const double gap = b >= a ? (b - a) * 1e-3 : -(double)(a - b) * 1e-3; gp[cls[n]].push_back(gap);
++                if (cls[n] == 1) { if (pdj[n]) { pdu.push_back(evs(g, pdj[n]) * 1e6); const uint64_t pe = pt87(g, pdj[n], 0x1283), cs = pt87(g, cpj[n], 0x1282); apu.push_back(cs >= pe ? (cs - pe) * 1e-3 : -(double)(pe - cs) * 1e-3); }
++                                   cpu_.push_back(evs(g, cpj[n]) * 1e6); }
++            }
++        }
++        if (!hung) for (H ev : evs_) g.cl.ReleaseEvent(ev);
++        evs_.clear();
++        std::vector<double> all; for (int c = 1; c < 8; c++) all.insert(all.end(), gp[c].begin(), gp[c].end());
++        if (mg < 0) all = gp[0];
++        std::vector<double> gm_; for (int c = 5; c < 8; c++) gm_.insert(gm_.end(), gp[c].begin(), gp[c].end());
++        bool pl = lp.st != 0 && !loff; std::string pins = "4:" + pstr(lp); long offc = loff;
++        for (int i = 0; i < 3; i++) { pl &= w[i].pin.st != 0 && !w[i].offc; offc += w[i].offc; pins += "," + std::to_string(5 + i) + ":" + pstr(w[i].pin); }
++        const char * vd = hung ? "hang" : err ? "err" : trip ? "cap" : wrong || wrong_hit ? "wrong" : !pl ? "placement" : "0";
++        const long attn = att_c[1] + att_c[2] + att_c[3], misn = mis_c[1] + mis_c[2] + mis_c[3];
++        auto pc = [](long a, long b) { return b ? 100.0 * a / b : -1.0; };
++        const double gin = mean87(gp[1]), mp = mg < 0 ? -1 : pc(misn, attn);
++        const int lpass = mg >= 0 && gin >= 0 && gin <= 100.0 && mp <= 5.0, lkill = mg >= 0 && ((gin >= 180.0) || (mg == 100 && mp > 20.0));
++        o.line("r87 s cell form=%s d=%d margin_us=%d pad_iter=%d attempt=%d joins=%d checked=%ld subs=%ld discarded=%ld att_in=%ld att_b=%ld att_r=%ld mis_in=%ld mis_b=%ld mis_r=%ld "
++               "miss_pct=%.2f miss_in_pct=%.2f miss_b_pct=%.2f injected=%ld fake_hits=%ld wrong=%ld wrong_hit=%ld stale=%ld "
++               "gap_in_mean=%.2f gap_in_p50=%.2f gap_in_p90=%.2f n_in=%zu gap_b_mean=%.2f gap_b_p50=%.2f gap_b_p90=%.2f n_b=%zu gap_r_mean=%.2f n_r=%zu gap_m_mean=%.2f gap_m_p50=%.2f n_m=%zu "
++               "gap_all_mean=%.2f gap_all_p50=%.2f gap_all_p90=%.2f pad_us_p50=%.2f copy_us_p50=%.2f after_pad_us_p50=%.2f max_us=%.1f wall_s=%.3f cpu_gbs=%.2f pins=%s off_calls=%ld "
++               "ln_pass=%d ln_kill=%d trip=%d hang=%d err=%d void=%s %s",
++               mg < 0 ? "launched" : "sub", D, mg, npad, att, NJ, nchk, nsub, ndisc, att_c[1], att_c[2], att_c[3], mis_c[1], mis_c[2], mis_c[3], mp, mg < 0 ? -1 : pc(mis_c[1], att_c[1]),
++               mg < 0 ? -1 : pc(mis_c[2], att_c[2]), injected, nfake, wrong, wrong_hit, stale, gin, p_of(gp[1], 0.5), p_of(gp[1], 0.9), gp[1].size(), mean87(gp[2]), p_of(gp[2], 0.5), p_of(gp[2], 0.9),
++               gp[2].size(), mean87(gp[3]), gp[3].size(), mean87(gm_), p_of(gm_, 0.5), gm_.size(),
++               mean87(all), p_of(all, 0.5), p_of(all, 0.9), p_of(pdu, 0.5), p_of(cpu_, 0.5), p_of(apu, 0.5), mx, wall, (w[0].b + w[1].b + w[2].b) / std::max(wall, 1e-9) / 1e9,
++               pins.c_str(), offc, lpass, lkill, trip, hung ? 1 : 0, err, vd, clk46(s, th).c_str());
++        if (pl || hung || err) break;
++    }
++    if (hung) o.line("r87 s hang block_stopped=1");
++    if (!hung) { for (auto & r : ring) rel(g, r); rel(g, sink); rel(g, xd.img); rel(g, xd.b); release(g, rg); if (shok) sh.free_(g); }
++    if (kpad) g.cl.ReleaseKernel(kpad); if (kcp) g.cl.ReleaseKernel(kcp); if (pj.prg) g.cl.ReleaseProgram(pj.prg);
++    G.release(g);
+ }
++
++// ---- r87g: K1g (memo-31 Ebony 4.1; host identity E31-1 in memo-31-work/tom_k1g_check.c). K1g groups G tiles of 128 rows; per group
++// and block of 32 columns: the Gl x 4 scale lines (tile by tile), then per column j its Gl lines one after the other (Gl = G, or the
++// tiles left in the last group). Line (j, tile t') of a group-block sits at base + (4 Gl + j Gl + t') x 64. The kernel is z86::p1_k1
++// (0032's K1) tile by tile with only the line addresses changed; PF issues PRFM (__builtin_prefetch, PLDL1KEEP) for the same column's
++// line of the next tile (the next 64 B) unless the tile is the group's last. BAD = the broken address of E31-1 (4 Gl + t' 32 + j).
++namespace g87 {
++using namespace z86;
++inline size_t line(int nb, int ntiles, int G, int t, int b, int j, int bad) {   // byte offset; j < 0: scale line -j - 1
++    const int g0 = t / G * G, Gl = std::min(G, ntiles - g0), tl = t - g0; const size_t base = ((size_t) g0 * nb + (size_t) b * Gl) * KB;
++    if (j < 0) return base + (size_t)(4 * tl + (-j - 1)) * 64;
++    return base + (size_t)(bad ? 4 * Gl + tl * 32 + j : 4 * Gl + j * Gl + tl) * 64;
++}
++void to_k1g(const uint8_t * ws, int ntiles, int nb, int G, uint8_t * out) {   // from K1's strip layout
++    for (int t = 0; t < ntiles; t++) for (int b = 0; b < nb; b++) {
++        const uint8_t * p = ws + ((size_t) t * nb + b) * KB;
++        for (int s = 0; s < 4; s++) memcpy(out + line(nb, ntiles, G, t, b, -s - 1, 0), p + s * 64, 64);
++        for (int j = 0; j < 32; j++) memcpy(out + line(nb, ntiles, G, t, b, j, 0), p + TR * 2 + j * 64, 64);
++    }
++}
++static inline __attribute__((always_inline)) void k1g_body(const uint8_t * w, int ntiles, int K, const bq8 * q, float * dst, int t0, int t1, int G, const int PF, const int BAD) {
++    const int nb = K / QK;
++    uint8_t kc[MAXNB][32]; int16_t nk[MAXNB]; int sx[MAXNB];
++    for (int b = 0; b < nb; b++) {
++        int n = 0, s = 0;
++        for (int j = 0; j < 32; j++) if (q[b].qs[j]) { kc[b][n++] = (uint8_t) j; s += q[b].qs[j]; }
++        nk[b] = (int16_t) n; sx[b] = s;
++    }
++    const uint8x16_t m4 = vdupq_n_u8(15);
++    for (int t = t0; t < t1; t++) {
++        const int g0 = t / G * G, Gl = std::min(G, ntiles - g0), tl = t - g0; const bool last = tl == Gl - 1;
++        float * af = dst + (size_t) t * TR;
++        for (int i = 0; i < TR; i += 4) vst1q_f32(af + i, vdupq_n_f32(0));
++        for (int b = 0; b < nb; b++) {
++            const int n = nk[b]; if (!n) continue;
++            const uint8_t * base = w + ((size_t) g0 * nb + (size_t) b * Gl) * KB; const __fp16 * d = (const __fp16 *)(base + (size_t) 4 * tl * 64);
++            const int16x8_t corr = vdupq_n_s16((int16_t)(8 * sx[b]));
++            const float32x4_t vdx = vdupq_n_f32(h2f(q[b].d));
++            int16x8_t a[16];
++            for (int i = 0; i < 16; i++) a[i] = vdupq_n_s16(0);
++            for (int k = 0; k < n; k++) {
++                const int j = kc[b][k]; const int8x16_t xv = vdupq_n_s8(q[b].qs[j]); const int8x8_t xh = vget_low_s8(xv);
++                const uint8_t * c = base + (size_t)(BAD ? 4 * Gl + tl * 32 + j : 4 * Gl + j * Gl + tl) * 64;
++                if (PF && !last) __builtin_prefetch(c + 64);
++                for (int L = 0; L < 4; L++) {
++                    const uint8x16_t v = vld1q_u8(c + 16 * L);
++                    const int8x16_t lo = vreinterpretq_s8_u8(vandq_u8(v, m4)), hi = vreinterpretq_s8_u8(vshrq_n_u8(v, 4));
++                    a[4*L + 0] = vmlal_s8(a[4*L + 0], vget_low_s8(lo), xh); a[4*L + 1] = vmlal_high_s8(a[4*L + 1], lo, xv);
++                    a[4*L + 2] = vmlal_s8(a[4*L + 2], vget_low_s8(hi), xh); a[4*L + 3] = vmlal_high_s8(a[4*L + 3], hi, xv);
++                }
++            }
++            for (int i = 0; i < 16; i++) {
++                const int16x8_t v = vsubq_s16(a[i], corr); const float16x8_t dw = vld1q_f16(d + 8 * i);
++                vst1q_f32(af + 8*i,     vfmaq_f32(vld1q_f32(af + 8*i),     vcvtq_f32_s32(vmovl_s16(vget_low_s16(v))), vmulq_f32(vdx, vcvt_f32_f16(vget_low_f16(dw)))));
++                vst1q_f32(af + 8*i + 4, vfmaq_f32(vld1q_f32(af + 8*i + 4), vcvtq_f32_s32(vmovl_high_s16(v)),           vmulq_f32(vdx, vcvt_high_f32_f16(dw))));
++            }
++        }
++    }
++}
++__attribute__((noinline)) void k1g0(const uint8_t * w, int nt, int K, const bq8 * q, float * y, int t0, int t1, int G) { k1g_body(w, nt, K, q, y, t0, t1, G, 0, 0); }
++__attribute__((noinline)) void k1g1(const uint8_t * w, int nt, int K, const bq8 * q, float * y, int t0, int t1, int G) { k1g_body(w, nt, K, q, y, t0, t1, G, 1, 0); }
++__attribute__((noinline)) void k1gb(const uint8_t * w, int nt, int K, const bq8 * q, float * y, int t0, int t1, int G) { k1g_body(w, nt, K, q, y, t0, t1, G, 0, 1); }
++// identity: K1g (G 4 / 8 / 16, PRFM off / on) = K1 bit for bit on 11-tile matrices (a partial last group) of both widths, five inputs
++// each (fill_x's keep modes, incl. empty blocks); the broken address must differ
++void ident(Out & o, int & ok_all) {
++    const bool inj = test().kbad == "k1g"; const int Ks[2] = { 4096, 11008 }, Gs[3] = { 4, 8, 16 }, NT = 11, M = NT * TR;
++    long cells = 0, mis = 0, bad_cells = 0, bad_caught = 0; rs = 0x87a11ull;
++    for (int K : Ks) {
++        const int nb = K / QK; std::vector<bq4> w((size_t) M * nb); std::vector<uint8_t> ws((size_t) M * nb * 18), wg(ws.size());
++        fill_w(w.data(), w.size(), 0, 0); for (size_t i = 0; i < w.size(); i += 7) w[i].d = scale((int)(i % 5)); to_strip(w.data(), M, nb, ws.data());
++        std::vector<float> yk(M), yg(M); std::vector<bq8> x(nb);
++        for (int km = 0; km < 5; km++) {
++            static const int XS[5] = { 0, 5, 3, 0, 5 };   // input scales: random, mixed (some +-0), subnormal; never all zero (every row 0 hides a bad address)
++            fill_x(x.data(), nb, XS[km], km % 4, km);
++            p1_k1(ws.data(), M, K, x.data(), yk.data(), 0, 1);
++            for (int G : Gs) {
++                to_k1g(ws.data(), NT, nb, G, wg.data());
++                for (int pf = 0; pf < 2; pf++) {
++                    std::fill(yg.begin(), yg.end(), -7.f);
++                    for (int t = 0; t < NT; t += 3) (inj ? k1gb : pf ? k1g1 : k1g0)(wg.data(), NT, K, x.data(), yg.data(), t, std::min(NT, t + 3), G);
++                    long mm = 0; for (int r = 0; r < M; r++) mm += memcmp(&yk[r], &yg[r], 4) != 0; mis += mm; cells++;
++                }
++                std::fill(yg.begin(), yg.end(), -7.f); k1gb(wg.data(), NT, K, x.data(), yg.data(), 0, NT, G);
++                long mb = 0; for (int r = 0; r < M; r++) mb += memcmp(&yk[r], &yg[r], 4) != 0; bad_cells++; bad_caught += mb > 0;
++            }
++        }
++    }
++    ok_all = !mis && bad_caught == bad_cells;
++    o.line("r87 g id cells=%ld rows_per_cell=%d mis_k1g_k1=%ld bad_cells=%ld bad_caught=%ld ok=%d test=%s", cells, M, mis, bad_cells, bad_caught, ok_all, test().text.c_str());
++}
++} // namespace g87
++
++// the GPU side of a "beside" cell: 0036 block P's feeder (batches of nb launches, two batches in flight, every launch's device time
++// checked against the cap, deadline on every wait), as a struct
++struct Feed87 {
++    Gpu & g; std::function<cl_int(int, H *)> L; int nc = 1, nb = 1; std::atomic<int> ph{0}; long gn = 0; double gdev = 0, gmax = 0; int trip = 0, hang = 0; cl_int ge = 0; std::thread t;
++    Feed87(Gpu & g_, std::function<cl_int(int, H *)> l, int nc_, int nb_) : g(g_), L(std::move(l)), nc(nc_), nb(nb_) {}
++    void start() {
++        t = std::thread([this] {
++            pin_cpus({ 0, 1, 2, 3 }); int ci = 0; std::vector<H> prev, cur; bool prevm = false;
++            auto drain = [&](std::vector<H> & v, bool meas) {
++                if (v.empty()) return;
++                const cl_int sv = spin_ev(v.back()); if (sv == EV_DL) { hang = 1; return; } if (sv < 0 && !ge) ge = sv;
++                for (H ev : v) { const double x = evs(g, ev) * 1e6; gmax = std::max(gmax, x); if (x > cap_us()) trip = 1; if (meas) { gn++; gdev += x; } g.cl.ReleaseEvent(ev); }
++                v.clear();
++            };
++            while (ph.load() < 2 && !trip && !hang && !ge) {
++                const bool meas = ph.load() == 1; cur.assign(nb, nullptr);
++                for (int j = 0; j < nb && !ge; j++) { ge = L(ci, &cur[j]); ci = (ci + 1) % nc; }
++                if (!ge) ge = XC.Flush(g.qp);
++                drain(prev, prevm); prev.swap(cur); prevm = meas && ph.load() == 1;
++            }
++            if (!hang) drain(prev, false);
++        });
++    }
++    void stop() { ph = 2; if (t.joinable()) t.join(); }
++};
++void r87g(Gpu * gp, Out & o, const std::string & dir) {
++    using z86::bq8; using z86::TR; using z86::KB;
++    int idok = 0; { Aff aff; pin_cpus({ 4 }); g87::ident(o, idok); }
++    // the image: Z's (22 x 11008 x 4096 Q4_0 = 558 MB, file-backed, page cache dropped), plus realistic scales where K1g G 4 and G 8 keep them
++    constexpr long copies = 22; const size_t img_b = (size_t) copies * 11008 * (4096 / 32) * 18;
++    struct statvfs sv; const double free_gb = statvfs(dir.c_str(), &sv) == 0 ? (double) sv.f_bavail * sv.f_frsize / 1e9 : -1;
++    if (free_gb >= 0 && free_gb < img_b / 1e9 + 0.5) { o.line("r87 g cold error=free_storage free_gb=%.2f need_gb=%.2f", free_gb, img_b / 1e9 + 0.5); return; }
++    const std::string path = dir + "/r87g-image.bin"; const auto t0 = clk::now();
++    int fd = open(path.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0600);
++    if (fd < 0) { o.line("r87 g cold error=open errno=%d", errno); return; }
++    {   d84::G g; const size_t piece = (size_t) 11008 * 128 * 18; std::vector<uint8_t> m(piece); bool ok = true;   // 25.4 MB, a multiple of 8 x KB
++        for (long cp = 0; cp < copies && ok; cp++) {
++            z86::fill_both(m.data(), m.size(), g);
++            for (int G : { 4, 8 }) for (size_t i = 0; i + (size_t) G * KB <= m.size(); i += (size_t) G * KB) for (int r = 0; r < G * TR; r++) { const uint16_t h = z86::real_h(g); memcpy(&m[i + 2 * r], &h, 2); }
++            const uint8_t * p = m.data(); size_t left = m.size();
++            while (left && ok) { const ssize_t k = write(fd, p, left); if (k <= 0) ok = false; else { p += k; left -= (size_t) k; } }
++        }
++        if (!ok) { o.line("r87 g cold error=write errno=%d", errno); close(fd); unlink(path.c_str()); return; } }
++    const int fs = fsync(fd); int fa = -1;
++#if defined(__linux__)
++    fa = posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
++#endif
++    const double wr_s = secs(t0, clk::now());
++    void * mp = mmap(nullptr, img_b, PROT_READ, MAP_SHARED, fd, 0); const int me = errno;
++    close(fd); unlink(path.c_str());
++    if (mp == MAP_FAILED) { o.line("r87 g cold error=mmap errno=%d", me); return; }
++    const uint8_t * img = (const uint8_t *) mp; const std::string dn = d84::ddr_node();
++    // the GPU row kernel for the beside cells (block P's matrix and copies)
++    GpuK GK; std::vector<GMat> rg; XIn xr; H gdst = nullptr; PF pf; int nbat = 1; const int GM = 11008, GKd = 4096; const double gtb = (double) GM * GKd / 2 + (double) GM * (GKd / 32) * 2;
++    bool gpu = gp != nullptr; cl_int ge = 0;
++    if (gpu) {
++        Gpu & g = *gp; GK.make(g, o, dir, false); QM m; make_qm(m, GM, GKd, 4600, true, false); rg.resize(NC46);
++        for (int c = 0; c < NC46 && !ge && GK.row(); c++) ge = up(g, rg[c], m.row);
++        const std::vector<float> x = xin(GKd, 1); if (!ge) ge = xin_img(g, xr, x); if (!ge) gdst = buf(g, (size_t) GM * 4, nullptr, ge);
++        if (!ge && GK.row()) pf = preflight(g, [&](const GL & l, H * ev) { return lrow(g, GK.row(), rg[0], xr, gdst, (int) l.n, nullptr, ev); }, kept(x, 1.0));
++        nbat = std::max(1, std::min(8, (int)(cap_us() / std::max(pf.proj, 1.0))));
++        o.line("r87 g gpu row=%d pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d batch=%d", GK.row() ? 1 : 0, pf.us, pf.proj, cap_us(), pf.trip, pf.hang, ge ? ge : pf.err, nbat);
++        gpu = GK.row() && !ge && !pf.trip && !pf.hang;
++    }
++    o.line("r87 g cold image bytes=%zu write_s=%.1f fsync=%d fadvise_dontneed=%d free_gb=%.2f ddr_node=%s id_ok=%d gpu=%d test=%s", img_b, wr_s, fs, fa, free_gb, dn.empty() ? "none" : dn.c_str(), idok,
++           gpu ? 1 : 0, test().text.c_str());
++    static const char * const KN[5] = { "read", "b1s", "k1", "k1g", "k1gpf" };
++    bool hung = false;
++    struct Shape { const char * id; int K, G; };
++    const Shape SH[2] = { { "tall", 4096, 8 }, { "wide", 11008, 4 } };
++    const int CORD[4][2] = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 1, 0 } };   // (shape, beside): tall alone, tall gpu, wide gpu, wide alone
++    for (const auto & cc : CORD) {
++        if (hung) break;
++        const Shape & S = SH[cc[0]]; const bool bes = cc[1] != 0;
++        if (bes && !gpu) { o.line("r87 g cell shape=%s cond=gpu void=nogpu", S.id); continue; }
++        const int N = S.K, nb = N / 32; const size_t rb = (size_t) nb * 18; const long rows = (long)(img_b / rb), tiles = rows / TR;
++        std::vector<bq8> x(nb); z86::x06(x.data(), nb); const d84::block_q8_0 * y = (const d84::block_q8_0 *) x.data();
++        long kept = 0; for (auto & b : x) for (int j = 0; j < 32; j++) kept += b.qs[j] != 0;
++        const double tb_strip = z86::strip_bytes(x.data(), nb, tiles), frac = tb_strip / (double) img_b;
++        std::vector<float> out[5]; for (auto & v : out) v.assign(rows, 0.f);
++        o.line("r87 g shape id=%s k=%d rows=%ld tiles=%ld G=%d kept=%ld keep=%.4f touched_strip=%.0f frac=%.4f ideal=%.4f cond=%s", S.id, N, rows, tiles, S.G, kept, (double) kept / N, tb_strip, frac,
++               1.0 / frac, bes ? "gpu" : "alone");
++        std::atomic<long> next{0}; int kind = 0;
++        auto work = [&](int) {
++            const int k = kind;
++            if (k >= 2) {   // 8-tile chunks (whole groups for G 4 and 8)
++                const long nch = (tiles + 7) / 8;
++                for (long ch; (ch = next.fetch_add(1)) < nch;) {
++                    const long a = ch * 8, b = std::min(tiles, a + 8);
++                    if (k == 2) z86::p1_k1(img + (size_t) a * nb * KB, (int)((b - a) * TR), N, x.data(), out[2].data() + a * TR, 0, 1);
++                    else (k == 3 ? g87::k1g0 : g87::k1g1)(img, (int) tiles, N, x.data(), out[k].data(), (int) a, (int) b, S.G);
++                }
++            } else {
++                std::vector<int32_t> c(4 * nb); std::vector<float> dy(nb); if (k == 1) d84::prep(N, y, c.data(), dy.data(), d84::MAGIC);
++                const long nch = (rows + 15) / 16;
++                for (long ch; (ch = next.fetch_add(1)) < nch;) d84::rows_k(k == 1 ? 2 : 3, N, img, rb, ch * 16, std::min(rows, (ch + 1) * 16), y, c.data(), dy.data(), out[k].data());
++            }
++        };
++        Aff aff; pin_cpus({ 0, 1, 2, 3 });
++        double gsum[5] = { 0, 0, 0, 0, 0 }; int gcnt[5] = { 0, 0, 0, 0, 0 };
++        static const int ORD[10] = { 0, 1, 2, 3, 4, 4, 3, 2, 1, 0 };
++        for (int pos = 0; pos < 10 && !hung; pos++) for (int att = 0; att < 2 && !hung; att++) {
++            kind = ORD[pos]; Pool P({ 4, 5, 6, 7 }, work);
++            const double tb = kind >= 2 ? tb_strip : (double) img_b;
++            std::unique_ptr<Feed87> F;
++            if (bes) { Gpu & g = *gp; F.reset(new Feed87(g, [&](int i, H * ev) { return lrow(g, GK.row(), rg[i], xr, gdst, GKd, nullptr, ev); }, NC46, nbat)); F->start(); }
++            const auto w0 = clk::now(); while (secs(w0, clk::now()) < 1.0) { next = 0; P.pass(); }
++            Mhz mz; std::string cap4, cap7, cur4, cur7, ddr; auto add = [](std::string & s, long v) { s += (s.empty() ? "" : "/") + std::to_string(v); };
++            auto sample = [&] { add(cap4, d84::cap_of(4)); add(cap7, d84::cap_of(7)); add(cur4, d84::mhz_of(4)); add(cur7, d84::mhz_of(7)); if (!dn.empty()) { int e = 0; add(ddr, rd1(dn.c_str(), e)); } };
++            std::fill(P.offp.begin(), P.offp.end(), 0);
++            rusage r0, r1; getrusage(RUSAGE_SELF, &r0); sample(); Samp sm; Therm th; sm.start(); if (F) F->ph = 1;
++            const auto a = clk::now(); double tot = 0, last = 0; long passes = 0;
++            while ((tot = secs(a, clk::now())) < 3.0 || passes < 3) { next = 0; P.pass(); passes++; mz.sample(); if (secs(a, clk::now()) - last >= 1.0) { last = secs(a, clk::now()); sample(); } }
++            tot = secs(a, clk::now()); if (F) F->stop(); sm.end(); sample(); getrusage(RUSAGE_SELF, &r1);
++            const int id = kind >= 3 ? idok : -1;   // the image is two different matrices under the two layouts: K1g's identity is ident()'s
++            const bool pl = P.placed(); hung |= F && F->hang;
++            const char * vd = !pl ? "placement" : F && F->hang ? "hang" : F && F->trip ? "cap" : F && F->ge ? "err" : id == 0 ? "identity" : "0";
++            const double gbs = passes * tb / tot / 1e9;
++            o.line("r87 g cell shape=%s cond=%s pos=%d kern=%s attempt=%d G=%d gbs=%.3f passes=%ld secs=%.3f bytes_per_pass=%.0f gpu_gbs=%.2f gpu_dev_gbs=%.2f gpu_launches=%ld gpu_max_us=%.1f "
++                   "cap4_s=%s cap7_s=%s cur4_s=%s cur7_s=%s ddr_cur_freq=%s mhz_range=%s majflt=%ld minflt=%ld pins=%s d_thr=%s off_passes=%s id_ok=%d trip=%d hang=%d void=%s %s",
++                   S.id, bes ? "gpu" : "alone", pos, KN[kind], att, S.G, gbs, passes, tot, tb, F ? F->gn * gtb / tot / 1e9 : -1, F && F->gdev > 0 ? F->gn * gtb / F->gdev / 1e3 : -1, F ? F->gn : 0L,
++                   F ? F->gmax : -1, cap4.c_str(), cap7.c_str(), cur4.c_str(), cur7.c_str(), dn.empty() ? "null" : ddr.c_str(), mz.str().c_str(), r1.ru_majflt - r0.ru_majflt,
++                   r1.ru_minflt - r0.ru_minflt, P.pinstr().c_str(), P.thrstr().c_str(), P.offstr().c_str(), id, F ? F->trip : 0, F ? F->hang : 0, vd, clk46(sm, th).c_str());
++            if (!strcmp(vd, "0")) { gsum[kind] += gbs; gcnt[kind]++; }
++            if (pl) break;
++        }
++        // the lines: touched-byte rates of the ABBA pair; K1g / K1; returned share against the ideal 1 / frac (dense = b1s on the same bytes)
++        double r[5]; for (int k = 0; k < 5; k++) r[k] = gcnt[k] ? gsum[k] / gcnt[k] : -1;
++        const double bestg = std::max(r[3], r[4]); const char * bk = r[4] >= r[3] ? "k1gpf" : "k1g";
++        const double spd = r[1] > 0 && bestg > 0 ? bestg / r[1] / frac : -1, k1s = r[1] > 0 && r[2] > 0 ? r[2] / r[1] / frac : -1;
++        o.line("r87 g sum shape=%s cond=%s G=%d read=%.3f b1s=%.3f k1=%.3f k1g=%.3f k1gpf=%.3f n=%d/%d/%d/%d/%d frac=%.4f ideal=%.4f best=%s best_over_k1=%.3f speedup_vs_b1s=%.3f k1_speedup_vs_b1s=%.3f "
++               "ret_rate=%.3f ret_skip=%.3f", S.id, bes ? "gpu" : "alone", S.G, r[0], r[1], r[2], r[3], r[4], gcnt[0], gcnt[1], gcnt[2], gcnt[3], gcnt[4], frac, 1.0 / frac, bk,
++               r[2] > 0 && bestg > 0 ? bestg / r[2] : -1, spd, k1s, r[1] > 0 && bestg > 0 ? bestg / r[1] : -1, spd > 0 ? (1.0 - 1.0 / spd) / (1.0 - frac) : -1);
++    }
++    if (hung) o.line("r87 g hang block_stopped=1");
++    if (gp && !hung) { for (auto & m : rg) release(*gp, m); rel(*gp, xr.img); rel(*gp, xr.b); rel(*gp, gdst); }
++    if (gp) GK.release(*gp);
++    munmap(mp, img_b);
++}
++
++// ---- r87z: zigzag-form GPU column kernel (E32-3). Recipe: arXiv 2511.04477 v1 (HTML, read 2026-12-25), sections 4.1.2 (column
++// superblocks of 256 rows stored row-major), 4.2.2 (per superblock row, n1 work-groups of n2 sub-groups split the columns, partials
++// reduced after the loop, no global atomics) and 4.2.3 (a compact index list of the active columns built before the kernel, split
++// evenly over the n1 x n2 sub-groups). Adreno guidance: Qualcomm 80-NB295-11 Rev. C (sections 6.3 / 7.2.2: 128-bit vector loads per
++// work item beat coalesced 16-bit loads; 7.1.5.3 / Table 7-2: buffers bypass the L1 on most Adreno GPUs; 6.5: local memory and
++// barriers have a cost, so one barrier per work-group). Adapted to Q4_0 (the paper uses a requantised Q4_K whose superblock scale is
++// per column; Q4_0 keeps one fp16 scale per row and 32 columns, so the scales stay row-grouped and are read once per strip change):
++//  - weights zq: plain buffer, uint4 per (superblock row R, column c, row set rs): rows 256 R + 32 rs .. + 31, word w bits 4q = row
++//    32 rs + 8 w + q (S2's 8-row word, four of them); a column of a superblock is 128 contiguous bytes;
++//  - scales zd: plain buffer of halves, [R][strip][256 rows];
++//  - kept list (col, xk) built on the CPU (as S2's), split evenly: worker w of NW = N1 x NSG x 8 takes entries [n w / NW, n (w+1) / NW);
++//    a worker is 8 lanes (one row set each) of one sub-group; a lane keeps 32 float sums;
++//  - per work-group the NSG x 8 worker sums of each row are added in worker order in local memory (one barrier); with N1 > 1 a second
++//    kernel adds the N1 partial rows in order (two dispatches per gemv; the device time is START(first) to END(second)).
++// Product as S2's: weight = (half)(q - 8) * scale rounded to half, then mad(weight, x, sum). Its order is not S2's (S2 sums strips
++// g, g + 4, ... per sub-group), so it cannot equal S2 bit for bit; it is compared bit for bit with a CPU emulation of its own order
++// (mode 2: product and sum rounded apart; mode 1: fma), and by error with S2 and float64. ZZ_BROKEN: each worker walks its entries
++// backwards (same terms, other order): must differ from the emulation.
++const char * const SRC_ZZ = R"r87cl(
++#pragma OPENCL FP_CONTRACT OFF
++#ifndef NSG
++#define NSG 2
++#endif
++#ifndef N1
++#define N1 1
++#endif
++#ifdef HOST_SHIM
++#define SCALE_T ushort
++#define SC8_T float8
++static inline float8 load_sc(global const ushort * d) { return vload_half8(0, (global const half *) d); }
++static inline float hprod(int qm8, float s) { ushort h; float p = (float) qm8 * s; vstore_half_rte(p, 0, (half *) &h); return vload_half(0, (half *) &h); }
++#define WQ(u, q, s) hprod((int)(((u) >> (4 * q)) & 15u) - 8, s)
++#else
++#pragma OPENCL EXTENSION cl_khr_fp16 : enable
++#define SCALE_T half
++#define SC8_T half8
++static inline half8 load_sc(global const half * d) { return vload8(0, d); }
++#define WQ(u, q, s) (float)((half)((int)(((u) >> (4 * q)) & 15u) - 8) * (s))
++#endif
++#define ST8(a, u, sc, xv) \
++    a.s0 = mad(WQ(u, 0, sc.s0), xv, a.s0); a.s1 = mad(WQ(u, 1, sc.s1), xv, a.s1); a.s2 = mad(WQ(u, 2, sc.s2), xv, a.s2); a.s3 = mad(WQ(u, 3, sc.s3), xv, a.s3); \
++    a.s4 = mad(WQ(u, 4, sc.s4), xv, a.s4); a.s5 = mad(WQ(u, 5, sc.s5), xv, a.s5); a.s6 = mad(WQ(u, 6, sc.s6), xv, a.s6); a.s7 = mad(WQ(u, 7, sc.s7), xv, a.s7);
++__kernel void kernel_gemv_zz_q4_0_f32(global const uint4 * zq, global const SCALE_T * zd, global const int * col, global const float * xk, int n,
++                                      global float * dst, int K, int M) {
++    const uint grp = get_group_id(0), R = grp / N1, n1 = grp % N1;
++    const uint lid = get_local_id(0), g = get_local_id(1), rs = lid & 7u, cs = lid >> 3;
++    const int w = (int)((n1 * NSG + g) * 8u + cs), NW = N1 * NSG * 8;
++    const int a = (int)(((long) n * w) / NW), b = (int)(((long) n * (w + 1)) / NW);
++    const uint NBK = (uint) K / 32u;
++    float8 a0 = (float8)(0.0f), a1 = (float8)(0.0f), a2 = (float8)(0.0f), a3 = (float8)(0.0f);
++    SC8_T s0 = (SC8_T)(0), s1 = (SC8_T)(0), s2 = (SC8_T)(0), s3 = (SC8_T)(0); int cur = -1;
++#ifndef ZZ_BROKEN
++    for (int j = a; j < b; j++) {
++#else
++    for (int j = b - 1; j >= a; j--) {
++#endif
++        const int c = col[j]; const float xv = xk[j]; const int s = c >> 5;
++        if (s != cur) {
++            cur = s; global const SCALE_T * d = zd + ((size_t) R * NBK + (uint) s) * 256u + rs * 32u;
++            s0 = load_sc(d); s1 = load_sc(d + 8); s2 = load_sc(d + 16); s3 = load_sc(d + 24);
++        }
++        const uint4 u = zq[((size_t) R * (uint) K + (uint) c) * 8u + rs];
++        ST8(a0, u.x, s0, xv) ST8(a1, u.y, s1, xv) ST8(a2, u.z, s2, xv) ST8(a3, u.w, s3, xv)
++    }
++    __local float red[NSG * 8 * 256];
++    const uint wl = g * 8u + cs, rb = wl * 256u + rs * 32u;
++    vstore8(a0, 0, red + rb); vstore8(a1, 0, red + rb + 8); vstore8(a2, 0, red + rb + 16); vstore8(a3, 0, red + rb + 24);
++    barrier(CLK_LOCAL_MEM_FENCE);
++    for (uint r = g * 64u + lid; r < 256u; r += 64u * NSG) {
++        float v = red[r];
++        for (int q = 1; q < NSG * 8; q++) v += red[q * 256 + r];
++        dst[(size_t) n1 * (uint) M + R * 256u + r] = v;
++    }
++}
++// N1 > 1: out[r] = ((p[0][r] + p[1][r]) + p[2][r]) + ...
++__kernel void kernel_zz_reduce(global const float * p, global float * dst, int M) {
++    const uint r = get_global_id(0); if (r >= (uint) M) return;
++    float v = p[r];
++    for (int q = 1; q < N1; q++) v += p[(size_t) q * (uint) M + r];
++    dst[r] = v;
++}
++)r87cl";
++namespace zz87 {
++struct ZM { H q = nullptr, d = nullptr; };
++// the layouts from QM's rows
++void lay(const QM & m, std::vector<uint32_t> & zq, std::vector<uint16_t> & zd) {
++    const int NR = m.M / 256; zq.assign((size_t) NR * m.K * 32, 0); zd.assign((size_t) NR * m.NB * 256, 0);
++    for (int R = 0; R < NR; R++) for (int c = 0; c < m.K; c++) for (int rs = 0; rs < 8; rs++) for (int w = 0; w < 4; w++) {
++        uint32_t u = 0; for (int q = 0; q < 8; q++) u |= (uint32_t) m.nib(256 * R + 32 * rs + 8 * w + q, c) << (4 * q);
++        zq[(((size_t) R * m.K + c) * 8 + rs) * 4 + w] = u;
++    }
++    for (int R = 0; R < NR; R++) for (int s = 0; s < m.NB; s++) for (int r = 0; r < 256; r++) zd[((size_t) R * m.NB + s) * 256 + r] = m.scl(256 * R + r, s);
++}
++// CPU emulation of the kernel's order (mode 1 fma, 2 product and sum rounded apart); bad: each worker backwards
++std::vector<float> emu(const QM & m, const KL & L, int n1, int nsg, int mode, bool bad = false) {
++    const int n = (int) L.col.size(), NW = n1 * nsg * 8, NR = m.M / 256; std::vector<float> y(m.M), part((size_t) n1 * m.M);
++    std::vector<float> p(NW);
++    for (int R = 0; R < NR; R++) for (int r = 0; r < 256; r++) {
++        const int row = 256 * R + r;
++        for (int w = 0; w < NW; w++) {
++            const int a = (int)(((long) n * w) / NW), b = (int)(((long) n * (w + 1)) / NW); float s = 0.0f;
++            for (int k = 0; k < b - a; k++) {
++                const int j = bad ? b - 1 - k : a + k; const int c = L.col[j];
++                const float wq = f16(h16((float)(m.nib(row, c) - 8) * f16(m.scl(row, c / 32))));
++                if (mode == 1) s = fmaf(wq, L.xk[j], s); else { const float pr = wq * L.xk[j]; s = s + pr; }   // two statements: no contraction
++            }
++            p[w] = s;
++        }
++        for (int q1 = 0; q1 < n1; q1++) { float v = p[q1 * nsg * 8]; for (int q = 1; q < nsg * 8; q++) v += p[q1 * nsg * 8 + q]; part[(size_t) q1 * m.M + row] = v; }
++        float v = part[row]; for (int q1 = 1; q1 < n1; q1++) v += part[(size_t) q1 * m.M + row]; y[row] = v;
++    }
++    return y;
++}
++} // namespace zz87
++// timed loop for kernels of one or more dispatches: batches inside the cap (from the pre-flight projection), deadline on the last event
++// of each batch; per launch device time = END(last dispatch) - START(first); every dispatch checked against the cap
++struct T87 { double p50 = -1, mean = -1, max_us = 0; int trip = 0, hang = 0, nb = 1; cl_int err = 0; };
++T87 timed87(Gpu & g, const std::function<cl_int(int, std::vector<H> &)> & L, double proj_us) {
++    T87 r; const double cap = cap_us(); r.nb = std::max(1, std::min(20, proj_us > 0 ? (int)(cap / proj_us) : 1)); std::vector<double> d;
++    for (int i = 0; i < WARM46 + TIMED46 && !r.err && !r.trip && !r.hang; i += r.nb) {
++        const int k = std::min(r.nb, WARM46 + TIMED46 - i); std::vector<std::vector<H>> ev(k);
++        for (int j = 0; j < k && !r.err; j++) r.err = L((i + j) % NC46, ev[j]);
++        if (!r.err) r.err = XC.Flush(g.qp);
++        for (int j = k - 1; j >= 0 && !r.err; j--) if (!ev[j].empty()) { const cl_int s = spin_ev(ev[j].back()); if (s == EV_DL) r.hang = 1; else if (s < 0) r.err = s; break; }
++        if (r.hang) return r;
++        for (int j = 0; j < k; j++) {
++            for (H e : ev[j]) { const double t = evs(g, e) * 1e6; r.max_us = std::max(r.max_us, t); if (t > cap) r.trip = 1; }
++            if (!ev[j].empty() && i + j >= WARM46) { const uint64_t a = pt87(g, ev[j].front(), 0x1282), b = pt87(g, ev[j].back(), 0x1283); if (b > a) d.push_back((b - a) * 1e-3); }
++            for (H e : ev[j]) g.cl.ReleaseEvent(e);
++        }
++    }
++    if (!d.empty()) { r.mean = mean87(d); r.p50 = p_of(d, 0.5); }
++    return r;
++}
++void r87z(Gpu & g, Out & o, const std::string & dir) {
++    Therm th; Test & T = test(); GpuK G; G.make(g, o, dir, false);
++    const H krow = G.row(); KI is2 = kinfo(g, o, "s2", G.ks2); const int sg = G.ks2 ? s2_subgroup(g, o, dir, is2) : -1;
++#if defined(VOLLIE_R46_HOST_TEST)
++    const std::string base = "-cl-std=CL1.2 -DHOST_SHIM";
++#else
++    const std::string base = "-cl-std=CL2.0";
++#endif
++    o.line("r87 z src kern=zz bytes=%zu sha256=%s", strlen(SRC_ZZ), sha256(SRC_ZZ).c_str());
++    struct ZK { const char * id; int n1, nsg; bool bad; P46 p; H k = nullptr, kr = nullptr; };
++    std::vector<ZK> zk = { { "zz1", 1, 2, false, {} }, { "zz4", 4, 2, false, {} }, { "zz1bad", 1, 2, true, {} } };
++    for (ZK & z : zk) {
++        const std::string op = base + " -DN1=" + std::to_string(z.n1) + " -DNSG=" + std::to_string(z.nsg) + (z.bad ? " -DZZ_BROKEN" : "");
++        z.p = build(g, o, dir, z.id, SRC_ZZ, op.c_str()); z.k = kern(g, z.p, "kernel_gemv_zz_q4_0_f32"); if (z.n1 > 1) z.kr = kern(g, z.p, "kernel_zz_reduce");
++        size_t wg = 0; if (z.k) g.cl.GetKernelWorkGroupInfo(z.k, g.dev, 0x11B0, sizeof wg, &wg, nullptr);
++        o.line("r87 z kinfo kern=%s built=%d wg_max=%zu need=%d", z.id, z.k ? 1 : 0, wg, 64 * z.nsg);
++        if (z.k && wg < (size_t)(64 * z.nsg)) { o.line("r87 z void kern=%s reason=wg_max", z.id); g.cl.ReleaseKernel(z.k); z.k = nullptr; }
++    }
++    if (T.kbad == "zz") std::swap(zk[0].k, zk[2].k);   // host hook (never set by the app): the broken form in zz1's place
++    o.line("r87 z setup cap_us=%.0f copies=%d warm=%d timed=%d keep=0.6 s2_sg=%d row=%d test=%s", cap_us(), NC46, WARM46, TIMED46, sg, krow ? 1 : 0, T.text.c_str());
++    bool hung = false; cl_int e = 0; int idok = 1;
++    const int shapes[2][2] = { { 11008, 4096 }, { 4096, 11008 } };
++    for (int si = 0; si < 2 && !e && !hung && krow; si++) {
++        const int M = shapes[si][0], Kd = shapes[si][1]; QM m; const auto t0 = clk::now(); make_qm(m, M, Kd, 8700 + si, true, false);
++        std::vector<uint32_t> zqv; std::vector<uint16_t> zdv; zz87::lay(m, zqv, zdv);
++        std::vector<GMat> rg(NC46); std::vector<H> sq(NC46, nullptr), sd(NC46, nullptr), sim(NC46, nullptr), zq(NC46, nullptr), zd(NC46, nullptr);
++        for (int c = 0; c < NC46 && !e; c++) {
++            e = up(g, rg[c], m.row);
++            if (!e) sq[c] = buf(g, m.sq.size() * 4, m.sq.data(), e); if (!e) sd[c] = buf(g, m.sd.size() * 2, m.sd.data(), e); if (!e) sim[c] = s2img(g, sq[c], m.sq.size(), e);
++            if (!e) zq[c] = buf(g, zqv.size() * 4, zqv.data(), e); if (!e) zd[c] = buf(g, zdv.size() * 2, zdv.data(), e);
++        }
++        H dst = e ? nullptr : buf(g, (size_t) M * 4, nullptr, e), part = e ? nullptr : buf(g, (size_t) 4 * M * 4, nullptr, e);
++        const double dense = (double) M * Kd / 2 + (double) M * (Kd / 32) * 2;
++        o.line("r87 z shape m=%d k=%d setup_s=%.1f zz_mb=%.2f err=%d", M, Kd, secs(t0, clk::now()), (zqv.size() * 4 + zdv.size() * 2) / 1e6, e);
++        for (int seed = 1; seed <= 3 && !e && !hung; seed++) {
++            const std::vector<float> x = xin(Kd, seed); const KL L1 = kept(x, 1.0), L6 = kept(x, 0.6); GL g1, g6; e = mkgl(g, g1, L1); if (!e) e = mkgl(g, g6, L6);
++            XIn xr; if (!e) e = xin_img(g, xr, x); if (e) { o.line("r87 z error=inputs err=%d", e); break; }
++            auto LZ = [&](const ZK & z, int i, const GL & l, std::vector<H> & ev) -> cl_int {
++                H out = z.n1 > 1 ? part : dst; const int n = (int) l.n; cl_int r = 0; cl_uint a = 0;
++                r |= g.cl.SetKernelArg(z.k, a++, sizeof(H), &zq[i]); r |= g.cl.SetKernelArg(z.k, a++, sizeof(H), &zd[i]); r |= g.cl.SetKernelArg(z.k, a++, sizeof(H), &l.col);
++                r |= g.cl.SetKernelArg(z.k, a++, sizeof(H), &l.xk); r |= g.cl.SetKernelArg(z.k, a++, 4, &n); r |= g.cl.SetKernelArg(z.k, a++, sizeof(H), &out);
++                r |= g.cl.SetKernelArg(z.k, a++, 4, &Kd); r |= g.cl.SetKernelArg(z.k, a++, 4, &M); if (r) return r;
++                const size_t gws[2] = { (size_t) 64 * (M / 256) * z.n1, (size_t) z.nsg }, lws[2] = { 64, (size_t) z.nsg }; H e1 = nullptr;
++                r = g.cl.EnqueueNDRangeKernel(g.qp, z.k, 2, nullptr, gws, lws, 0, nullptr, &e1); if (e1) ev.push_back(e1); if (r || z.n1 == 1) return r;
++                r |= g.cl.SetKernelArg(z.kr, 0, sizeof(H), &part); r |= g.cl.SetKernelArg(z.kr, 1, sizeof(H), &dst); r |= g.cl.SetKernelArg(z.kr, 2, 4, &M); if (r) return r;
++                const size_t g2 = (size_t)((M + 63) / 64) * 64, l2 = 64; H e2 = nullptr; r = g.cl.EnqueueNDRangeKernel(g.qp, z.kr, 1, nullptr, &g2, &l2, 0, nullptr, &e2); if (e2) ev.push_back(e2); return r;
++            };
++            // one launch for the numerics, after its pre-flight (0029: a prefix of the kept list, projection inside the cap)
++            std::map<std::string, PF> pfm;
++            auto pfz = [&](const ZK & z, const KL & L) -> const PF & {
++                const std::string key = std::string(z.id) + (L.keep < 1 ? "6" : "1"); auto it = pfm.find(key); if (it != pfm.end()) return it->second;
++                PF f = preflight(g, [&](const GL & l, H * ev) { std::vector<H> v; const cl_int r = LZ(z, 0, l, v); if (!v.empty()) { *ev = v.back(); for (size_t i = 0; i + 1 < v.size(); i++) g.cl.ReleaseEvent(v[i]); } return r; }, L);
++                hung |= f.hang != 0;
++                o.line("r87 z pf m=%d k=%d seed=%d kern=%s keep=%.1f stage=%d pf_cols=%zu pf_us=%.2f proj_us=%.1f cap_us=%.0f trip=%d hang=%d err=%d", M, Kd, seed, z.id, L.keep, f.stage, f.cols, f.us, f.proj,
++                       cap_us(), f.trip, f.hang, f.err);
++                return pfm[key] = f;
++            };
++            auto numz = [&](const ZK & z, const KL & L, const GL & l) -> std::vector<float> {
++                if (!z.k || hung) return {}; const PF & f = pfz(z, L); if (f.trip || hung) return {};
++                std::vector<H> v; cl_int r = LZ(z, 0, l, v); if (!r) r = XC.Flush(g.qp);
++                if (!r && !v.empty()) { const cl_int s = spin_ev(v.back()); if (s == EV_DL) { hung = true; return {}; } if (s < 0) r = s; }
++                for (H ev : v) g.cl.ReleaseEvent(ev);
++                return r ? std::vector<float>(M, NAN) : rdback(g, dst, M);
++            };
++            std::vector<float> ys2;
++            {   const PF f = preflight(g, [&](const GL & l, H * ev) { return strip(g, G.ks2, sim[0], sd[0], l, dst, Kd, M, g.qp, ev); }, L6); hung |= f.hang != 0;
++                if (G.ks2 && sg == 64 && !f.trip && !hung) ys2 = once(g, [&](H * ev) { return strip(g, G.ks2, sim[0], sd[0], g6, dst, Kd, M, g.qp, ev); }, dst, M, hung); }
++            const std::vector<double> r64 = ref64(m, L6);
++            std::map<std::string, std::vector<float>> ec;   // emulations, by (n1, mode, bad, keep); identity on seed 1 only (CPU time)
++            auto em = [&](int n1, int nsg, int mode, bool bad, int kp) -> const std::vector<float> & {
++                const std::string k = std::to_string(n1) + "/" + std::to_string(mode) + "/" + (bad ? "b" : "f") + std::to_string(kp); auto it = ec.find(k); if (it != ec.end()) return it->second;
++                return ec[k] = zz87::emu(m, kp ? L6 : L1, n1, nsg, mode, bad); };
++            for (const ZK & z : zk) for (int kp = 0; kp < 2 && !hung && seed == 1; kp++) {
++                const KL & L = kp ? L6 : L1; const GL & gl = kp ? g6 : g1;
++                const std::vector<float> y = numz(z, L, gl); if (hung) { o.line("r87 z hang m=%d k=%d seed=%d at=id kern=%s", M, Kd, seed, z.id); break; }
++                const std::vector<float> & e2 = em(z.n1, z.nsg, 2, z.bad, kp), & e1 = em(z.n1, z.nsg, 1, z.bad, kp), & fw = em(z.n1, z.nsg, 2, false, kp);
++                const long m2 = y.empty() ? -1 : ndiff(y, e2), m1 = y.empty() ? -1 : ndiff(y, e1), mf = y.empty() ? -1 : ndiff(y, fw);
++                const double es2 = kp && !y.empty() && !ys2.empty() ? relerr(y, std::vector<double>(ys2.begin(), ys2.end())) : -1, e64 = kp && !y.empty() ? relerr(y, r64) : -1;
++                const char * mt = y.empty() ? "absent" : m2 == 0 ? "mode2" : m1 == 0 ? "mode1" : "none";
++                if (!z.bad && kp && strcmp(mt, "mode2") && strcmp(mt, "mode1")) idok = 0;
++                if (!z.bad && kp && !(e64 >= 0 && e64 <= 1e-3)) idok = 0;
++                o.line("r87 z id m=%d k=%d seed=%d kern=%s keep=%.1f kept=%zu mis_mode2=%ld mis_mode1=%ld %s=%s err_vs_s2=%.3e err_vs_f64=%.3e", M, Kd, seed, z.id, L.keep, L.col.size(), m2, m1,
++                       z.bad ? "caught" : "match", z.bad ? (mf > 0 ? "1" : y.empty() ? "-1" : "0") : mt, es2, e64);
++            }
++            // timing: row (dense), S2, zz1, zz4 at keep 0.6; pass 1 in this order, pass 2 reversed
++            struct C { const char * kn; int zi; };
++            const C cells[4] = { { "row", -1 }, { "s2", -1 }, { "zz1", 0 }, { "zz4", 1 } };
++            for (int pass = 1; pass <= 2 && !hung; pass++) for (int j = 0; j < 4 && !hung; j++) {
++                const C & c = cells[pass == 1 ? j : 3 - j]; const bool isz = c.zi >= 0, isrow = !strcmp(c.kn, "row");
++                const double tb = isrow ? dense : touched(m, L6, false);
++                const char * pre = isz ? (!zk[c.zi].k ? "absent" : nullptr) : isrow ? nullptr : (!G.ks2 ? "absent" : sg != 64 ? "subgroup" : nullptr);
++                if (pre) { o.line("r87 z cell m=%d k=%d seed=%d pass=%d kern=%s keep=0.6 dev_us_p50=-1 void=%s", M, Kd, seed, pass, c.kn, pre); continue; }
++                PF f; std::function<cl_int(int, std::vector<H> &)> L;
++                if (isz) { const ZK & z = zk[c.zi]; f = pfz(z, L6); L = [&, c](int i, std::vector<H> & v) { return LZ(zk[c.zi], i, g6, v); }; }
++                else if (isrow) { f = preflight(g, [&](const GL & l, H * ev) { return lrow(g, krow, rg[0], xr, dst, (int) l.n, nullptr, ev); }, L1);
++                                  L = [&](int i, std::vector<H> & v) { H ev = nullptr; const cl_int r = lrow(g, krow, rg[i], xr, dst, Kd, nullptr, &ev); if (ev) v.push_back(ev); return r; }; }
++                else { f = preflight(g, [&](const GL & l, H * ev) { return strip(g, G.ks2, sim[0], sd[0], l, dst, Kd, M, g.qp, ev); }, L6);
++                       L = [&](int i, std::vector<H> & v) { H ev = nullptr; const cl_int r = strip(g, G.ks2, sim[i], sd[i], g6, dst, Kd, M, g.qp, &ev); if (ev) v.push_back(ev); return r; }; }
++                hung |= f.hang != 0; if (hung) break;
++                if (f.trip) { o.line("r87 z cell m=%d k=%d seed=%d pass=%d kern=%s keep=%s proj_us=%.1f dev_us_p50=-1 trip=1 void=cap", M, Kd, seed, pass, c.kn, isrow ? "1.0" : "0.6", f.proj); continue; }
++                Samp s; s.start(); const T87 t = timed87(g, L, f.proj); s.end(); hung |= t.hang != 0;
++                const int idc = isz ? idok : -1;
++                const char * vd = t.hang ? "hang" : t.trip ? "cap" : t.err ? "err" : idc == 0 ? "identity" : "0";
++                o.line("r87 z cell m=%d k=%d seed=%d pass=%d kern=%s keep=%s kept=%zu touched_mb=%.3f dev_us_p50=%.2f dev_us_mean=%.2f gbs=%.2f proj_us=%.1f batch=%d max_us=%.1f trip=%d hang=%d err=%d id_ok=%d void=%s %s",
++                       M, Kd, seed, pass, c.kn, isrow ? "1.0" : "0.6", isrow ? (size_t) Kd : L6.col.size(), tb / 1048576.0, t.p50, t.mean, t.p50 > 0 ? tb / t.p50 / 1e3 : -1, f.proj, t.nb, t.max_us,
++                       t.trip, t.hang, t.err, idc, vd, clk46(s, th).c_str());
++            }
++            if (hung) o.line("r87 z hang block_stopped=1 m=%d k=%d seed=%d", M, Kd, seed);
++            rel(g, g1); rel(g, g6); rel(g, xr.img); rel(g, xr.b);
++        }
++        if (!hung) { for (auto & r : rg) release(g, r); for (int c = 0; c < NC46; c++) { rel(g, sim[c]); rel(g, sq[c]); rel(g, sd[c]); rel(g, zq[c]); rel(g, zd[c]); } rel(g, dst); rel(g, part); }
++    }
++    if (e) o.line("r87 z error=alloc err=%d", e);
++    o.line("r87 z sum id_ok=%d s2_sg=%d hang=%d", idok, sg, hung ? 1 : 0);
++    for (ZK & z : zk) { if (z.k) g.cl.ReleaseKernel(z.k); if (z.kr) g.cl.ReleaseKernel(z.kr); if (z.p.prg) g.cl.ReleaseProgram(z.p.prg); }
++    G.release(g);
++}
++void r87(Out & o, const char * blk, const char * dir) {
++    FILE * live = nullptr;
++    if (!o.tee && (live = fopen((std::string(dir) + "/x4-live-" + blk + ".txt").c_str(), "w"))) o.tee = live;
++    therm(o, blk, "before"); cond(o);
++    Gpu g; const bool ok = g.init(); if (!ok) o.line("r87 error=%s", g.err.c_str()); else { XC.load(g); info(g, o, "r87"); }
++    if (!strcmp(blk, "r87g")) r87g(ok ? &g : nullptr, o, dir);
++    else if (ok && !strcmp(blk, "r87s")) r87s(g, o, dir);
++    else if (ok) r87z(g, o, dir);
++    therm(o, blk, "after");
++    if (live) { o.tee = nullptr; fclose(live); }
++}
+ } // namespace r86
+ 
+ } // namespace
+@@ -8857,7 +9554,7 @@
+     static const char * const known[] = { "hdr", "p2", "p2d", "x1", "x2", "p1", "a", "l1", "l4", "l23", "l5", "l6", "l7", "anon34", "anon42", "x3b", "x3g", "x3c", "x3r",
+                                           "x4i", "x4a", "x4b", "x4f", "x4c", "x4d", "x4e", "x4m", "x4s", "x4r", "x4d_c", "x4e1_c", "x4e2_c", "x4e3_c", "x4k_c",
+                                           "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd", "t1",
+-                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31" };
++                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31", "r87s", "r87g", "r87z" };
+     bool ok = false; for (const char * k : known) ok |= !strcmp(block, k);
+     if (!ok) return -2;
+     if (!strncmp(block, "r46", 3)) { const char * k = getenv("VOLLIE_C3_R46_PROBE"); if (!k || strcmp(k, "1")) { out[0] = 0; return -1; } }   // 0027: its own knob
+@@ -8865,6 +9562,7 @@
+     if (!strcmp(block, "r84d") && !r46::d84::on()) { out[0] = 0; return -1; }   // 0033: its own knob
+     if (!strncmp(block, "r86", 3) && !r86::on()) { out[0] = 0; return -1; }   // 0036: its own knob
+     if (!strcmp(block, "l31") && !r86::l31on()) { out[0] = 0; return -1; }   // 0038: its own knob
++    if (!strncmp(block, "r87", 3) && !r86::r87on(block)) { out[0] = 0; return -1; }   // 0039: one knob per block
+     hdr(o);
+     if (!strcmp(block, "hdr")) {}
+     else if (!strcmp(block, "a")) r32::anchors(o);
+@@ -8887,7 +9585,10 @@
+     else if (!strcmp(block, "r84c")) r46::r84c(o, dir ? dir : ".");
+     else if (!strcmp(block, "r84d")) r46::r84d(o, dir ? dir : ".");
+     else if (!strncmp(block, "r86", 3)) r86::r86(o, block, dir ? dir : ".");
+-    else if (!strcmp(block, "l31")) r86::l31(o, dir ? dir : ".");
++    else if (!strcmp(block, "l31")) {   // 0039: l31's lines also go to <dir>/x4-live-l31.txt as they are printed, so a hung block keeps them
++        FILE * live = nullptr; if (!o.tee && (live = fopen((std::string(dir ? dir : ".") + "/x4-live-l31.txt").c_str(), "w"))) o.tee = live;
++        r86::l31(o, dir ? dir : "."); if (live) { o.tee = nullptr; fclose(live); } }
++    else if (!strncmp(block, "r87", 3)) r86::r87(o, block, dir ? dir : ".");
+     else p1(o, dir ? dir : ".");
+     o.line("%s end s=%.1f", block, secs(t0, clk::now()));
+     return (int) o.n;

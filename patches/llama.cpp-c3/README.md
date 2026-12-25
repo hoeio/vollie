@@ -487,3 +487,9 @@ none), `_SECS` (10), `_RES_SECS` (30); host hook `VOLLIE_C3_R86_TEST=kbad:l31`. 
 lines (hdr, r46a v2, r84d, r86k) equal the build without 0038; the broken control is caught in 12 of 12 configurations, and the injected
 `kbad:l31` gives `match=none` in 12 of 12; the NDK r28.2 arm64 `libllama.so` links. Not in any kit; the parser does not read it yet. Details:
 `campaigns/03-dense15-5pct/reports/memo-31-work/tom-lane31.md` Part C.
+
+## 0039-r87-probe.patch: blocks r87s, r87g, r87z (probe only, each off unless its own knob is `1`)
+
+On 0038. Changes only `src/llama-vollie-probe.cpp`. sha256 `8f6fbd2d38348d59f06ce96ca2d570e52f867341f13a31bd067f0d3bf8c9c7e2` (2026-12-25). `VOLLIE_C3_R87S`: four joins per GPU
+submission. `VOLLIE_C3_R87G`: K1g strips against K1, b1s and read, alone and beside the GPU row kernel. `VOLLIE_C3_R87Z`: zigzag-form GPU column kernel against S2 and
+the row kernel. *Host* checks only. Kit r54 = kit r52's series + 0038 + 0039. Details: `campaigns/03-dense15-5pct/reports/memo-32-work/tom-r87-probe.md`.
