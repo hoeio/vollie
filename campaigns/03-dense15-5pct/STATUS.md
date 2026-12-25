@@ -1502,3 +1502,14 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 **Update 2026-12-25 (lead, log row 149): the owner keeps the goal at 12 tok/s** (CAMPAIGN.md, end). The 7.0 proposal is dropped. Joint round memo-32 is open on the bottleneck, bytes per token against the bus: Bonnie prices what 12 requires and the best combinations (`reports/memo-32-work/bonnie-bottleneck32.md`), Ebony looks for ways to get more tokens or fewer bytes per pass (`reports/memo-32-work/ebony-bottleneck32.md`). The lane build stands; R87 (patch 0038) is pre-registered after memo-32, so that one kit can carry the cells it asks for.
 
 | 2026-12-25 | 149 (lead) | Owner: goal stays 12, research the bottleneck; memo-32 opened with two briefs. |
+
+**Update 2026-12-25 (lead, log row 150): memo-32 closed** ([memo-32](reports/memo-32-bottleneck.md)). All speeds *estimated*.
+
+- No known combination reaches 12 on all three: P under 0.001 (Bonnie), 0.002 to 0.01 (Ebony). The goal is unchanged.
+- The bottleneck is bytes and joins together. Llama-2 on the first lane build: 90.9 ms bytes, 25.6 joins, 18.4 the rest; 12 allows 83.3.
+- Nearest stack inside the budget without draft-type methods: 9.46 / 8.01 / 7.89, or 11.30 / 9.55 / 9.24 if four joins fit in one GPU submission.
+- Width 2 does not rescue Llama-2 (needs 1.66 tokens per pass, scored prompt gives 1.333, *host*); the lead withdraws the recommendation to reopen it.
+- **Next: R87**, one phone round: residency, single-submission joins, dense CPU rows and K1g beside the GPU, and a zigzag-form GPU column kernel if it is ready. Tom is writing patch 0039, the parser and the app wiring. The pre-registration comes before the kit.
+- Checked by the lead: Ebony's model output reproduces; Bonnie's 20-minute script is being rerun. **Waiting for the owner:** nothing now; a Hugging Face token when kit r54 is ready.
+
+| 2026-12-25 | 150 (lead) | memo-32 closed: no route to 12 at a useful probability; bytes and joins must fall together; R87 probe handed to Tom. |

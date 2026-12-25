@@ -1,0 +1,195 @@
+yi15-6b-q4_0.gguf
+
+[all body tensors] weights sampled 3.460e+08 (every 16th block)
+  nibble entropy: order 0 3.768 bits (per tensor 3.006 to 3.777); block-adaptive, side info charged 3.814
+  block scale: entropy 8.28 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.268 bits per weight = bytes x 0.948
+    lossless floor, order 0 + coded scale          4.027 bits per weight = bytes x 0.895
+    lossless floor, block-adaptive + coded scale   4.073 bits per weight = bytes x 0.905
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00755 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04410 of the energy =  5.84 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02733 of the energy =  3.62 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03343 of the energy =  4.43 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01982 of the energy =  2.62 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01473 of the energy =  1.95 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05461 of the energy =  7.23 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06813 of the energy =  9.02 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11389 of the energy = 15.08 x Q4_0's own
+
+[attention q k v o] weights sampled 7.550e+07 (every 16th block)
+  nibble entropy: order 0 3.760 bits (per tensor 3.006 to 3.777); block-adaptive, side info charged 3.801
+  block scale: entropy 8.62 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.260 bits per weight = bytes x 0.947
+    lossless floor, order 0 + coded scale          4.030 bits per weight = bytes x 0.895
+    lossless floor, block-adaptive + coded scale   4.070 bits per weight = bytes x 0.904
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00773 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04452 of the energy =  5.76 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02760 of the energy =  3.57 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03484 of the energy =  4.51 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01984 of the energy =  2.57 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01486 of the energy =  1.92 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05678 of the energy =  7.35 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06875 of the energy =  8.90 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11719 of the energy = 15.17 x Q4_0's own
+
+[ffn gate up] weights sampled 1.804e+08 (every 16th block)
+  nibble entropy: order 0 3.772 bits (per tensor 3.769 to 3.775); block-adaptive, side info charged 3.820
+  block scale: entropy 8.21 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.272 bits per weight = bytes x 0.949
+    lossless floor, order 0 + coded scale          4.028 bits per weight = bytes x 0.895
+    lossless floor, block-adaptive + coded scale   4.076 bits per weight = bytes x 0.906
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00747 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04382 of the energy =  5.86 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02717 of the energy =  3.64 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03284 of the energy =  4.39 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01978 of the energy =  2.65 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01464 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05369 of the energy =  7.18 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06773 of the energy =  9.06 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11248 of the energy = 15.05 x Q4_0's own
+
+[ffn down] weights sampled 9.018e+07 (every 16th block)
+  nibble entropy: order 0 3.767 bits (per tensor 3.744 to 3.774); block-adaptive, side info charged 3.815
+  block scale: entropy 8.14 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.267 bits per weight = bytes x 0.948
+    lossless floor, order 0 + coded scale          4.022 bits per weight = bytes x 0.894
+    lossless floor, block-adaptive + coded scale   4.069 bits per weight = bytes x 0.904
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00757 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04430 of the energy =  5.85 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02743 of the energy =  3.62 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03342 of the energy =  4.41 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01987 of the energy =  2.63 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01479 of the energy =  1.95 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05459 of the energy =  7.21 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06840 of the energy =  9.04 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11389 of the energy = 15.05 x Q4_0's own
+llama2-7b-q4_0.gguf
+
+[all body tensors] weights sampled 4.048e+08 (every 16th block)
+  nibble entropy: order 0 3.770 bits (per tensor 3.315 to 3.776); block-adaptive, side info charged 3.817
+  block scale: entropy 8.38 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.270 bits per weight = bytes x 0.949
+    lossless floor, order 0 + coded scale          4.032 bits per weight = bytes x 0.896
+    lossless floor, block-adaptive + coded scale   4.079 bits per weight = bytes x 0.906
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00750 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04389 of the energy =  5.85 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02721 of the energy =  3.63 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03303 of the energy =  4.41 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01978 of the energy =  2.64 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01466 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05397 of the energy =  7.20 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06782 of the energy =  9.05 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11285 of the energy = 15.05 x Q4_0's own
+
+[attention q k v o] weights sampled 1.342e+08 (every 16th block)
+  nibble entropy: order 0 3.766 bits (per tensor 3.315 to 3.776); block-adaptive, side info charged 3.809
+  block scale: entropy 8.72 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.266 bits per weight = bytes x 0.948
+    lossless floor, order 0 + coded scale          4.038 bits per weight = bytes x 0.897
+    lossless floor, block-adaptive + coded scale   4.082 bits per weight = bytes x 0.907
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00757 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04416 of the energy =  5.84 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02734 of the energy =  3.61 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03351 of the energy =  4.43 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01981 of the energy =  2.62 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01474 of the energy =  1.95 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05471 of the energy =  7.23 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06818 of the energy =  9.01 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11396 of the energy = 15.06 x Q4_0's own
+
+[ffn gate up] weights sampled 1.804e+08 (every 16th block)
+  nibble entropy: order 0 3.774 bits (per tensor 3.771 to 3.776); block-adaptive, side info charged 3.822
+  block scale: entropy 8.24 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.274 bits per weight = bytes x 0.950
+    lossless floor, order 0 + coded scale          4.032 bits per weight = bytes x 0.896
+    lossless floor, block-adaptive + coded scale   4.080 bits per weight = bytes x 0.907
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00742 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04356 of the energy =  5.87 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02702 of the energy =  3.64 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03257 of the energy =  4.39 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01973 of the energy =  2.66 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01455 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05324 of the energy =  7.17 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06734 of the energy =  9.07 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11172 of the energy = 15.05 x Q4_0's own
+
+[ffn down] weights sampled 9.018e+07 (every 16th block)
+  nibble entropy: order 0 3.768 bits (per tensor 3.739 to 3.774); block-adaptive, side info charged 3.816
+  block scale: entropy 8.14 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.268 bits per weight = bytes x 0.949
+    lossless floor, order 0 + coded scale          4.023 bits per weight = bytes x 0.894
+    lossless floor, block-adaptive + coded scale   4.070 bits per weight = bytes x 0.905
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00753 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04414 of the energy =  5.86 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02734 of the energy =  3.63 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03314 of the energy =  4.40 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01985 of the energy =  2.64 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01474 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05416 of the energy =  7.19 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06819 of the energy =  9.06 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11324 of the energy = 15.04 x Q4_0's own
+deepseek7b-q4_0.gguf
+
+[all body tensors] weights sampled 3.795e+08 (every 16th block)
+  nibble entropy: order 0 3.768 bits (per tensor 3.489 to 3.775); block-adaptive, side info charged 3.815
+  block scale: entropy 8.32 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.268 bits per weight = bytes x 0.948
+    lossless floor, order 0 + coded scale          4.028 bits per weight = bytes x 0.895
+    lossless floor, block-adaptive + coded scale   4.075 bits per weight = bytes x 0.906
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00754 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04417 of the energy =  5.86 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02736 of the energy =  3.63 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03321 of the energy =  4.41 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01985 of the energy =  2.63 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01475 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05427 of the energy =  7.20 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06824 of the energy =  9.05 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11343 of the energy = 15.05 x Q4_0's own
+
+[attention q k v o] weights sampled 1.258e+08 (every 16th block)
+  nibble entropy: order 0 3.764 bits (per tensor 3.489 to 3.775); block-adaptive, side info charged 3.810
+  block scale: entropy 8.62 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.264 bits per weight = bytes x 0.948
+    lossless floor, order 0 + coded scale          4.034 bits per weight = bytes x 0.896
+    lossless floor, block-adaptive + coded scale   4.079 bits per weight = bytes x 0.906
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00761 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04451 of the energy =  5.85 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02754 of the energy =  3.62 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03365 of the energy =  4.42 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01990 of the energy =  2.61 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01486 of the energy =  1.95 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05498 of the energy =  7.22 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06874 of the energy =  9.03 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11454 of the energy = 15.05 x Q4_0's own
+
+[ffn gate up] weights sampled 1.691e+08 (every 16th block)
+  nibble entropy: order 0 3.771 bits (per tensor 3.753 to 3.775); block-adaptive, side info charged 3.818
+  block scale: entropy 8.21 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.271 bits per weight = bytes x 0.949
+    lossless floor, order 0 + coded scale          4.027 bits per weight = bytes x 0.895
+    lossless floor, block-adaptive + coded scale   4.075 bits per weight = bytes x 0.906
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00748 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04390 of the energy =  5.87 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02721 of the energy =  3.64 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03289 of the energy =  4.39 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01980 of the energy =  2.65 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01466 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05376 of the energy =  7.18 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06784 of the energy =  9.07 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11261 of the energy = 15.05 x Q4_0's own
+
+[ffn down] weights sampled 8.454e+07 (every 16th block)
+  nibble entropy: order 0 3.767 bits (per tensor 3.720 to 3.774); block-adaptive, side info charged 3.814
+  block scale: entropy 8.12 bits per block (stored 16)
+    lossless floor, order 0 + fp16 scale           4.267 bits per weight = bytes x 0.948
+    lossless floor, order 0 + coded scale          4.021 bits per weight = bytes x 0.893
+    lossless floor, block-adaptive + coded scale   4.068 bits per weight = bytes x 0.904
+  Q4_0's own rounding noise if the source was uniform inside a step: 0.00754 of the weight energy (reference)
+    RTN8  Q4_0's rule at 8 levels (scale 2d, no search)     3.00+0.5 b/w, bytes x 0.778: added error 0.04422 of the energy =  5.86 x Q4_0's own
+    U8    8 uniform levels -4..3, best scale                3.00+0.5 b/w, bytes x 0.778: added error 0.02738 of the energy =  3.63 x Q4_0's own
+    U8r   8 uniform levels +-0.5..3.5, best scale           3.00+0.5 b/w, bytes x 0.778: added error 0.03319 of the energy =  4.40 x Q4_0's own
+    C8    8 companded levels, best exponent and scale       3.00+0.5 b/w, bytes x 0.778: added error 0.01988 of the energy =  2.64 x Q4_0's own
+    U11   11 levels -5..5 (two weights in 7 bits)           3.50+0.5 b/w, bytes x 0.889: added error 0.01477 of the energy =  1.96 x Q4_0's own
+    U6    6 levels +-0.5..2.5 (three weights in 8 bits)     2.67+0.5 b/w, bytes x 0.704: added error 0.05424 of the energy =  7.19 x Q4_0's own
+    U5    5 levels -2..2 (three weights in 7 bits)          2.33+0.5 b/w, bytes x 0.630: added error 0.06832 of the energy =  9.06 x Q4_0's own
+    U4    4 levels +-0.5, +-1.5                             2.00+0.5 b/w, bytes x 0.556: added error 0.11341 of the energy = 15.04 x Q4_0's own

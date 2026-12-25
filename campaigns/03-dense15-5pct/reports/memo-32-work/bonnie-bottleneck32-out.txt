@@ -1,0 +1,436 @@
+memo-32, Bonnie: what 12 tok/s needs, and the nearest stack. All tok/s, ms, GB *estimated*; inputs *device* / *host* as the memo says. Yi / Llama-2 / DeepSeek.
+self-test passed: memo-31's centre rows (b) 8.24 / 7.41 / 7.47, (c), (d) 9.30 / 8.15 / 8.05 at 2,150, (d) at 1,555, (b) with one launch per tensor
+
+== 0. the byte bound (arithmetic on *device* numbers) ==
+  bus sum 45.2 GB/s (R76, *device*)                                                        body only 14.52 / 12.41 / 13.24 | body + head 13.58 / 12.05 / 12.02 | resident file 13.57 / 12.05 / 12.01 tok/s
+  41.3 (R74)                                                                               body only 13.26 / 11.34 / 12.09 | body + head 12.41 / 11.01 / 10.99 | resident file 12.40 / 11.01 / 10.97 tok/s
+  46.5 (memo-19 top)                                                                       body only 14.93 / 12.76 / 13.62 | body + head 13.97 / 12.40 / 12.37 | resident file 13.96 / 12.39 / 12.35 tok/s
+  LPDDR5-6400 x 4 channels x 16 bit: 51.2 GB/s, the interface's nominal peak (*published*) body only 16.44 / 14.05 / 14.99 | body + head 15.38 / 13.65 / 13.62 | resident file 15.37 / 13.65 / 13.60 tok/s
+  body bytes per token (Q4_0 mat-vecs) 3.11 / 3.64 / 3.42 GB, head 0.21 / 0.11 / 0.34 GB; nothing else is in these rows: no join, no attention, no other op, no spread
+
+== 1. requirements by term, ms per metric token (pass x 33/32 + spread; the 33rd graph and the spread are 'outside') ==
+  -- state 2150 --
+  Yi        term                                CPU today   lane (b)                 for 12
+            bytes / rate (mat-vec time)             123.4       77.9
+            joins                                     0.0       25.2
+            attention (visible)                       4.5        3.4
+            head                                      6.8        6.8
+            other ops + compare                       2.7        3.0
+            outside (33rd graph + spread)             5.7        5.1
+            total = ms per token (tok/s)        143.1 (6.99) 121.3 (8.24)           83.3 (12.00)
+            measured today, b1s, gated start (*device*, R86): 132.5 ms (7.55); the model's CPU path is 1.081 x that
+            lane (b): 128 joins at 197 us; achieved rate over the body 40.0 GB/s of 45.2; GPU copy 1.63 GB
+            12 allows a pass of 79.4 ms; (b)'s pass is 116.3: 36.9 ms too long
+            alone, each term would have to become:  read 41.0 ms (x 0.53) = rate 75.9 GB/s, or bytes x 0.53 at today's rate | joins -11.7 ms (impossible) | attention + head + other -23.7 ms (impossible)
+            alone, tokens per pass (extra columns free): 1.49  | with joins 0 as well: 1.16 | joins 0 and every byte at 45.2 GB/s: pass 82.1 ms -> 11.62 tok/s
+  Llama-2   term                                CPU today   lane (b)                 for 12
+            bytes / rate (mat-vec time)             144.0       90.9
+            joins                                     0.0       25.6
+            attention (visible)                       5.7        3.0
+            head                                      3.4        3.4
+            other ops + compare                       3.4        3.7
+            outside (33rd graph + spread)             9.2        8.3
+            total = ms per token (tok/s)        165.7 (6.03) 134.9 (7.41)           83.3 (12.00)
+            measured today, b1s, gated start (*device*, R86): 155.3 ms (6.44); the model's CPU path is 1.067 x that
+            lane (b): 128 joins at 200 us; achieved rate over the body 40.1 GB/s of 45.2; GPU copy 1.95 GB
+            12 allows a pass of 76.6 ms; (b)'s pass is 126.6: 50.0 ms too long
+            alone, each term would have to become:  read 40.9 ms (x 0.45) = rate 89.1 GB/s, or bytes x 0.45 at today's rate | joins -24.4 ms (impossible) | attention + head + other -39.9 ms (impossible)
+            alone, tokens per pass (extra columns free): 1.69  | with joins 0 as well: 1.35 | joins 0 and every byte at 45.2 GB/s: pass 90.7 ms -> 10.22 tok/s
+  DeepSeek  term                                CPU today   lane (b)                 for 12
+            bytes / rate (mat-vec time)             134.6       84.5
+            joins                                     0.0       23.5
+            attention (visible)                       4.6        3.7
+            head                                     10.9       10.9
+            other ops + compare                       3.5        3.8
+            outside (33rd graph + spread)             8.2        7.3
+            total = ms per token (tok/s)        161.9 (6.18) 133.8 (7.47)           83.3 (12.00)
+            measured today, b1s, gated start (*device*, R86): 153.1 ms (6.53); the model's CPU path is 1.057 x that
+            lane (b): 120 joins at 196 us; achieved rate over the body 40.4 GB/s of 45.2; GPU copy 1.81 GB
+            12 allows a pass of 77.5 ms; (b)'s pass is 126.5: 49.0 ms too long
+            alone, each term would have to become:  read 35.5 ms (x 0.42) = rate 96.1 GB/s, or bytes x 0.42 at today's rate | joins -25.4 ms (impossible) | attention + head + other -30.5 ms (impossible)
+            alone, tokens per pass (extra columns free): 1.66  | with joins 0 as well: 1.35 | joins 0 and every byte at 45.2 GB/s: pass 94.0 ms -> 9.97 tok/s
+  -- state 1555 --
+  Yi        term                                CPU today   lane (b)                 for 12
+            bytes / rate (mat-vec time)             132.7       80.1
+            joins                                     0.0       25.2
+            attention (visible)                       6.4        3.3
+            head                                      8.7        8.7
+            other ops + compare                       3.8        4.1
+            outside (33rd graph + spread)             6.2        5.2
+            total = ms per token (tok/s)        157.8 (6.34) 126.6 (7.90)           83.3 (12.00)
+            lane (b): 128 joins at 197 us; achieved rate over the body 38.9 GB/s of 45.2; GPU copy 1.67 GB
+            12 allows a pass of 79.4 ms; (b)'s pass is 121.4: 42.0 ms too long
+            alone, each term would have to become:  read 38.1 ms (x 0.48) = rate 81.8 GB/s, or bytes x 0.48 at today's rate | joins -16.8 ms (impossible) | attention + head + other -25.9 ms (impossible)
+            alone, tokens per pass (extra columns free): 1.55  | with joins 0 as well: 1.23 | joins 0 and every byte at 45.2 GB/s: pass 85.0 ms -> 11.22 tok/s
+  Llama-2   term                                CPU today   lane (b)                 for 12
+            bytes / rate (mat-vec time)             154.8       92.9
+            joins                                     0.0       25.0
+            attention (visible)                       8.1        4.2
+            head                                      4.3        4.3
+            other ops + compare                       4.8        5.1
+            outside (33rd graph + spread)             9.7        8.4
+            total = ms per token (tok/s)        181.7 (5.50) 140.0 (7.15)           83.3 (12.00)
+            lane (b): 128 joins at 195 us; achieved rate over the body 39.2 GB/s of 45.2; GPU copy 1.98 GB
+            12 allows a pass of 76.6 ms; (b)'s pass is 131.5: 54.9 ms too long
+            alone, each term would have to become:  read 38.0 ms (x 0.41) = rate 95.9 GB/s, or bytes x 0.41 at today's rate | joins -29.9 ms (impossible) | attention + head + other -41.3 ms (impossible)
+            alone, tokens per pass (extra columns free): 1.76  | with joins 0 as well: 1.42 | joins 0 and every byte at 45.2 GB/s: pass 94.2 ms -> 9.85 tok/s
+  DeepSeek  term                                CPU today   lane (b)                 for 12
+            bytes / rate (mat-vec time)             144.6       87.0
+            joins                                     0.0       23.9
+            attention (visible)                       6.6        2.9
+            head                                     13.9       13.9
+            other ops + compare                       5.0        5.3
+            outside (33rd graph + spread)             8.7        7.5
+            total = ms per token (tok/s)        178.8 (5.59) 140.5 (7.12)           83.3 (12.00)
+            lane (b): 120 joins at 199 us; achieved rate over the body 39.3 GB/s of 45.2; GPU copy 1.86 GB
+            12 allows a pass of 77.5 ms; (b)'s pass is 133.0: 55.5 ms too long
+            alone, each term would have to become:  read 31.5 ms (x 0.36) = rate 108.3 GB/s, or bytes x 0.36 at today's rate | joins -31.6 ms (impossible) | attention + head + other -33.4 ms (impossible)
+            alone, tokens per pass (extra columns free): 1.75  | with joins 0 as well: 1.44 | joins 0 and every byte at 45.2 GB/s: pass 97.7 ms -> 9.61 tok/s
+
+  what pairs of (bytes x, tokens per pass) give 12 on the lane (b)'s rates, 2,150; x = share of the body's read time left (fewer bytes or a faster bus, the same thing here);
+  CAUTION (Ebony's review): this table has no arithmetic bound. x under about 0.66 at 2,150 (0.88 at 1,555) can come only from skipped weights, not from fewer bits per weight.
+  extra columns cost: read x (1 + 0.15 (w-1)) [memo-32 centre: a 1.65, cg 1.7, free_x 0.5 gives +11 to +19 %], attention and other ops x w, head x tau, guess 1.8 ms; cells = largest x that still gives 12; '-' = none
+    launched joins, 4 per layer (GPU gap 293 us; about 197 us of pass time each)
+      tau 1.00: x <=  0.51 /  0.43 /  0.40
+      tau 1.20: x <=  0.51 /  0.43 /  0.39
+      tau 1.33: x <=  0.62 /  0.52 /  0.47
+      tau 1.45: x <=  0.71 /  0.60 /  0.56
+      tau 1.60: x <=  0.83 /  0.71 /  0.66
+      tau 1.80: x <=  0.99 /  0.84 /  0.79
+      tau 2.00: x <=  1.15 /  0.98 /  0.92
+    launched, 3 per layer
+      tau 1.00: x <=  0.59 /  0.50 /  0.47
+      tau 1.20: x <=  0.58 /  0.49 /  0.45
+      tau 1.33: x <=  0.69 /  0.58 /  0.54
+      tau 1.45: x <=  0.78 /  0.66 /  0.62
+      tau 1.60: x <=  0.90 /  0.77 /  0.72
+      tau 1.80: x <=  1.06 /  0.90 /  0.85
+      tau 2.00: x <=  1.22 /  1.04 /  0.98
+    single submission, 3 per layer (90 us each)
+      tau 1.00: x <=  0.72 /  0.62 /  0.59
+      tau 1.20: x <=  0.70 /  0.59 /  0.55
+      tau 1.33: x <=  0.80 /  0.68 /  0.63
+      tau 1.45: x <=  0.90 /  0.76 /  0.71
+      tau 1.60: x <=  1.02 /  0.87 /  0.81
+      tau 1.80: x <=  1.18 /  1.00 /  0.95
+      tau 2.00: x <=  1.34 /  1.14 /  1.08
+    free joins
+      tau 1.00: x <=  0.84 /  0.71 /  0.68
+      tau 1.20: x <=  0.79 /  0.68 /  0.63
+      tau 1.33: x <=  0.90 /  0.77 /  0.72
+      tau 1.45: x <=  0.99 /  0.85 /  0.80
+      tau 1.60: x <=  1.11 /  0.95 /  0.90
+      tau 1.80: x <=  1.27 /  1.09 /  1.03
+      tau 2.00: x <=  1.43 /  1.23 /  1.17
+
+== 2. the new model: centre rows (GPU 840, grouped joins, tail in), tok/s at 2,150 | 1,555 ==
+  b                 (b) lane, dense rows, 4 launched joins [first build]           8.24 / 7.41 / 7.47 | 7.90 / 7.15 / 7.12
+  d                 (d) memo-31: full rule, K1 strips as measured + S2             9.30 / 8.15 / 8.05 | 8.96 / 7.89 / 7.72
+  GD                GD = b + rule on the GPU's rows (S2), CPU dense                9.00 / 7.94 / 7.93 | 8.65 / 7.64 / 7.55
+  GD+K1g            GD + K1g strips on the CPU (= d with K1g; full rule)           9.81 / 8.55 / 8.46 | 9.44 / 8.32 / 8.07
+  GD+FF             GD + one join per FFN (3 joins)                                9.76 / 8.52 / 8.46 | 9.34 / 8.19 / 8.03
+  GD+SF             GD + single-submission joins                                   11.10 / 9.52 / 9.35 | 10.56 / 9.11 / 8.87
+  GD+HS             GD + shortlist head                                            9.44 / 8.08 / 8.53 | 9.18 / 7.81 / 8.24
+  b+N3              b + GPU copy at 3 bits (14 of 18 bytes)                        8.47 / 7.65 / 7.69 | 8.13 / 7.37 / 7.33
+  C8                b on a whole-body 3-bit copy (both engines)                    9.07 / 8.21 / 8.22 | 8.52 / 7.76 / 7.68
+  C8+FF             C8 + one join per FFN                                          9.77 / 8.76 / 8.74 | 9.20 / 8.32 / 8.18
+  C8+FF+HS          C8 + FF + shortlist head                                       10.30 / 8.94 / 9.47 | 9.80 / 8.52 / 9.01
+  C8+FF+B1+HS       C8 + FF + B1 (2 joins) + HS [Ebony's N0c]                      10.93 / 9.39 / 10.00 | 10.30 / 8.84 / 9.39
+  NS+B1             GD + FF + B1 (2 joins) + HS, no SF                             10.94 / 9.11 / 9.62 | 10.45 / 8.68 / 9.16
+  NS2+B1            GD + K1g + FF + B1 (full rule), no SF                          11.39 / 9.67 / 9.52 | 10.77 / 9.23 / 8.95
+  NS                no SF, no strips: GD + FF + HS                                 10.28 / 8.69 / 9.14 | 9.96 / 8.38 / 8.83
+  NS2               no SF: GD + K1g + FF (full rule)                               10.67 / 9.20 / 9.08 | 10.23 / 8.94 / 8.63
+  ND                best without draft: GD + K1g + FF + SF + HS                    14.05 / 11.23 / 11.71 | 13.57 / 10.92 / 11.28
+  ND-               without K1g: GD + FF + SF + HS                                 12.31 / 10.08 / 10.57 | 11.87 / 9.69 / 10.17
+  ND2               without HS: GD + K1g + FF + SF (full rule)                     13.09 / 10.95 / 10.61 | 12.45 / 10.59 / 10.01
+  b+W2              b + width 2 [owner]                                            10.28 / 8.17 / 8.52 | 9.14 / 7.36 / 7.61
+  b+W2+FF+HS        b + width 2 + FF + HS, no SF [owner]                           11.58 / 8.80 / 9.72 | 10.35 / 7.90 / 8.73
+  b+W2+FF+B1+HS     b + width 2 + FF + B1 + HS, no SF [owner]                      11.95 / 8.99 / 9.95 | 10.48 / 7.89 / 8.79
+  b+W2+SF           b + width 2 + single-submission joins [owner]                  11.88 / 9.30 / 9.59 | 10.48 / 8.32 / 8.52
+  b+W2+FF+SF+HS     b + width 2 + FF + SF + HS [owner]                             13.13 / 9.80 / 10.81 | 11.67 / 8.73 / 9.61
+  b+W3+FF+SF+HS     b + width 3 + FF + SF + HS [owner; tau assumed]                11.33 / 8.07 / 9.04 | 9.54 / 6.77 / 7.58
+  single inputs on GD (2,150):
+    CPU dense rows keep their rate beside S2 (cb_s2x 1.00)                 8.88 / 7.80 / 7.82
+    x 1.25                                                                 9.16 / 8.10 / 8.05
+    GD at keep 0.5 on the GPU's rows (deeper; perplexity not measured)     9.32 / 8.18 / 8.20
+    free joins (bound)                                                     12.78 / 10.74 / 10.43
+    free joins + FF + HS (bound)                                           13.82 / 11.07 / 11.60
+    a GPU column kernel at kg 1.15 on every shape (Ebony E32-3s pass line) 9.81 / 8.44 / 8.38
+    the rule real on both engines (kg 1.0; strips at K1 arithmetic, 19.4)  10.69 / 9.21 / 9.05   + FF 11.80 / 10.01 / 9.76   + FF + SF 14.58 / 11.94 / 11.46
+  width 2 on (b), 2,150, by its inputs (tau scored prompt 1.524 / 1.333 / 1.391; set 1.359 / 1.450 / 1.472):
+    a 1.50 cg 1.40 free_x 1.0: scored 10.88 / 8.69 / 9.00 | set 9.85 / 9.37 / 9.43 | pass / width-1 pass 1.14 / 1.12 / 1.14
+    a 1.65 cg 1.50 free_x 0.5: scored 10.51 / 8.40 / 8.71 | set 9.50 / 9.06 / 9.14 | pass / width-1 pass 1.18 / 1.16 / 1.18
+    a 1.65 cg 1.70 free_x 0.5: scored 10.28 / 8.17 / 8.52 | set 9.29 / 8.82 / 8.94 | pass / width-1 pass 1.21 / 1.20 / 1.21
+    a 1.65 cg 1.70 free_x 0.0: scored 9.97 / 7.94 / 8.26 | set 9.01 / 8.56 / 8.66 | pass / width-1 pass 1.25 / 1.24 / 1.25
+    a 1.85 cg 2.10 free_x 0.0: scored 9.33 / 7.37 / 7.70 | set 8.42 / 7.95 / 8.08 | pass / width-1 pass 1.33 / 1.34 / 1.34
+  tokens per pass that 12 needs, 2,150 (centre a, cg): on b+W2 1.80 / 2.03 / 2.02 | on b+W2+FF+SF+HS 1.39 / 1.66 / 1.56 | on b+W2+FF+HS (no SF) 1.58 / 1.87 / 1.75
+  GD + width 2 (S2 under the rule with the union of two masks, keep 0.84): 10.29 / 8.19 / 8.53 = b + width 2: the rule and width 2 do not stack unless the masks overlap (rho 1: 10.81 / 8.56 / 8.77)
+
+== 2b. whole-body 3-bit copy (C8) by kernel cost and bytes; centre rows 2,150 | 1,555 ==
+    bytes x 0.778, kernel 1.0 x on both engines: 9.23 / 8.36 / 8.37 | 8.75 / 8.00 / 7.89    + FF: 9.98 / 8.97 / 8.94 | 9.43 / 8.57 / 8.41
+    bytes x 0.778, kernel 1.1 x on both engines: 9.07 / 8.21 / 8.22 | 8.52 / 7.76 / 7.68    + FF: 9.77 / 8.76 / 8.74 | 9.20 / 8.32 / 8.18
+    bytes x 0.778, kernel 1.2 x on both engines: 8.89 / 8.03 / 8.07 | 8.16 / 7.44 / 7.43    + FF: 9.60 / 8.58 / 8.59 | 8.80 / 7.95 / 7.89
+    bytes x 0.778, kernel 1.3 x on both engines: 8.70 / 7.86 / 7.94 | 7.80 / 7.13 / 7.13    + FF: 9.37 / 8.40 / 8.45 | 8.38 / 7.60 / 7.53
+    bytes x 0.806, kernel 1.0 x on both engines: 9.12 / 8.25 / 8.29 | 8.65 / 7.88 / 7.79    + FF: 9.82 / 8.82 / 8.82 | 9.33 / 8.44 / 8.30
+    bytes x 0.806, kernel 1.1 x on both engines: 8.93 / 8.07 / 8.10 | 8.43 / 7.69 / 7.63    + FF: 9.61 / 8.63 / 8.63 | 9.07 / 8.21 / 8.10
+    bytes x 0.806, kernel 1.2 x on both engines: 8.78 / 7.93 / 7.97 | 8.15 / 7.42 / 7.41    + FF: 9.43 / 8.46 / 8.47 | 8.78 / 7.94 / 7.88
+    bytes x 0.806, kernel 1.3 x on both engines: 8.63 / 7.80 / 7.83 | 7.78 / 7.10 / 7.11    + FF: 9.25 / 8.29 / 8.29 | 8.37 / 7.57 / 7.52
+
+== 2c. the arithmetic bound: body bytes set to (nearly) zero on both engines, weights unchanged; lane (b)'s joins and serial terms ==
+  CPU arithmetic in this model: memo-18's fit of the no-sub kernel (R81, *device*), GB/s of Q4_0 bytes at 2,150 / 1,555: 43.46 / 44.07 / 44.73 | 30.61 / 31.04 / 31.51; x 1 / 0.819 with b1s (R85, hot)
+  GPU arithmetic: the row kernel alone, 28.33 (tall) and 26.27 (wide) GB/s at 840 MHz (R86 K, *device*); it may itself be load-bound, so the row is also given at 2 x
+    GPU bound as measured alone, CPU no-sub          11.29 / 10.07 / 10.02 | 9.42 / 8.68 / 8.55   + FF 12.33 / 10.93 / 10.83   + FF + B1 12.95 / 11.67 / 11.53   free joins 16.68 / 14.66 / 14.16 | 13.64 / 12.09 / 11.50
+    GPU bound as measured, CPU with b1s (ka 1.22)    13.03 / 11.44 / 11.38 | 10.01 / 9.23 / 9.05   + FF 13.58 / 11.80 / 11.63   + FF + B1 14.00 / 12.65 / 12.40   free joins 18.23 / 16.16 / 15.47 | 14.59 / 13.02 / 12.38
+    GPU bound x 2, CPU no-sub                        12.49 / 11.64 / 11.42 | 11.15 / 10.46 / 10.13   + FF 13.99 / 12.95 / 12.56   + FF + B1 15.23 / 13.88 / 13.44   free joins 21.54 / 19.20 / 17.89 | 17.91 / 16.38 / 15.09
+    GPU bound x 2, CPU with b1s                      13.43 / 12.19 / 11.88 | 11.56 / 10.84 / 10.45   + FF 15.06 / 13.58 / 13.11   + FF + B1 16.00 / 14.62 / 14.10   free joins 22.95 / 20.29 / 18.74 | 18.89 / 17.35 / 15.72
+    GPU bound x 2, GPU at 676 MHz, b1s               13.13 / 11.72 / 11.50 | 11.04 / 10.32 / 9.99   + FF 14.58 / 12.93 / 12.58   + FF + B1 15.33 / 13.91 / 13.50   free joins 21.24 / 18.83 / 17.52 | 17.43 / 15.65 / 14.52
+
+== 3. bands (median; 80 %), perplexity product, P(12) ==
+  P(12 | built) = share of draws with all three at or above 12, given every lever of the row exists and is resident; P(exist) and P(resident) are judgement and multiply it
+
+  b: (b) lane, dense rows, 4 launched joins [first build]
+    2150: centre 8.24 / 7.41 / 7.47 | median 7.73 (7.16 to 8.36) / 6.80 (6.16 to 7.44) / 6.88 (6.27 to 7.49) | slowest: median 6.80, 90 % value 7.44, 99 % value 7.95 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.008 / 0.000 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 7.8 / 9.6 / 9.0 | -7.0 / -7.0 / -6.6; S 5.3 / 6.1 / 6.0 | -1.4 / -1.9 / -1.6; gbus 0.6 / 0.7 / 0.9 | -0.4 / -0.7 / -0.4
+    1555: centre 7.90 / 7.15 / 7.12 | median 7.15 (6.59 to 7.83) / 6.37 (5.73 to 7.04) / 6.39 (5.79 to 7.02) | slowest: median 6.37, 90 % value 7.02, 99 % value 7.51 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.001 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0000 / 1.0010 / 1.0000  inside 1.05
+    memory GB: GPU copy (kgsl) 1.90 / 2.27 / 2.11 | strips 0.00 / 0.00 / 0.00 | served pages read 1.70 / 1.81 / 1.96 | tables 0.00 / 0.00 / 0.00 | total 3.60 / 4.08 / 4.07 | pinned or anonymous 1.90 / 2.27 / 2.11 | GPU share 0.52 / 0.53 / 0.53
+    P(levers exist and pass their own gates) 0.900 (judgement)
+
+  d: (d) memo-31: full rule, K1 strips as measured + S2
+    2150: centre 9.30 / 8.15 / 8.05 | median 8.44 (7.72 to 9.33) / 7.27 (6.48 to 8.08) / 7.25 (6.53 to 8.01) | slowest: median 7.25, 90 % value 8.01, 99 % value 8.64 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.104 / 0.002 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 8.4 / 9.6 / 9.0 | -7.0 / -7.0 / -6.6; k1b 2.8 / 3.5 / 3.2 | -2.4 / -2.6 / -2.9; s2 2.1 / 1.6 / 1.6 | -1.3 / -0.8 / -0.8; gbus 0.5 / 1.5 / 1.4 | -0.5 / -0.6 / -0.9; S 0.0 / 0.7 / 0.7 | 0.0 / 0.0 / 0.0
+    1555: centre 8.96 / 7.89 / 7.72 | median 7.77 (7.03 to 8.72) / 6.78 (6.00 to 7.65) / 6.66 (5.95 to 7.46) | slowest: median 6.66, 90 % value 7.46, 99 % value 8.12 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.015 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0390 / 1.0345 / 1.0386  inside 1.05
+    memory GB: GPU copy (kgsl) 1.91 / 2.24 / 2.11 | strips 1.47 / 1.72 / 1.61 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 3.60 / 4.07 / 4.07 | pinned or anonymous 3.39 / 3.96 / 3.72 | GPU share 0.53 / 0.53 / 0.53
+    P(levers exist and pass their own gates) 0.750 (judgement)
+
+  GD: GD = b + rule on the GPU's rows (S2), CPU dense
+    2150: centre 9.00 / 7.94 / 7.93 | median 8.12 (7.40 to 9.01) / 7.06 (6.31 to 7.86) / 7.09 (6.40 to 7.85) | slowest: median 7.06, 90 % value 7.84, 99 % value 8.48 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.062 / 0.001 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 9.6 / 9.6 / 9.0 | -7.0 / -7.0 / -6.6; S 4.2 / 5.3 / 5.1 | -1.5 / -1.4 / -1.4; cb_s2x 1.4 / 2.2 / 1.7 | -2.0 / -2.4 / -1.8; s2 1.8 / 1.8 / 1.3 | -2.1 / -1.2 / -0.9; gbus -1.0 / -0.5 / -0.5 | 0.7 / 0.2 / 0.8
+    1555: centre 8.65 / 7.64 / 7.55 | median 7.47 (6.76 to 8.34) / 6.64 (5.89 to 7.44) / 6.56 (5.86 to 7.29) | slowest: median 6.56, 90 % value 7.29, 99 % value 7.91 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.007 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0124 / 1.0258 / 1.0152  inside 1.05
+    memory GB: GPU copy (kgsl) 2.04 / 2.33 / 2.16 | strips 0.00 / 0.00 / 0.00 | served pages read 1.58 / 1.75 / 1.91 | tables 0.00 / 0.00 / 0.00 | total 3.62 / 4.09 / 4.07 | pinned or anonymous 2.04 / 2.33 / 2.16 | GPU share 0.56 / 0.55 / 0.54
+    P(levers exist and pass their own gates) 0.750 (judgement)
+
+  GD+K1g: GD + K1g strips on the CPU (= d with K1g; full rule)
+    2150: centre 9.81 / 8.55 / 8.46 | median 8.85 (8.08 to 9.83) / 7.61 (6.77 to 8.54) / 7.53 (6.75 to 8.40) | slowest: median 7.53, 90 % value 8.40, 99 % value 9.09 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.246 / 0.015 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 7.0 / 9.5 / 9.0 | -7.0 / -7.0 / -6.6; k1g 5.3 / 5.5 / 5.5 | -2.9 / -3.6 / -2.9; S 1.6 / 2.3 / 2.6 | 0.0 / -0.4 / -0.3; s2 1.6 / 1.3 / 1.3 | -1.6 / -1.1 / -1.0; gbus 0.5 / 1.0 / 0.8 | -0.2 / -1.0 / -1.0
+    1555: centre 9.44 / 8.32 / 8.07 | median 8.16 (7.36 to 9.18) / 7.06 (6.20 to 8.02) / 6.96 (6.20 to 7.84) | slowest: median 6.96, 90 % value 7.84, 99 % value 8.54 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.063 / 0.002 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0390 / 1.0345 / 1.0386  inside 1.05
+    memory GB: GPU copy (kgsl) 1.70 / 2.03 / 1.91 | strips 1.65 / 1.90 / 1.78 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 3.57 / 4.04 / 4.04 | pinned or anonymous 3.36 / 3.93 / 3.69 | GPU share 0.47 / 0.48 / 0.48
+    P(levers exist and pass their own gates) 0.262 (judgement)
+
+  GD+FF: GD + one join per FFN (3 joins)
+    2150: centre 9.76 / 8.52 / 8.46 | median 8.55 (7.49 to 9.61) / 7.43 (6.34 to 8.34) / 7.42 (6.43 to 8.29) | slowest: median 7.41, 90 % value 8.29, 99 % value 8.96 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.198 / 0.008 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 6.7 / 7.2 / 6.7 | -5.3 / -5.3 / -5.0; S 4.0 / 5.2 / 5.1 | -1.2 / -1.7 / -1.6; cb_s2x 1.5 / 2.3 / 1.9 | -2.1 / -2.2 / -2.2; s2 2.0 / 1.8 / 1.6 | -2.0 / -1.2 / -1.1; gbus -0.9 / -0.6 / -0.4 | 0.6 / 0.3 / 0.3
+    1555: centre 9.34 / 8.19 / 8.03 | median 7.86 (6.82 to 8.88) / 6.96 (5.89 to 7.84) / 6.87 (5.90 to 7.69) | slowest: median 6.87, 90 % value 7.69, 99 % value 8.36 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.037 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0167 / 1.0294 / 1.0155  inside 1.05
+    memory GB: GPU copy (kgsl) 2.10 / 2.41 / 2.21 | strips 0.00 / 0.00 / 0.00 | served pages read 1.53 / 1.69 / 1.87 | tables 0.00 / 0.00 / 0.00 | total 3.63 / 4.10 / 4.08 | pinned or anonymous 2.10 / 2.41 / 2.21 | GPU share 0.58 / 0.57 / 0.56
+    P(levers exist and pass their own gates) 0.450 (judgement)
+
+  GD+SF: GD + single-submission joins
+    2150: centre 11.10 / 9.52 / 9.35 | median 9.61 (8.55 to 10.93) / 8.30 (7.45 to 9.32) / 8.25 (7.45 to 9.23) | slowest: median 8.25, 90 % value 9.23, 99 % value 10.04 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.640 / 0.157 / 0.012 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: sfj 13.6 / 13.4 / 12.5 | -5.1 / -5.1 / -4.8; S 4.5 / 5.7 / 5.2 | -1.4 / -1.5 / -2.0; s2 2.7 / 1.7 / 1.6 | -2.3 / -1.0 / -1.5; cb_s2x 1.6 / 2.2 / 1.8 | -2.1 / -2.1 / -2.6; gbus -0.8 / -0.6 / -0.6 | 0.5 / 0.5 / 0.2
+    1555: centre 10.56 / 9.11 / 8.87 | median 8.93 (7.90 to 10.13) / 7.78 (6.93 to 8.75) / 7.60 (6.84 to 8.48) | slowest: median 7.60, 90 % value 8.48, 99 % value 9.27 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.277 / 0.025 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0167 / 1.0294 / 1.0155  inside 1.05
+    memory GB: GPU copy (kgsl) 2.24 / 2.56 / 2.38 | strips 0.00 / 0.00 / 0.00 | served pages read 1.41 / 1.55 / 1.72 | tables 0.00 / 0.00 / 0.00 | total 3.65 / 4.12 / 4.11 | pinned or anonymous 2.24 / 2.56 / 2.38 | GPU share 0.62 / 0.60 / 0.60
+    P(levers exist and pass their own gates) 0.188 (judgement)
+
+  GD+HS: GD + shortlist head
+    2150: centre 9.44 / 8.08 / 8.53 | median 8.43 (7.63 to 9.41) / 7.16 (6.38 to 7.99) / 7.48 (6.70 to 8.38) | slowest: median 7.16, 90 % value 7.99, 99 % value 8.69 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.098 / 0.002 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 9.6 / 9.6 / 9.0 | -7.0 / -7.0 / -6.6; S 4.2 / 5.3 / 5.1 | -1.5 / -1.4 / -1.4; cb_s2x 1.4 / 2.2 / 1.7 | -2.0 / -2.4 / -1.8; s2 1.8 / 1.8 / 1.3 | -2.1 / -1.2 / -0.9; gbus -1.0 / -0.5 / -0.5 | 0.7 / 0.2 / 0.8
+    1555: centre 9.18 / 7.81 / 8.24 | median 7.80 (7.01 to 8.79) / 6.75 (5.97 to 7.59) / 7.01 (6.20 to 7.90) | slowest: median 6.75, 90 % value 7.59, 99 % value 8.29 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.029 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0324 / 1.0421 / 1.0294  inside 1.05
+    memory GB: GPU copy (kgsl) 2.04 / 2.33 / 2.16 | strips 0.00 / 0.00 / 0.00 | served pages read 1.58 / 1.75 / 1.91 | tables 0.03 / 0.02 / 0.05 | total 3.66 / 4.10 / 4.13 | pinned or anonymous 2.07 / 2.35 / 2.21 | GPU share 0.56 / 0.55 / 0.54
+    P(levers exist and pass their own gates) 0.525 (judgement)
+
+  b+N3: b + GPU copy at 3 bits (14 of 18 bytes)
+    2150: centre 8.47 / 7.65 / 7.69 | median 7.79 (7.16 to 8.52) / 6.87 (6.16 to 7.60) / 6.96 (6.29 to 7.67) | slowest: median 6.87, 90 % value 7.60, 99 % value 8.24 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.026 / 0.000 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 8.6 / 9.6 / 9.0 | -7.0 / -7.0 / -6.6; S 4.8 / 5.6 / 5.4 | -1.4 / -1.8 / -1.6; n3ar 3.7 / 4.5 / 4.2 | -2.2 / -2.6 / -2.8; free_x 2.0 / 2.4 / 1.8 | -1.6 / -2.1 / -1.8; gbus -0.7 / -0.9 / -1.1 | 0.7 / 0.6 / 0.8
+    1555: centre 8.13 / 7.37 / 7.33 | median 7.16 (6.55 to 7.91) / 6.39 (5.69 to 7.14) / 6.39 (5.74 to 7.08) | slowest: median 6.39, 90 % value 7.08, 99 % value 7.66 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.002 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0320 / 1.0210 / 1.0160  inside 1.05
+    memory GB: GPU copy (kgsl) 1.46 / 1.75 / 1.63 | strips 0.00 / 0.00 / 0.00 | served pages read 1.72 / 1.82 / 1.97 | tables 0.00 / 0.00 / 0.00 | total 3.18 / 3.57 / 3.60 | pinned or anonymous 1.46 / 1.75 / 1.63 | GPU share 0.52 / 0.53 / 0.52
+    P(levers exist and pass their own gates) 0.270 (judgement)
+
+  C8: b on a whole-body 3-bit copy (both engines)
+    2150: centre 9.07 / 8.21 / 8.22 | median 8.39 (7.80 to 9.14) / 7.32 (6.67 to 8.11) / 7.41 (6.79 to 8.17) | slowest: median 7.32, 90 % value 8.11, 99 % value 8.81 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.135 / 0.004 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 4.2 / 8.8 / 8.2 | -7.0 / -7.0 / -6.6; S 4.0 / 5.5 / 5.1 | -1.2 / -1.2 / -1.6; c8ar 4.6 / 5.2 / 4.3 | -1.8 / -2.1 / -2.0; free_x 1.9 / 2.2 / 2.1 | -1.3 / -1.4 / -1.8; gbus -0.8 / -0.9 / -0.9 | 0.9 / 1.2 / 0.7
+    1555: centre 8.52 / 7.76 / 7.68 | median 7.32 (6.60 to 8.20) / 6.58 (5.78 to 7.48) / 6.63 (5.89 to 7.46) | slowest: median 6.58, 90 % value 7.45, 99 % value 8.15 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.018 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0300 / 1.0235 / 1.0225  inside 1.05
+    memory GB: GPU copy (kgsl) 1.29 / 1.55 / 1.45 | strips 1.32 / 1.51 / 1.41 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 2.82 / 3.16 / 3.21 | pinned or anonymous 2.61 / 3.05 / 2.86 | GPU share 0.46 / 0.47 / 0.47
+    P(levers exist and pass their own gates) 0.180 (judgement)
+
+  C8+FF: C8 + one join per FFN
+    2150: centre 9.77 / 8.76 / 8.74 | median 8.85 (7.96 to 9.76) / 7.67 (6.75 to 8.60) / 7.73 (6.87 to 8.63) | slowest: median 7.67, 90 % value 8.60, 99 % value 9.32 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.329 / 0.032 / 0.001 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 2.4 / 6.4 / 6.0 | -5.0 / -5.3 / -4.9; S 3.8 / 5.7 / 5.3 | -1.3 / -1.5 / -1.7; c8ar 4.2 / 4.7 / 3.9 | -2.1 / -2.6 / -2.4; free_x 1.3 / 2.0 / 2.0 | -1.3 / -1.6 / -1.9; gbus -0.9 / -1.1 / -1.2 | 0.5 / 1.1 / 0.6
+    1555: centre 9.20 / 8.32 / 8.18 | median 7.64 (6.68 to 8.70) / 6.87 (5.79 to 7.89) / 6.89 (5.90 to 7.83) | slowest: median 6.86, 90 % value 7.83, 99 % value 8.56 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.063 / 0.001 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0300 / 1.0235 / 1.0225  inside 1.05
+    memory GB: GPU copy (kgsl) 1.09 / 1.59 / 1.49 | strips 1.49 / 1.47 / 1.38 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 2.79 / 3.17 / 3.22 | pinned or anonymous 2.58 / 3.06 / 2.87 | GPU share 0.39 / 0.48 / 0.48
+    P(levers exist and pass their own gates) 0.108 (judgement)
+
+  C8+FF+HS: C8 + FF + shortlist head
+    2150: centre 10.30 / 8.94 / 9.47 | median 9.22 (8.24 to 10.25) / 7.79 (6.84 to 8.76) / 8.23 (7.23 to 9.30) | slowest: median 7.79, 90 % value 8.76, 99 % value 9.52 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.393 / 0.054 / 0.001 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 2.4 / 6.4 / 6.0 | -5.0 / -5.3 / -4.9; S 3.8 / 5.7 / 5.3 | -1.3 / -1.5 / -1.7; c8ar 4.2 / 4.7 / 3.9 | -2.1 / -2.6 / -2.4; free_x 1.3 / 2.0 / 2.0 | -1.3 / -1.6 / -1.9; gbus -0.9 / -1.1 / -1.2 | 0.5 / 1.1 / 0.6
+    1555: centre 9.80 / 8.52 / 9.01 | median 8.00 (6.93 to 9.21) / 6.99 (5.87 to 8.06) / 7.40 (6.24 to 8.55) | slowest: median 6.99, 90 % value 8.06, 99 % value 8.87 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.113 / 0.006 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0504 / 1.0398 / 1.0368  OVER 1.05 on Yi
+    memory GB: GPU copy (kgsl) 1.09 / 1.59 / 1.49 | strips 1.49 / 1.47 / 1.38 | served pages read 0.22 / 0.11 / 0.35 | tables 0.03 / 0.02 / 0.05 | total 2.83 / 3.19 / 3.27 | pinned or anonymous 2.61 / 3.08 / 2.92 | GPU share 0.39 / 0.48 / 0.48
+    P(levers exist and pass their own gates) 0.076 (judgement)
+
+  C8+FF+B1+HS: C8 + FF + B1 (2 joins) + HS [Ebony's N0c]
+    2150: centre 10.93 / 9.39 / 10.00 | median 9.46 (8.14 to 10.69) / 8.09 (6.87 to 9.13) / 8.54 (7.24 to 9.69) | slowest: median 8.09, 90 % value 9.13, 99 % value 9.92 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.539 / 0.136 / 0.007 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: S 4.7 / 5.7 / 5.4 | -1.5 / -1.7 / -1.5; tail 4.8 / 4.8 / 4.5 | -3.5 / -3.5 / -3.3; c8ar 3.8 / 4.4 / 4.0 | -2.2 / -2.5 / -2.3; free_x 1.6 / 2.0 / 2.0 | -1.6 / -1.9 / -1.7; gbus -1.1 / -1.2 / -1.1 | 0.7 / 0.9 / 0.8
+    1555: centre 10.30 / 8.84 / 9.39 | median 8.30 (6.97 to 9.59) / 7.18 (5.88 to 8.27) / 7.61 (6.24 to 8.82) | slowest: median 7.18, 90 % value 8.27, 99 % value 9.05 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.173 / 0.012 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0504 / 1.0398 / 1.0368  OVER 1.05 on Yi
+    memory GB: GPU copy (kgsl) 1.32 / 1.57 / 1.47 | strips 1.29 / 1.49 / 1.39 | served pages read 0.22 / 0.11 / 0.35 | tables 0.03 / 0.02 / 0.05 | total 2.86 / 3.18 / 3.27 | pinned or anonymous 2.64 / 3.07 / 2.92 | GPU share 0.47 / 0.47 / 0.48
+    P(levers exist and pass their own gates) 0.023 (judgement)
+
+  NS+B1: GD + FF + B1 (2 joins) + HS, no SF
+    2150: centre 10.94 / 9.11 / 9.62 | median 9.32 (7.75 to 10.61) / 7.83 (6.42 to 8.82) / 8.19 (6.75 to 9.30) | slowest: median 7.83, 90 % value 8.82, 99 % value 9.54 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.417 / 0.062 / 0.001 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: S 4.0 / 5.5 / 5.1 | -1.2 / -1.6 / -1.6; tail 4.8 / 4.8 / 4.5 | -3.5 / -3.5 / -3.3; cb_s2x 1.6 / 2.2 / 1.9 | -2.0 / -2.1 / -2.2; s2 2.1 / 1.9 / 1.6 | -1.9 / -1.1 / -1.2; gbus -0.9 / -0.5 / -0.6 | 0.6 / 0.7 / 0.4
+    1555: centre 10.45 / 8.68 / 9.16 | median 8.58 (7.12 to 9.79) / 7.28 (5.97 to 8.22) / 7.63 (6.26 to 8.65) | slowest: median 7.28, 90 % value 8.22, 99 % value 8.96 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.171 / 0.009 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0368 / 1.0458 / 1.0297  inside 1.05
+    memory GB: GPU copy (kgsl) 2.08 / 2.38 / 2.21 | strips 0.00 / 0.00 / 0.00 | served pages read 1.55 / 1.71 / 1.87 | tables 0.03 / 0.02 / 0.05 | total 3.66 / 4.11 / 4.13 | pinned or anonymous 2.11 / 2.40 / 2.26 | GPU share 0.57 / 0.56 / 0.55
+    P(levers exist and pass their own gates) 0.094 (judgement)
+
+  NS2+B1: GD + K1g + FF + B1 (full rule), no SF
+    2150: centre 11.39 / 9.67 / 9.52 | median 9.76 (8.18 to 11.08) / 8.31 (6.78 to 9.40) / 8.21 (6.78 to 9.22) | slowest: median 8.21, 90 % value 9.22, 99 % value 9.94 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.582 / 0.166 / 0.008 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: k1g 5.5 / 6.0 / 5.8 | -2.6 / -3.1 / -2.5; tail 4.8 / 4.8 / 4.5 | -3.5 / -3.5 / -3.3; S 2.0 / 2.9 / 2.8 | 0.0 / -0.3 / -0.2; s2 1.6 / 1.0 / 1.4 | -1.3 / -0.9 / -0.9; gbus 0.6 / 1.1 / 1.2 | -0.6 / -0.8 / -0.5
+    1555: centre 10.77 / 9.23 / 8.95 | median 8.87 (7.50 to 10.21) / 7.63 (6.26 to 8.73) / 7.46 (6.22 to 8.48) | slowest: median 7.46, 90 % value 8.48, 99 % value 9.21 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.263 / 0.021 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0390 / 1.0345 / 1.0386  inside 1.05
+    memory GB: GPU copy (kgsl) 1.74 / 2.08 / 1.96 | strips 1.62 / 1.86 / 1.74 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 3.58 / 4.05 / 4.04 | pinned or anonymous 3.36 / 3.94 / 3.69 | GPU share 0.48 / 0.49 / 0.49
+    P(levers exist and pass their own gates) 0.047 (judgement)
+
+  NS: no SF, no strips: GD + FF + HS
+    2150: centre 10.28 / 8.69 / 9.14 | median 8.89 (7.73 to 10.08) / 7.54 (6.41 to 8.49) / 7.86 (6.73 to 8.89) | slowest: median 7.54, 90 % value 8.49, 99 % value 9.23 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.271 / 0.023 / 0.000 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 6.7 / 7.2 / 6.7 | -5.3 / -5.3 / -5.0; S 4.0 / 5.2 / 5.1 | -1.2 / -1.7 / -1.6; cb_s2x 1.5 / 2.3 / 1.9 | -2.1 / -2.2 / -2.2; s2 2.0 / 1.8 / 1.6 | -2.0 / -1.2 / -1.1; gbus -0.9 / -0.6 / -0.4 | 0.6 / 0.3 / 0.3
+    1555: centre 9.96 / 8.38 / 8.83 | median 8.25 (7.09 to 9.42) / 7.08 (5.97 to 8.01) / 7.37 (6.23 to 8.38) | slowest: median 7.08, 90 % value 8.01, 99 % value 8.75 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.102 / 0.004 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0368 / 1.0458 / 1.0297  inside 1.05
+    memory GB: GPU copy (kgsl) 2.10 / 2.41 / 2.21 | strips 0.00 / 0.00 / 0.00 | served pages read 1.53 / 1.69 / 1.87 | tables 0.03 / 0.02 / 0.05 | total 3.66 / 4.11 / 4.13 | pinned or anonymous 2.13 / 2.42 / 2.27 | GPU share 0.58 / 0.57 / 0.56
+    P(levers exist and pass their own gates) 0.315 (judgement)
+
+  NS2: no SF: GD + K1g + FF (full rule)
+    2150: centre 10.67 / 9.20 / 9.08 | median 9.46 (8.28 to 10.60) / 8.01 (6.79 to 9.06) / 7.89 (6.77 to 8.86) | slowest: median 7.89, 90 % value 8.86, 99 % value 9.58 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.450 / 0.070 / 0.002 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 2.7 / 7.1 / 6.8 | -5.3 / -5.3 / -5.0; k1g 4.7 / 6.0 / 5.9 | -2.5 / -3.4 / -2.5; S 0.9 / 2.6 / 2.8 | 0.0 / -0.4 / -0.3; s2 1.5 / 1.0 / 1.2 | -1.3 / -0.7 / -0.8; gbus 0.3 / 1.1 / 1.2 | -0.6 / -1.0 / -0.8
+    1555: centre 10.23 / 8.94 / 8.63 | median 8.63 (7.52 to 9.81) / 7.40 (6.22 to 8.49) / 7.26 (6.21 to 8.25) | slowest: median 7.26, 90 % value 8.25, 99 % value 8.97 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.172 / 0.009 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0390 / 1.0345 / 1.0386  inside 1.05
+    memory GB: GPU copy (kgsl) 1.76 / 2.10 / 1.96 | strips 1.60 / 1.84 / 1.74 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 3.58 / 4.05 / 4.04 | pinned or anonymous 3.37 / 3.94 / 3.69 | GPU share 0.48 / 0.49 / 0.49
+    P(levers exist and pass their own gates) 0.157 (judgement)
+
+  ND: best without draft: GD + K1g + FF + SF + HS
+    2150: centre 14.05 / 11.23 / 11.71 | median 11.97 (10.40 to 13.81) / 9.75 (8.60 to 11.05) / 10.01 (8.81 to 11.40) | slowest: median 9.75, 90 % value 11.05, 99 % value 12.18 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.984 / 0.787 / 0.400 / 0.109 / 0.015
+       sensitivity, ms of one pass at the 10 % | 90 % value: sfj 8.7 / 8.8 / 8.4 | -3.8 / -3.8 / -3.6; k1g 6.4 / 7.3 / 7.0 | -3.8 / -4.2 / -3.6; s2 2.2 / 2.0 / 2.1 | -2.0 / -1.5 / -1.5; S 0.9 / 1.6 / 2.1 | 0.0 / -0.2 / -0.3; gbus 0.0 / 0.6 / 0.5 | 0.0 / -0.6 / -0.7
+    1555: centre 13.57 / 10.92 / 11.28 | median 11.00 (9.42 to 12.86) / 8.98 (7.82 to 10.32) / 9.25 (8.04 to 10.66) | slowest: median 8.98, 90 % value 10.32, 99 % value 11.47 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.853 / 0.493 / 0.165 / 0.028 / 0.002
+    perplexity ratio (product, never measured together): 1.0596 / 1.0510 / 1.0531  OVER 1.05 on Yi, Llama-2, DeepSeek
+    memory GB: GPU copy (kgsl) 2.07 / 2.39 / 2.21 | strips 1.34 / 1.60 / 1.52 | served pages read 0.22 / 0.11 / 0.35 | tables 0.03 / 0.02 / 0.05 | total 3.66 / 4.11 / 4.13 | pinned or anonymous 3.44 / 4.00 / 3.78 | GPU share 0.57 / 0.56 / 0.56
+    P(levers exist and pass their own gates) 0.028 (judgement)
+
+  ND-: without K1g: GD + FF + SF + HS
+    2150: centre 12.31 / 10.08 / 10.57 | median 10.61 (9.40 to 12.08) / 8.81 (7.91 to 9.87) / 9.16 (8.18 to 10.33) | slowest: median 8.81, 90 % value 9.87, 99 % value 10.75 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.871 / 0.401 / 0.077 / 0.005 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: sfj 10.1 / 9.9 / 9.2 | -3.8 / -3.8 / -3.6; S 4.0 / 5.5 / 5.3 | -1.2 / -1.6 / -2.0; s2 2.5 / 1.9 / 1.7 | -2.3 / -1.4 / -1.2; cb_s2x 1.1 / 2.1 / 1.9 | -1.7 / -2.1 / -1.9; gbus -1.8 / -1.6 / -1.8 | 0.7 / 0.5 / 0.4
+    1555: centre 11.87 / 9.69 / 10.17 | median 9.81 (8.62 to 11.17) / 8.24 (7.33 to 9.25) / 8.56 (7.59 to 9.63) | slowest: median 8.24, 90 % value 9.25, 99 % value 10.14 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.624 / 0.166 / 0.015 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0368 / 1.0458 / 1.0297  inside 1.05
+    memory GB: GPU copy (kgsl) 2.28 / 2.58 / 2.38 | strips 0.00 / 0.00 / 0.00 | served pages read 1.38 / 1.54 / 1.72 | tables 0.03 / 0.02 / 0.05 | total 3.69 / 4.14 / 4.16 | pinned or anonymous 2.31 / 2.60 / 2.44 | GPU share 0.63 / 0.61 / 0.60
+    P(levers exist and pass their own gates) 0.079 (judgement)
+
+  ND2: without HS: GD + K1g + FF + SF (full rule)
+    2150: centre 13.09 / 10.95 / 10.61 | median 11.30 (9.93 to 12.89) / 9.55 (8.46 to 10.78) / 9.24 (8.27 to 10.38) | slowest: median 9.24, 90 % value 10.38, 99 % value 11.37 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.955 / 0.613 / 0.195 / 0.025 / 0.001
+       sensitivity, ms of one pass at the 10 % | 90 % value: sfj 8.7 / 8.8 / 8.4 | -3.8 / -3.8 / -3.6; k1g 6.4 / 7.3 / 7.0 | -3.8 / -4.2 / -3.6; s2 2.2 / 2.0 / 2.1 | -2.0 / -1.5 / -1.5; S 0.9 / 1.6 / 2.1 | 0.0 / -0.2 / -0.3; gbus 0.0 / 0.6 / 0.5 | 0.0 / -0.6 / -0.7
+    1555: centre 12.45 / 10.59 / 10.01 | median 10.27 (8.91 to 11.85) / 8.77 (7.66 to 10.03) / 8.42 (7.45 to 9.54) | slowest: median 8.42, 90 % value 9.54, 99 % value 10.52 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.696 / 0.248 / 0.037 / 0.002 / 0.000
+    perplexity ratio (product, never measured together): 1.0390 / 1.0345 / 1.0386  inside 1.05
+    memory GB: GPU copy (kgsl) 2.07 / 2.39 / 2.21 | strips 1.34 / 1.60 / 1.52 | served pages read 0.22 / 0.11 / 0.35 | tables 0.00 / 0.00 / 0.00 | total 3.63 / 4.09 / 4.08 | pinned or anonymous 3.41 / 3.98 / 3.73 | GPU share 0.57 / 0.56 / 0.56
+    P(levers exist and pass their own gates) 0.039 (judgement)
+
+  b+W2: b + width 2 [owner]   [draft-type: needs the owner's word]
+    2150: centre 10.28 / 8.17 / 8.52 | median 9.30 (8.37 to 10.49) / 7.39 (6.61 to 8.37) / 7.66 (6.88 to 8.63) | slowest: median 7.39, 90 % value 8.37, 99 % value 9.29 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.209 / 0.022 / 0.001 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: tail 9.6 / 9.6 / 9.0 | -7.0 / -7.0 / -6.6; S 6.0 / 7.1 / 7.1 | -2.8 / -3.4 / -2.7; cg 5.4 / 6.4 / 6.4 | -5.3 / -6.2 / -5.2; free_x 4.5 / 5.1 / 5.4 | -4.8 / -5.6 / -5.2; gbus -1.9 / -2.2 / -1.7 | 0.2 / 0.1 / 0.7; a 0.5 / 0.3 / 0.7 | -1.5 / -1.4 / -1.1
+       tau -/+ 1 sd (0.085): tok/s 9.73 / 7.69 / 8.03 | 10.82 / 8.66 / 9.01
+    1555: centre 9.14 / 7.36 / 7.61 | median 7.89 (7.02 to 9.02) / 6.31 (5.54 to 7.22) / 6.53 (5.78 to 7.43) | slowest: median 6.31, 90 % value 7.22, 99 % value 8.10 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.013 / 0.000 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0000 / 1.0010 / 1.0000  inside 1.05
+    memory GB: GPU copy (kgsl) 1.59 / 1.84 / 1.70 | strips 0.00 / 0.00 / 0.00 | served pages read 1.97 / 2.18 / 2.30 | tables 0.04 / 0.04 / 0.04 | total 3.60 / 4.05 / 4.05 | pinned or anonymous 1.63 / 1.88 / 1.74 | GPU share 0.44 / 0.43 / 0.43
+    P(levers exist and pass their own gates) 0.540 (judgement)
+
+  b+W2+FF+HS: b + width 2 + FF + HS, no SF [owner]   [draft-type: needs the owner's word]
+    2150: centre 11.58 / 8.80 / 9.72 | median 9.93 (8.73 to 11.44) / 7.66 (6.68 to 8.79) / 8.32 (7.26 to 9.60) | slowest: median 7.66, 90 % value 8.79, 99 % value 9.78 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.344 / 0.065 / 0.005 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: S 6.8 / 7.9 / 7.6 | -1.9 / -2.5 / -2.1; tail 6.9 / 7.2 / 6.7 | -5.3 / -5.3 / -5.0; cg 6.1 / 7.0 / 6.9 | -5.0 / -5.9 / -5.1; free_x 5.8 / 6.3 / 6.3 | -4.7 / -5.4 / -5.0; a 1.4 / 1.3 / 1.3 | -0.7 / -0.7 / -0.7; gbus -1.3 / -1.4 / -1.0 | 1.2 / 1.1 / 1.3
+       tau -/+ 1 sd (0.085): tok/s 10.97 / 8.28 / 9.16 | 12.19 / 9.32 / 10.27
+    1555: centre 10.35 / 7.90 / 8.73 | median 8.51 (7.32 to 9.94) / 6.62 (5.67 to 7.70) / 7.21 (6.18 to 8.41) | slowest: median 6.62, 90 % value 7.70, 99 % value 8.70 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.054 / 0.004 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0198 / 1.0169 / 1.0140  inside 1.05
+    memory GB: GPU copy (kgsl) 1.61 / 1.91 / 1.77 | strips 0.00 / 0.00 / 0.00 | served pages read 1.95 / 2.11 / 2.24 | tables 0.07 / 0.06 / 0.09 | total 3.63 / 4.08 / 4.11 | pinned or anonymous 1.68 / 1.97 / 1.87 | GPU share 0.44 / 0.45 / 0.45
+    P(levers exist and pass their own gates) 0.227 (judgement)
+
+  b+W2+FF+B1+HS: b + width 2 + FF + B1 + HS, no SF [owner]   [draft-type: needs the owner's word]
+    2150: centre 11.95 / 8.99 / 9.95 | median 10.13 (8.78 to 11.73) / 7.76 (6.70 to 8.93) / 8.51 (7.33 to 9.85) | slowest: median 7.76, 90 % value 8.93, 99 % value 9.90 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.396 / 0.088 / 0.007 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: S 7.2 / 8.2 / 7.6 | -1.8 / -2.3 / -2.3; free_x 6.0 / 6.9 / 6.3 | -4.8 / -5.7 / -5.4; cg 5.7 / 6.7 / 6.2 | -4.4 / -5.2 / -5.1; tail 4.8 / 4.8 / 4.5 | -3.5 / -3.5 / -3.3; a 1.4 / 1.5 / 1.2 | -0.5 / -0.8 / -0.8; gbus -1.1 / -1.4 / -1.4 | 1.3 / 1.4 / 1.3
+       tau -/+ 1 sd (0.085): tok/s 11.32 / 8.46 / 9.38 | 12.58 / 9.52 / 10.52
+    1555: centre 10.48 / 7.89 / 8.79 | median 8.62 (7.38 to 10.07) / 6.68 (5.72 to 7.74) / 7.28 (6.22 to 8.48) | slowest: median 6.68, 90 % value 7.74, 99 % value 8.70 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.057 / 0.004 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0198 / 1.0169 / 1.0140  inside 1.05
+    memory GB: GPU copy (kgsl) 1.55 / 1.83 / 1.72 | strips 0.00 / 0.00 / 0.00 | served pages read 2.00 / 2.18 / 2.29 | tables 0.07 / 0.06 / 0.09 | total 3.63 / 4.07 / 4.10 | pinned or anonymous 1.62 / 1.89 / 1.81 | GPU share 0.43 / 0.43 / 0.43
+    P(levers exist and pass their own gates) 0.068 (judgement)
+
+  b+W2+SF: b + width 2 + single-submission joins [owner]   [draft-type: needs the owner's word]
+    2150: centre 11.88 / 9.30 / 9.59 | median 10.47 (9.24 to 11.97) / 8.33 (7.40 to 9.49) / 8.59 (7.65 to 9.76) | slowest: median 8.33, 90 % value 9.49, 99 % value 10.59 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.658 / 0.221 / 0.038 / 0.004 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: sfj 12.6 / 12.5 / 11.5 | -5.1 / -5.1 / -4.8; S 7.2 / 7.9 / 7.8 | -2.3 / -3.1 / -2.8; cg 6.7 / 7.6 / 6.9 | -5.9 / -7.2 / -6.5; free_x 5.7 / 6.4 / 5.7 | -4.6 / -5.5 / -5.2; gbus -1.2 / -1.8 / -1.6 | 0.4 / 0.5 / 0.2; a 0.1 / 0.2 / 0.0 | -0.1 / -0.4 / -0.3
+       tau -/+ 1 sd (0.085): tok/s 11.25 / 8.75 / 9.04 | 12.50 / 9.85 / 10.13
+    1555: centre 10.48 / 8.32 / 8.52 | median 8.86 (7.79 to 10.23) / 7.09 (6.28 to 8.16) / 7.30 (6.50 to 8.32) | slowest: median 7.09, 90 % value 8.16, 99 % value 9.22 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.134 / 0.017 / 0.001 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0000 / 1.0010 / 1.0000  inside 1.05
+    memory GB: GPU copy (kgsl) 1.75 / 2.04 / 1.91 | strips 0.00 / 0.00 / 0.00 | served pages read 1.83 / 2.00 / 2.12 | tables 0.04 / 0.04 / 0.04 | total 3.62 / 4.08 / 4.08 | pinned or anonymous 1.79 / 2.08 / 1.95 | GPU share 0.48 / 0.48 / 0.48
+    P(levers exist and pass their own gates) 0.135 (judgement)
+
+  b+W2+FF+SF+HS: b + width 2 + FF + SF + HS [owner]   [draft-type: needs the owner's word]
+    2150: centre 13.13 / 9.80 / 10.81 | median 11.33 (9.91 to 13.05) / 8.65 (7.67 to 9.89) / 9.41 (8.29 to 10.80) | slowest: median 8.65, 90 % value 9.89, 99 % value 11.02 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.790 / 0.350 / 0.083 / 0.010 / 0.001
+       sensitivity, ms of one pass at the 10 % | 90 % value: sfj 9.1 / 9.0 / 8.2 | -3.8 / -3.8 / -3.6; cg 6.8 / 7.7 / 7.1 | -5.6 / -6.8 / -6.0; S 6.7 / 7.5 / 7.5 | -1.9 / -2.6 / -2.2; free_x 6.0 / 6.7 / 6.2 | -4.8 / -5.7 / -5.2; gbus -0.8 / -1.3 / -1.0 | 1.4 / 1.5 / 1.2; a 1.0 / 1.1 / 0.9 | -0.5 / -0.7 / -0.3
+       tau -/+ 1 sd (0.085): tok/s 12.44 / 9.22 / 10.19 | 13.81 / 10.37 / 11.42
+    1555: centre 11.67 / 8.73 / 9.61 | median 9.65 (8.40 to 11.23) / 7.44 (6.57 to 8.58) / 8.18 (7.16 to 9.45) | slowest: median 7.44, 90 % value 8.58, 99 % value 9.72 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.254 / 0.045 / 0.005 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0198 / 1.0169 / 1.0140  inside 1.05
+    memory GB: GPU copy (kgsl) 1.75 / 2.04 / 1.91 | strips 0.00 / 0.00 / 0.00 | served pages read 1.83 / 2.00 / 2.12 | tables 0.07 / 0.06 / 0.09 | total 3.65 / 4.10 / 4.13 | pinned or anonymous 1.82 / 2.10 / 2.01 | GPU share 0.48 / 0.48 / 0.48
+    P(levers exist and pass their own gates) 0.057 (judgement)
+
+  b+W3+FF+SF+HS: b + width 3 + FF + SF + HS [owner; tau assumed]   [draft-type: needs the owner's word]
+    2150: centre 11.33 / 8.07 / 9.04 | median 10.03 (8.88 to 11.58) / 7.37 (6.58 to 8.42) / 8.21 (7.30 to 9.46) | slowest: median 7.37, 90 % value 8.42, 99 % value 9.49 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.206 / 0.031 / 0.003 / 0.000 / 0.000
+       sensitivity, ms of one pass at the 10 % | 90 % value: cg 13.6 / 16.4 / 14.5 | -13.3 / -16.3 / -15.9; a 9.4 / 11.3 / 9.5 | -7.3 / -8.3 / -8.5; sfj 10.6 / 10.6 / 9.9 | -3.8 / -3.8 / -3.6; free_x 2.3 / 2.2 / 1.2 | -0.6 / -0.8 / -1.8; S 1.2 / 0.9 / 0.4 | -0.3 / -0.1 / -0.2; gbus -0.4 / -0.1 / -0.3 | 0.3 / 0.1 / 0.1
+       tau -/+ 1 sd (0.085): tok/s 10.79 / 7.61 / 8.55 | 11.87 / 8.52 / 9.53
+    1555: centre 9.54 / 6.77 / 7.58 | median 8.11 (7.15 to 9.43) / 6.03 (5.35 to 6.95) / 6.68 (5.92 to 7.73) | slowest: median 6.03, 90 % value 6.95, 99 % value 7.94 | P(slowest >= 8 / 9 / 10 / 11 / 12) 0.009 / 0.001 / 0.000 / 0.000 / 0.000
+    perplexity ratio (product, never measured together): 1.0198 / 1.0169 / 1.0140  inside 1.05
+    memory GB: GPU copy (kgsl) 1.61 / 1.89 / 1.75 | strips 0.00 / 0.00 / 0.00 | served pages read 1.95 / 2.14 / 2.27 | tables 0.07 / 0.06 / 0.09 | total 3.63 / 4.08 / 4.11 | pinned or anonymous 1.69 / 1.94 / 1.84 | GPU share 0.44 / 0.44 / 0.44
+    P(levers exist and pass their own gates) 0.038 (judgement)
+
+  summary, 2,150 state (gated start), P(resident on all three) 0.5 without strips or tables above 4.1 GB, see the memo:
+    b                 median 7.73 / 6.80 / 6.88 | slowest median  6.80, 90 % value  7.44 | P(12 | built) 0.0000 x P(exist) 0.900 x P(resident) 0.5 = 0.00000
+    d                 median 8.44 / 7.27 / 7.25 | slowest median  7.25, 90 % value  8.01 | P(12 | built) 0.0000 x P(exist) 0.750 x P(resident) 0.5 = 0.00000
+    GD                median 8.12 / 7.06 / 7.09 | slowest median  7.06, 90 % value  7.84 | P(12 | built) 0.0000 x P(exist) 0.750 x P(resident) 0.5 = 0.00000
+    GD+K1g            median 8.85 / 7.61 / 7.53 | slowest median  7.53, 90 % value  8.40 | P(12 | built) 0.0000 x P(exist) 0.262 x P(resident) 0.5 = 0.00000
+    GD+FF             median 8.55 / 7.43 / 7.42 | slowest median  7.41, 90 % value  8.29 | P(12 | built) 0.0000 x P(exist) 0.450 x P(resident) 0.5 = 0.00000
+    GD+SF             median 9.61 / 8.30 / 8.25 | slowest median  8.25, 90 % value  9.23 | P(12 | built) 0.0000 x P(exist) 0.188 x P(resident) 0.5 = 0.00000
+    GD+HS             median 8.43 / 7.16 / 7.48 | slowest median  7.16, 90 % value  7.99 | P(12 | built) 0.0000 x P(exist) 0.525 x P(resident) 0.5 = 0.00000
+    b+N3              median 7.79 / 6.87 / 6.96 | slowest median  6.87, 90 % value  7.60 | P(12 | built) 0.0000 x P(exist) 0.270 x P(resident) 0.5 = 0.00000
+    C8                median 8.39 / 7.32 / 7.41 | slowest median  7.32, 90 % value  8.11 | P(12 | built) 0.0000 x P(exist) 0.180 x P(resident) 0.5 = 0.00000
+    C8+FF             median 8.85 / 7.67 / 7.73 | slowest median  7.67, 90 % value  8.60 | P(12 | built) 0.0000 x P(exist) 0.108 x P(resident) 0.5 = 0.00000
+    C8+FF+HS          median 9.22 / 7.79 / 8.23 | slowest median  7.79, 90 % value  8.76 | P(12 | built) 0.0000 x P(exist) 0.076 x P(resident) 0.5 = 0.00000 | OVER BUDGET
+    C8+FF+B1+HS       median 9.46 / 8.09 / 8.54 | slowest median  8.09, 90 % value  9.13 | P(12 | built) 0.0000 x P(exist) 0.023 x P(resident) 0.5 = 0.00000 | OVER BUDGET
+    NS+B1             median 9.32 / 7.83 / 8.19 | slowest median  7.83, 90 % value  8.82 | P(12 | built) 0.0000 x P(exist) 0.094 x P(resident) 0.5 = 0.00000
+    NS2+B1            median 9.76 / 8.31 / 8.21 | slowest median  8.21, 90 % value  9.22 | P(12 | built) 0.0000 x P(exist) 0.047 x P(resident) 0.5 = 0.00000
+    NS                median 8.89 / 7.54 / 7.86 | slowest median  7.54, 90 % value  8.49 | P(12 | built) 0.0000 x P(exist) 0.315 x P(resident) 0.5 = 0.00000
+    NS2               median 9.46 / 8.01 / 7.89 | slowest median  7.89, 90 % value  8.86 | P(12 | built) 0.0000 x P(exist) 0.157 x P(resident) 0.5 = 0.00000
+    ND                median 11.97 / 9.75 / 10.01 | slowest median  9.75, 90 % value 11.05 | P(12 | built) 0.0154 x P(exist) 0.028 x P(resident) 0.5 = 0.00021 | OVER BUDGET
+    ND-               median 10.61 / 8.81 / 9.16 | slowest median  8.81, 90 % value  9.87 | P(12 | built) 0.0000 x P(exist) 0.079 x P(resident) 0.5 = 0.00000
+    ND2               median 11.30 / 9.55 / 9.24 | slowest median  9.24, 90 % value 10.38 | P(12 | built) 0.0010 x P(exist) 0.039 x P(resident) 0.5 = 0.00002
+    b+W2              median 9.30 / 7.39 / 7.66 | slowest median  7.39, 90 % value  8.37 | P(12 | built) 0.0000 x P(exist) 0.540 x P(resident) 0.5 = 0.00000 | owner
+    b+W2+FF+HS        median 9.93 / 7.66 / 8.32 | slowest median  7.66, 90 % value  8.79 | P(12 | built) 0.0000 x P(exist) 0.227 x P(resident) 0.5 = 0.00000 | owner
+    b+W2+FF+B1+HS     median 10.13 / 7.76 / 8.51 | slowest median  7.76, 90 % value  8.93 | P(12 | built) 0.0000 x P(exist) 0.068 x P(resident) 0.5 = 0.00000 | owner
+    b+W2+SF           median 10.47 / 8.33 / 8.59 | slowest median  8.33, 90 % value  9.49 | P(12 | built) 0.0004 x P(exist) 0.135 x P(resident) 0.5 = 0.00003 | owner
+    b+W2+FF+SF+HS     median 11.33 / 8.65 / 9.41 | slowest median  8.65, 90 % value  9.89 | P(12 | built) 0.0010 x P(exist) 0.057 x P(resident) 0.5 = 0.00003 | owner
+    b+W3+FF+SF+HS     median 10.03 / 7.37 / 8.21 | slowest median  7.37, 90 % value  8.42 | P(12 | built) 0.0000 x P(exist) 0.038 x P(resident) 0.5 = 0.00000 | owner
+
+== 4. the optimistic corner: every input of the row at its 90 % value at once, GPU 840, tau + 1 sd (not a forecast: the top of the paper) ==
+  C8+FF+HS          2,150 11.38 / 9.83 / 10.39 | 1,555 10.85 / 9.38 / 9.89    and x 1 / 0.95 for the model's error: 11.97 / 10.35 / 10.94
+  C8+FF+B1+HS       2,150 11.93 / 10.18 / 10.82 | 1,555 11.21 / 9.58 / 10.17    and x 1 / 0.95 for the model's error: 12.56 / 10.71 / 11.39
+  NS+B1             2,150 11.99 / 9.85 / 10.41 | 1,555 11.35 / 9.36 / 9.88    and x 1 / 0.95 for the model's error: 12.62 / 10.37 / 10.95
+  NS2+B1            2,150 12.52 / 10.52 / 10.30 | 1,555 11.78 / 10.00 / 9.64    and x 1 / 0.95 for the model's error: 13.18 / 11.07 / 10.85
+  NS                2,150 11.44 / 9.50 / 10.04 | 1,555 11.00 / 9.20 / 9.63    and x 1 / 0.95 for the model's error: 12.04 / 10.00 / 10.57
+  NS2               2,150 11.91 / 10.15 / 9.95 | 1,555 11.37 / 9.84 / 9.42    and x 1 / 0.95 for the model's error: 12.54 / 10.69 / 10.48
+  ND                2,150 16.27 / 12.65 / 13.13 | 1,555 15.62 / 12.26 / 12.61    and x 1 / 0.95 for the model's error: 17.13 / 13.32 / 13.82
+  ND-               2,150 13.73 / 11.00 / 11.62 | 1,555 13.13 / 10.62 / 11.08    and x 1 / 0.95 for the model's error: 14.45 / 11.58 / 12.23
+  ND2               2,150 14.99 / 12.30 / 11.77 | 1,555 14.15 / 11.85 / 11.05    and x 1 / 0.95 for the model's error: 15.78 / 12.95 / 12.39
+  b+W2+FF+B1+HS     2,150 13.93 / 10.51 / 11.60 | 1,555 12.39 / 9.38 / 10.38    and x 1 / 0.95 for the model's error: 14.66 / 11.06 / 12.21
+  b+W2+FF+SF+HS     2,150 15.67 / 11.71 / 12.83 | 1,555 14.11 / 10.60 / 11.58    and x 1 / 0.95 for the model's error: 16.49 / 12.33 / 13.51
+  b+W3+FF+SF+HS     2,150 14.22 / 10.13 / 11.35 | 1,555 11.98 / 8.57 / 9.60    and x 1 / 0.95 for the model's error: 14.96 / 10.66 / 11.95

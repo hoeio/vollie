@@ -1,0 +1,74 @@
+capacities, G weights/s: CPU 69.8 (2,150) 50.5 (1,555); GPU >= 51.3 (840 MHz) 41.3 (676)
+needed for one dense pass per token at 12 tok/s, G weights/s: 66.35 / 77.65 / 72.96
+state 2150: dense body, byte time 77.90 / 90.90 / 84.50 ms; arithmetic time at full balance 51.69 / 60.31 / 56.07 ms
+state 1555: dense body, byte time 80.10 / 92.90 / 87.00 ms; arithmetic time at full balance 70.14 / 81.34 / 76.18 ms
+
+== tok/s, A78 at 2150 MHz, GPU at 840 MHz; Yi / Llama-2 / DeepSeek; * = 12 or more on all three ==
+  base: lane (b), dense rows, 4 joins per layer               8.24 /  7.41 /  7.48  bound bbb 
+-- single levers --
+  zero body bytes (no method; the arithmetic floor)          10.51 /  9.59 /  9.50  bound aaa 
+  lossless coded copy, free decoder (bytes x 0.90)            8.80 /  7.95 /  7.98  bound bbb 
+  lossless coded copy, decoder at 1 x the dot's cost          6.81 /  6.07 /  6.20  bound aaa 
+  C8: 3 bits + scale on the whole body (x 0.778), kernel 1.1  9.61 /  8.72 /  8.70  bound bbb 
+  C8 with a kernel at 1.3                                     9.03 /  8.17 /  8.19  bound aaa 
+  column rule as R86 measured it (15 % returned)              8.51 /  7.67 /  7.72  bound bbb 
+  column rule, half of the skipped bytes real                 9.30 /  8.42 /  8.43  bound bbb 
+  column rule, fully real on both engines                    10.68 /  9.75 /  9.65  bound bbb 
+  2 joins per layer (FF + B1)                                 9.19 /  8.19 /  8.20  bound bbb 
+  3 joins per layer (FF only)                                 8.69 /  7.78 /  7.82  bound bbb 
+  shortlist head (head x 0.25)                                8.60 /  7.56 /  7.97  bound bbb 
+-- stacks without draft-type methods --
+  N0 C8 + FF                                                 10.22 /  9.23 /  9.17  bound bbb 
+  N0b C8 + FF + B1                                           10.93 /  9.81 /  9.69  bound bbb 
+  N0c C8 + FF + B1 + shortlist head                          11.57 / 10.06 / 10.52  bound bbb 
+  N1 rule half real + FF                                      9.88 /  8.90 /  8.87  bound bbb 
+  N5 C8 on CPU rows + rule real on GPU rows + FF + B1        11.59 / 10.44 / 10.25  bound bbb 
+  N2 rule real + FF + B1                                     12.34 / 11.14 / 10.89  bound bbb 
+  N3 rule real + FF + B1 + shortlist head                    13.16 / 11.47 / 11.95  bound bbb 
+  N4 N3 + 2-bit tier (graded precision), all real            14.47 / 12.63 / 13.11  bound bbb *
+-- stacks with width 2 (owner's word needed) --
+  W1 width 2 alone, a 1.65 cg 1.5                             9.76 /  9.33 /  9.38  bound bbb 
+  W1 at cg 2.0                                                9.59 /  9.15 /  9.21  bound aaa 
+  W2 width 2 + FF                                            10.22 /  9.73 /  9.74  bound bbb 
+  W6 width 2 + C8 + FF                                       10.19 /  9.70 /  9.71  bound aaa 
+  W7 width 2 + C8 + FF + B1 + shortlist head                 11.31 / 10.40 / 11.01  bound aaa 
+  W3 width 2 + rule half real + FF                           11.62 / 11.12 / 11.00  bound bbb 
+  W4 width 2 + rule real + FF + B1                           14.35 / 13.75 / 13.30  bound bbb *
+  W4 at cg 2.0                                               14.21 / 13.62 / 13.19  bound aaa *
+  W5 W4 + shortlist head                                     15.48 / 14.25 / 14.93  bound bbb *
+
+== tok/s, A78 at 1555 MHz, GPU at 676 MHz; Yi / Llama-2 / DeepSeek; * = 12 or more on all three ==
+  base: lane (b), dense rows, 4 joins per layer               7.90 /  7.15 /  7.12  bound bbb 
+-- single levers --
+  zero body bytes (no method; the arithmetic floor)           8.57 /  7.79 /  7.71  bound aaa 
+  lossless coded copy, free decoder (bytes x 0.90)            8.43 /  7.66 /  7.59  bound bbb 
+  lossless coded copy, decoder at 1 x the dot's cost          5.35 /  4.77 /  4.86  bound aaa 
+  C8: 3 bits + scale on the whole body (x 0.778), kernel 1.1  8.09 /  7.33 /  7.28  bound aaa 
+  C8 with a kernel at 1.3                                     7.26 /  6.55 /  6.56  bound aaa 
+  column rule as R86 measured it (15 % returned)              8.16 /  7.39 /  7.34  bound bbb 
+  column rule, half of the skipped bytes real                 8.90 /  8.11 /  8.00  bound bbb 
+  column rule, fully real on both engines                    10.20 /  9.36 /  9.13  bound bbb 
+  2 joins per layer (FF + B1)                                 8.77 /  7.85 /  7.78  bound bbb 
+  3 joins per layer (FF only)                                 8.31 /  7.48 /  7.43  bound bbb 
+  shortlist head (head x 0.25)                                8.33 /  7.32 /  7.69  bound bbb 
+-- stacks without draft-type methods --
+  N0 C8 + FF                                                  8.52 /  7.68 /  7.61  bound aaa 
+  N0b C8 + FF + B1                                            9.00 /  8.07 /  7.98  bound aaa 
+  N0c C8 + FF + B1 + shortlist head                           9.57 /  8.28 /  8.70  bound aaa 
+  N1 rule half real + FF                                      9.43 /  8.54 /  8.40  bound bbb 
+  N5 C8 on CPU rows + rule real on GPU rows + FF + B1        10.58 /  9.54 /  9.31  bound aaa 
+  N2 rule real + FF + B1                                     11.70 / 10.60 / 10.25  bound bbb 
+  N3 rule real + FF + B1 + shortlist head                    12.66 / 10.98 / 11.47  bound bbb 
+  N4 N3 + 2-bit tier (graded precision), all real            12.90 / 11.18 / 11.68  bound aaa 
+-- stacks with width 2 (owner's word needed) --
+  W1 width 2 alone, a 1.65 cg 1.5                             8.28 /  7.90 /  7.94  bound aaa 
+  W1 at cg 2.0                                                7.60 /  7.22 /  7.30  bound aaa 
+  W2 width 2 + FF                                             8.62 /  8.18 /  8.20  bound aaa 
+  W6 width 2 + C8 + FF                                        8.05 /  7.63 /  7.69  bound aaa 
+  W7 width 2 + C8 + FF + B1 + shortlist head                  8.84 /  8.09 /  8.65  bound aaa 
+  W3 width 2 + rule half real + FF                           11.07 / 10.62 / 10.41  bound bbb 
+  W4 width 2 + rule real + FF + B1                           12.23 / 11.67 / 11.35  bound aaa 
+  W4 at cg 2.0                                               11.27 / 10.73 / 10.51  bound aaa 
+  W5 W4 + shortlist head                                     13.29 / 12.13 / 12.87  bound aaa *
+
+bound: b = the bus (bytes) limits the body, a = arithmetic limits it, per subject
