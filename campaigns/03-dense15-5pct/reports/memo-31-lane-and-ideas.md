@@ -58,3 +58,20 @@ Centres are not medians: Bonnie's medians are about 0.5 to 0.9 tok/s below her c
 **7.0 tok/s on each of the three subjects, arm L, gated start; stretch 7.5.** Given residency, P(7.0 on all three) is 0.35 for stack (b) and 0.65
 for Bonnie's stack (d) (*estimated*). GD lies between (lead's judgement: about 0.5). Residency on all three is about 0.5, so the joint chance is about 0.25 for GD.
 The alternative is "at least 5 % over R86's b1s on each subject" (7.93 / 6.76 / 6.86).
+
+## 7. E31-3 scored (2026-12-25, *host*, 40 chunks, `-t 6`, lead from the raw logs)
+
+Share = (rows rule − stock) ÷ (full rule − stock) at chunk 40. Lines as written: pass ≤ 0.65 on each subject at both settings, kill > 0.9.
+
+| subject, setting | stock | full rule | GPU rows 0.5 (÷ stock) | GPU rows 0.65 (÷ stock) | share 0.5 | share 0.65 |
+|---|---|---|---|---|---|---|
+| Yi `-b 512` | 7.6862 | 7.9913 | 7.7818 (1.0124) | 7.8149 (1.0167) | 0.313 | 0.422 |
+| Yi `-ub 1` | 7.6897 | 7.9021 | 7.7685 (1.0102) | 7.7955 (1.0138) | 0.371 | 0.498 |
+| Llama-2 `-b 512` | 7.4054 | 7.7182 | 7.5890 (1.0248) | 7.6156 (1.0284) | 0.587 | **0.672** |
+| Llama-2 `-ub 1` | 7.4035 | 7.6961 | 7.5767 (1.0234) | 7.5831 (1.0243) | 0.592 | 0.614 |
+| DeepSeek `-b 512` | 8.2228 | 8.4813 | 8.3347 (1.0136) | 8.3296 (1.0130) | 0.433 | 0.413 |
+| DeepSeek `-ub 1` | 8.2259 | 8.4745 | 8.3509 (1.0152) | 8.3537 (1.0155) | 0.503 | 0.514 |
+
+**Verdict: PASS at a GPU share of 0.5 (6 of 6 cells); BETWEEN at 0.65 (Llama-2 `-b 512` 0.672; 5 of 6 cells pass).** No cell is near the
+kill line. The largest cost of the rows rule is 1.0284 against the +5 % budget. These are 40-chunk screens, not full-set gates, and the
+lane's own half-precision numerics are not in them. GD stays on the try list; its GPU share on Llama-2 is chosen after the phone's measured split.

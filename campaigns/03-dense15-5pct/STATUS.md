@@ -1494,3 +1494,7 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 - **Next (lead):** write the number into CAMPAIGN.md, pre-register R87 around 0038, build kit r54, then upload.
 
 | 2026-12-25 | 147 (lead) | Tom's lane checks pass on the host, 0038 written, memo-31 closed; goal number 7.0 and width 2 put to the owner; E31-3 running. |
+
+**Update 2026-12-25 (lead, log row 148): E31-3 scored** ([memo-31 section 7](reports/memo-31-lane-and-ideas.md)), *host*, 40 chunks. The column rule on the GPU's rows only: PASS at GPU share 0.5 (0.31 to 0.59 of the full rule's points, 6 of 6 cells); BETWEEN at 0.65 (Llama-2 `-b 512` 0.672 over the 0.65 line). Largest cost 1.0284. GD stays on the try list. No host run is left; the two owner questions of row 147 are open.
+
+| 2026-12-25 | 148 (lead) | E31-3: GD passes at GPU share 0.5, between at 0.65; memo-31 added to the memo index. |
