@@ -44,6 +44,16 @@ Each run prints tokens, tok/s, clocks, misses, relaunches, wait on each side, fa
 - **Void:** charger in, power saving on, wrong APK hash: round void. A lost pin voids the run. Fewer than 2 complete quads: that subject is "not measured". Scored: the earliest valid report by `started`, per part and subject. All files are sent.
 - If F's pre-flight refuses the spin, F runs with launched joins, says so, and L is "not measured", not a kill.
 
+**Settled 2026-12-26, after the first code and before the kit** (lead's review of patch 0041; no device data; no line or prediction moves):
+
+- **Copies exist only while F or J runs.** The app loads each model once, so T would otherwise decode with 1.4 to 1.7 GB of GPU copies in memory and look slower than today. They are freed when the lane goes off and built again when it comes back.
+- **Primer.** Every change of arm is followed by one short, ungated, unscored run in the new arm. Building, freeing and paging fall there, not in a scored run.
+- **"Built at load"** means at the first decode graph after the lane comes on, inside a primer or warm-up.
+- **Residency:** the fraction is read at the start and end of a run; "major faults in the timed decode" counts from the first decode graph after the prompt, without the faults of the sampled check, which are printed apart.
+- **q+k+v is one GPU product** but k and v reach their own tensors at their own graph nodes (llama.cpp reuses Q's memory for V).
+- **Spin limit 500 us** in the lane, so that a layer of given-up spins stays under 16 ms at a third of the GPU clock (*estimated*). `r89s` keeps R88's 1,000 us. **Join deadline 200 ms**, with a last look at the flag before the GPU is given up.
+- **Kernels are compiled in a child process** (`libvollie_clc.so`), as in every probe so far: this phone's compiler can crash the process it runs in.
+
 ## 4. Predictions (P = lead's judgement)
 
 | # | centre (80 % band) | P(pass) | P(kill) |
