@@ -1525,3 +1525,11 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 **Update 2026-12-25 (lead, log row 153): kit r54 is uploaded** to `HoeioUser/vollie-kits/r54/` (Hugging Face commit `7cf9f121`; re-downloaded, all three hashes match). Tag `prereg-R87` is on the remote at `59dcbe1`. **Waiting for the owner:** the R87 run and `vollie-c3probe-r54-*.json`.
 
 | 2026-12-25 | 153 (lead) | Kit r54 uploaded and verified; tag prereg-R87 present; R87 run waits for the owner. |
+
+**Update 2026-12-25 (lead, log row 154): R87 is scored,** [reports/R87-result.md](reports/R87-result.md) (*device*, run 12:40:53, all six blocks finished).
+**D1 residency PASS** on all three (the lane's copy fits). **D2 joins in one submission KILL as written**, but the gap inside a submission was never observed (inferred: the host sees the end of a kernel only when the submission retires).
+**D3** between / pass / pass (Yi / Llama-2 / DeepSeek). **D4 K1g KILL. Z KILL:** GPU column skipping is closed on this phone. The GPU's row kernel equals emulation mode 2 on every tensor the lane splits.
+In heat both engines together give 32 to 42 GB/s, not 45.2, so stage 2 alone is priced at about today's CPU speed (*estimated*). Without draft-type methods C8 is the one byte lever left, and 12 also needs nearly free joins at nearly the full bus.
+**No known combination reaches 12 on all three; the goal is unchanged.** Next, for the owner's word: (1) E32-1, C8 perplexity on the host (pass ≤ 1.025, kill > 1.040); (2) a done-flag join cell with new lines; (3) stage 2 of the lane after both, or now if the owner prefers. No agent or job is running.
+
+| 2026-12-25 | 154 (lead) | R87 scored: D1 pass; D2, D4, Z kill; D3 between / pass / pass. C8 host screen proposed first, then a done-flag join cell, then stage 2. |

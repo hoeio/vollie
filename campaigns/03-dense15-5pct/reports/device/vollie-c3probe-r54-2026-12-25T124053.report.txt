@@ -1,0 +1,264 @@
+meta: kit=r54, app=1.54.0+54, started=2026-12-25T12:40:53.419451, label=power-save off, session_label=deep-sleeping list on, deep_sleeping_list=True, stopped_early=False, model_unloaded=olmoe-Mi.gguf, l31_s=161.5, r87s_s=27.1, r87g_s=178.6, r87z_s=18.3
+gate l31: timeout=False last=[29, 0.55] block_ms=165038 rc=17319
+gate l31: timeout=True last=[180295, 0.715] block_ms=163381 rc=17379
+gate r87s: timeout=True last=[180295, 0.78] block_ms=27145 rc=8442
+gate r87g: timeout=True last=[180309, 0.732] block_ms=178590 rc=34520
+gate r87z: timeout=True last=[180286, 0.81] block_ms=18332 rc=27893
+gate l31: timeout=True last=[180301, 0.731] block_ms=161556 rc=17380
+
+P2 dense read rate (GB/s, device)
+| cores | read | q4x4 gemv | q4x4 ns/w | mhz (0/4/7) before->after |
+|---|---|---|---|---|
+
+P2 hot sdot ceiling (one pinned thread, L2-resident)
+
+X1 multi-stream, 3 A78
+
+X2 GPU and CPU + GPU
+
+P1 resident capacity ()
+| GB | map | passes | median s | median GB/s | last 5 GB/s (median) | majflt total | majflt last 5 | cached kB (last) | swapfree kB (last) | vmswap kB (last) |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+R87: single-submission joins, K1g, zigzag column kernel, lane cell l31 (kit r54; numbers *device*)
+  block l31:llama2-7b: plugged=False power_save=False gate_timeout=False error=None hang=None lines=86
+  block l31:deepseek7b: plugged=False power_save=False gate_timeout=True error=None hang=None lines=86
+  block r87s: plugged=False power_save=False gate_timeout=True error=None hang=None lines=30
+  block r87g: plugged=False power_save=False gate_timeout=True error=None hang=None lines=71
+  block r87z: plugged=False power_save=False gate_timeout=True error=None hang=None lines=114
+  block l31:yi15-6b: plugged=False power_save=False gate_timeout=True error=None hang=None lines=86
+R87 S cells (D2; gap = START(gemv n) - END(gemv n-1), device profiling clock, us; in = inside one submission, b = at a pre-fed submission start; misses relaunch; launched = the reference, its gaps in gap_all)
+| form | d | margin_us | attempt | subs | discarded | miss_pct | miss_in_pct | miss_b_pct | wrong | wrong_hit | stale | gap_in_mean | gap_in_p50 | gap_in_p90 | n_in | gap_b_mean | gap_b_p50 | gap_b_p90 | n_b | gap_all_mean | gap_all_p50 | gap_all_p90 | pass_line | kill_line | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| launched | 4 | -1 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | -1.00 | -1.00 | -1.00 | 0 | 230.11 | 187.90 | 348.93 | - | - | ok |
+| sub | 4 | 0 | 0 | 1196 | 4772 | 100.00 | -1.00 | -1.00 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | -1.00 | -1.00 | -1.00 | 0 | 7810.33 | 7848.19 | 7870.98 | no | no | ok |
+| sub | 4 | 30 | 0 | 1196 | 4772 | 100.00 | -1.00 | -1.00 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | -1.00 | -1.00 | -1.00 | 0 | 8324.96 | 8104.19 | 9044.99 | no | no | ok |
+| sub | 4 | 60 | 0 | 1196 | 4772 | 100.00 | -1.00 | -1.00 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | -1.00 | -1.00 | -1.00 | 0 | 9292.59 | 9340.16 | 9358.85 | no | no | ok |
+| sub | 4 | 100 | 0 | 880 | 3356 | 73.50 | 100.00 | -1.00 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | -1.00 | -1.00 | -1.00 | 0 | 7721.47 | 10044.16 | 11503.87 | no | YES | ok |
+| launched | 4 | -1 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | 0 | 0 | -1.00 | -1.00 | -1.00 | 0 | -1.00 | -1.00 | -1.00 | 0 | 439.97 | 346.11 | 813.06 | - | - | ok |
+  S launched reference: mean 230.11 p50 187.90 p90 348.93; mean 439.97 p50 346.11 p90 813.06
+  S lines (brief): pass = gap_in_mean <= 100 and miss_pct <= 5 (cells: none); kill = gap_in_mean >= 180, or miss_pct > 20 at margin 100 (cells: 100)
+  S outputs wrong in any cell: no
+  G identity: K1g = K1 in 60 cells (mis 0), broken address caught 30 of 30 -> IDENTICAL
+R87 G cells (cpus 4-7, ABBA; gbs = touched bytes / wall: dense bytes for read and b1s, kept bytes for k1 / k1g / k1gpf)
+| shape | cond | pos | kern | attempt | G | gbs | gpu_gbs | gpu_dev_gbs | cap4_s | cur4_s | majflt | off_passes | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tall | alone | 0 | read | 0 | 8 | 25.564 | -1.00 | -1.00 | 2419/2419/2419/2419/2419 | 2419/2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 1 | b1s | 0 | 8 | 27.339 | -1.00 | -1.00 | 2419/2419/2419/2419/2419 | 2419/2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 2 | k1 | 0 | 8 | 17.956 | -1.00 | -1.00 | 2419/2419/2419/2419/2419 | 2419/2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 3 | k1g | 0 | 8 | 8.906 | -1.00 | -1.00 | 2419/2419/2419/2419/2419 | 2419/2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 4 | k1gpf | 0 | 8 | 9.435 | -1.00 | -1.00 | 2419/2419/2419/2419 | 2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 5 | k1gpf | 0 | 8 | 9.513 | -1.00 | -1.00 | 2419/2419/2419/2419 | 2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 6 | k1g | 0 | 8 | 8.914 | -1.00 | -1.00 | 2419/2419/2419/2419/2419 | 2419/2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 7 | k1 | 0 | 8 | 17.427 | -1.00 | -1.00 | 2380/2380/2380/2380 | 2419/2419/2419/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 8 | b1s | 0 | 8 | 26.432 | -1.00 | -1.00 | 2380/2380/2380/2380 | 2342/2342/2342/2419 | 0 | 0/0/0/0 | ok |
+| tall | alone | 9 | read | 0 | 8 | 24.697 | -1.00 | -1.00 | 2380/2380/2150/2150 | 2342/2419/2227/2227 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 0 | read | 0 | 8 | 20.514 | 19.69 | 19.78 | 2150/2150/2150/2150 | 1996/2227/2227/2227 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 1 | b1s | 0 | 8 | 19.924 | 19.86 | 19.95 | 2150/2150/2150/2150 | 1881/1766/1670/2227 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 2 | k1 | 0 | 8 | 13.973 | 18.16 | 18.23 | 2150/2150/2150/2150/2150 | 2227/2227/2112/2227/2227 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 3 | k1g | 0 | 8 | 6.713 | 18.30 | 18.36 | 2150/2150/2150/2150 | 2227/2227/2227/2227 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 4 | k1gpf | 0 | 8 | 7.528 | 18.31 | 18.35 | 2150/1555/1555/1555 | 2112/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 5 | k1gpf | 0 | 8 | 7.538 | 18.33 | 18.37 | 1555/1555/1555/1555/1555 | 1555/1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 6 | k1g | 0 | 8 | 6.960 | 18.59 | 18.64 | 1555/1555/1555/1555 | 1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 7 | k1 | 0 | 8 | 13.661 | 18.16 | 18.24 | 1555/1555/1555/1555 | 1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 8 | b1s | 0 | 8 | 17.198 | 18.56 | 18.63 | 1555/1555/1555/1555 | 1440/1324/1324/1555 | 0 | 0/0/0/0 | ok |
+| tall | gpu | 9 | read | 0 | 8 | 17.933 | 18.39 | 18.46 | 1555/1555/1555/1555 | 1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 0 | read | 0 | 4 | 21.052 | 18.23 | 18.31 | 1555/1555/1555/1555/1555 | 1555/1555/1555/1209/1555 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 1 | b1s | 0 | 4 | 16.422 | 17.58 | 17.63 | 1555/1555/1555/1555 | 1209/1209/1209/1555 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 2 | k1 | 0 | 4 | 13.134 | 14.76 | 14.81 | 1555/1555/1555/1555 | 1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 3 | k1g | 0 | 4 | 7.952 | 14.84 | 14.90 | 1555/1555/1555/1555 | 1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 4 | k1gpf | 0 | 4 | 6.946 | 14.79 | 14.84 | 1305/1305/1305/1305 | 1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 5 | k1gpf | 0 | 4 | 6.834 | 14.77 | 14.84 | 1305/1305/1305/1305 | 1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 6 | k1g | 0 | 4 | 7.331 | 14.79 | 14.85 | 1305/1305/1305/1305 | 1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 7 | k1 | 0 | 4 | 13.037 | 14.75 | 14.82 | 1305/1305/1305/1305 | 1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 8 | b1s | 0 | 4 | 16.950 | 14.91 | 14.97 | 1305/1305/1305/1305 | 1324/1324/1209/1324 | 0 | 0/0/0/0 | ok |
+| wide | gpu | 9 | read | 0 | 4 | 21.106 | 14.78 | 14.82 | 1305/1305/1305/1305 | 1075/1324/1075/1324 | 0 | 0/0/0/0 | ok |
+| wide | alone | 0 | read | 0 | 4 | 24.908 | -1.00 | -1.00 | 1305/1305/1305/1305 | 1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | alone | 1 | b1s | 0 | 4 | 21.590 | -1.00 | -1.00 | 1305/1305/1305/1305/1305 | 1324/1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | alone | 2 | k1 | 0 | 4 | 14.541 | -1.00 | -1.00 | 1305/1305/1305/1305/1305 | 1324/1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | alone | 3 | k1g | 0 | 4 | 6.995 | -1.00 | -1.00 | 1305/1305/1305/1305 | 1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+| wide | alone | 4 | k1gpf | 0 | 4 | 7.329 | -1.00 | -1.00 | 1420/1420/1420/1420 | 1440/1440/1440/1440 | 0 | 0/0/0/0 | ok |
+| wide | alone | 5 | k1gpf | 0 | 4 | 7.458 | -1.00 | -1.00 | 1420/1420/1420/1420/1420 | 1440/1440/1440/1440/1440 | 0 | 0/0/0/0 | ok |
+| wide | alone | 6 | k1g | 0 | 4 | 8.161 | -1.00 | -1.00 | 1420/1555/1555/1555 | 1440/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| wide | alone | 7 | k1 | 0 | 4 | 15.719 | -1.00 | -1.00 | 1555/1555/1555/1555 | 1555/1555/1555/1555 | 0 | 0/0/0/0 | ok |
+| wide | alone | 8 | b1s | 0 | 4 | 23.507 | -1.00 | -1.00 | 1555/1555/1555/1305 | 1555/1555/1555/1324 | 0 | 0/0/0/0 | ok |
+| wide | alone | 9 | read | 0 | 4 | 25.018 | -1.00 | -1.00 | 1305/1305/1305/1305/1305 | 1324/1324/1324/1324/1324 | 0 | 0/0/0/0 | ok |
+R87 G sums (means of the valid ABBA cells; returned share: ret_rate = K1g touched rate / b1s dense rate, ideal 1; speedup_vs_b1s = t_b1s / t_K1g, ideal 1 / frac; ret_skip = (1 - t_K1g / t_b1s) / (1 - frac), ideal 1)
+| shape | cond | n | b1s | k1 | k1g | k1gpf | best | best_over_k1 | frac | ideal | speedup_vs_b1s | ret_rate | ret_skip | line | d3_b1s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tall | alone | 2/2/2/2/2 | 26.886 | 17.691 | 8.910 | 9.474 | k1gpf | 0.536 | 0.6456 | 1.549 | 0.546 | 0.352 | -2.348 | below 1.10 | - |
+| tall | gpu | 2/2/2/2/2 | 18.561 | 13.817 | 6.837 | 7.533 | k1gpf | 0.545 | 0.6456 | 1.549 | 0.629 | 0.406 | -1.667 | KILL (< 1.08) | between |
+| wide | gpu | 2/2/2/2/2 | 16.686 | 13.085 | 7.642 | 6.890 | k1g | 0.584 | 0.6397 | 1.563 | 0.716 | 0.458 | -1.101 | KILL (< 1.08) | KILL (< 17.0) |
+| wide | alone | 2/2/2/2/2 | 22.549 | 15.130 | 7.578 | 7.393 | k1g | 0.501 | 0.6397 | 1.563 | 0.525 | 0.336 | -2.507 | below 1.10 | - |
+  G lines (brief, D4): pass = best K1g / K1 >= 1.30 beside the GPU and >= 1.10 alone; kill = < 1.08 beside the GPU. D3: b1s beside the GPU row kernel >= 20.0 GB/s, kill < 17.0
+R87 Z identity (zz against a CPU emulation of its own order, bit for bit; error against S2 and float64; zz1bad must be caught)
+| m | k | seed | kern | keep | kept | mis_mode2 | mis_mode1 | match | caught | err_vs_s2 | err_vs_f64 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 11008 | 4096 | 1 | zz1 | 1.0 | 4096 | 0 | 9091 | mode2 | None | -1.000e+00 | -1.000e+00 |
+| 11008 | 4096 | 1 | zz1 | 0.6 | 2458 | 0 | 9007 | mode2 | None | 2.543e-06 | 7.538e-04 |
+| 11008 | 4096 | 1 | zz4 | 1.0 | 4096 | 0 | 8705 | mode2 | None | -1.000e+00 | -1.000e+00 |
+| 11008 | 4096 | 1 | zz4 | 0.6 | 2458 | 0 | 8630 | mode2 | None | 2.543e-06 | 7.534e-04 |
+| 11008 | 4096 | 1 | zz1bad | 1.0 | 4096 | 0 | 9098 | None | 1 | -1.000e+00 | -1.000e+00 |
+| 11008 | 4096 | 1 | zz1bad | 0.6 | 2458 | 0 | 9008 | None | 1 | 2.755e-06 | 7.536e-04 |
+| 4096 | 11008 | 1 | zz1 | 1.0 | 11008 | 0 | 3557 | mode2 | None | -1.000e+00 | -1.000e+00 |
+| 4096 | 11008 | 1 | zz1 | 0.6 | 6605 | 0 | 3490 | mode2 | None | 3.412e-06 | 7.055e-04 |
+| 4096 | 11008 | 1 | zz4 | 1.0 | 11008 | 0 | 3305 | mode2 | None | -1.000e+00 | -1.000e+00 |
+| 4096 | 11008 | 1 | zz4 | 0.6 | 6605 | 0 | 3300 | mode2 | None | 3.734e-06 | 7.052e-04 |
+| 4096 | 11008 | 1 | zz1bad | 1.0 | 11008 | 0 | 3518 | None | 1 | -1.000e+00 | -1.000e+00 |
+| 4096 | 11008 | 1 | zz1bad | 0.6 | 6605 | 0 | 3512 | None | 1 | 3.605e-06 | 7.057e-04 |
+R87 Z cells (dev_us_p50 medians over seeds and both passes; kg = (t / t_row) / 0.6; row is dense; zz1 = one work-group per 256 rows, zz4 = four plus an ordered reduce)
+| kern | t_us 11008x4096 | t_us 4096x11008 | n 11008x4096 | n 4096x11008 | kg 11008x4096 | kg 4096x11008 | dropped_cells | gpu_mhz | line |
+|---|---|---|---|---|---|---|---|---|---|
+| row | 898.82 | 1059.59 | 6 | 6 |  |  | 0 | 676..676,n=7,src=devfreq/cur_freq 778..778,n=5,src=devfreq/cur_freq 778..778,n=6,src=devfreq/cur_freq 840..840,n=5,src=devfreq/cur_freq |  |
+| s2 | 787.59 | 1149.31 | 6 | 6 | 1.460 | 1.808 | 0 | 676..676,n=7,src=devfreq/cur_freq 676..778,n=7,src=devfreq/cur_freq 778..778,n=5,src=devfreq/cur_freq 778..778,n=7,src=devfreq/cur_freq 840..840,n=5,src=devfreq/cur_freq | KILL (> 1.40 either) |
+| zz1 | 858.37 | 1001.98 | 6 | 6 | 1.592 | 1.576 | 0 | 676..676,n=7,src=devfreq/cur_freq 778..778,n=5,src=devfreq/cur_freq 778..778,n=6,src=devfreq/cur_freq 840..840,n=5,src=devfreq/cur_freq | KILL (> 1.40 either) |
+| zz4 | 875.39 | 847.62 | 6 | 6 | 1.623 | 1.333 | 0 | 676..676,n=5,src=devfreq/cur_freq 778..778,n=4,src=devfreq/cur_freq 840..840,n=4,src=devfreq/cur_freq | KILL (> 1.40 either) |
+  Z lines (brief): kg <= 1.15 at keep 0.6 on both shapes at 840 MHz; kill kg > 1.40 on either (check gpu_mhz). Identity: id_ok=1 hang=0
+
+l31 lane cell, subject llama2-7b (0038)
+  id (Adreno re-laid row kernel against 0006 emulation, 36 lines): up mode2 8/12, none 4/12; nm mode2 8/12, none 4/12; bad caught 12/12
+  id status: ok
+  src: kern=nm bytes=9161 sha256=9843c5bfc1762bddf0d92cd9cac337e79f3f181c2d4551868aa05943170fdea5 opts=-cl-std=CL2.0,,,-DSIMDGROUP_WIDTH=64,-DGGML_CL_A6X_CONSTFOLD_FIX built=1
+  src: file=llama2-7b-q4_0.gguf bytes=3825808512 span=3825808512 chunks=150 chunk_b=25362432 split=0.500 gpu_rows=5504 cpu_rows=5504 gpu_mb=1902.2 cpu_mb=1902.2 drop=cold minavail_mb=400 test=none
+  copy: chunks=150 of=150 gpu_copy_mb=1902.2 secs=5.71 stopped=no err=0
+  drop: mode=cold ranges=150 dropped=150 touch_cpu_s=3.83
+  pre-flight: kern=up stage=1 pf_us=17.15 proj_us=2195.5 cap_us=16000 trip=0 hang=0 err=0
+| id | gpu | cpu | secs | gpu_gbs | gpu_dev_gbs | gpu_busy | cpu_gbs | majflt | batch | max_us | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G | up | - | 10.00 | 26.88 | 26.96 | 0.997 | 0.00 | 1 | 7 | 1510.9 | ok |
+| Cn | - | nosub | 10.00 | 0.00 | -1.00 | 0.000 | 2.63 | 2387 | 7 | 0.0 | ok |
+| Cb | - | b1s | 10.00 | 0.00 | -1.00 | 0.000 | 28.51 | 6 | 7 | 0.0 | ok |
+| Pn | up | nosub | 10.00 | 21.09 | 21.34 | 0.988 | 21.19 | 90 | 7 | 1809.2 | ok |
+| Pb | up | b1s | 10.00 | 21.09 | 21.32 | 0.989 | 21.66 | 89 | 7 | 640.0 | ok |
+| Pb | up | b1s | 10.00 | 20.01 | 20.08 | 0.996 | 21.35 | 7 | 7 | 1943.0 | ok |
+| Pn | up | nosub | 10.00 | 17.73 | 17.77 | 0.997 | 19.77 | 2 | 7 | 826.1 | ok |
+| Cb | - | b1s | 10.00 | 0.00 | -1.00 | 0.000 | 27.55 | 58 | 7 | 0.0 | ok |
+| Cn | - | nosub | 10.00 | 0.00 | -1.00 | 0.000 | 24.89 | 6 | 7 | 0.0 | ok |
+| G | up | - | 10.00 | 16.01 | 16.05 | 0.997 | 0.00 | 0 | 7 | 812.0 | ok |
+| Gnm | nm | - | 10.00 | 18.47 | 18.52 | 0.997 | 0.00 | 1 | 7 | 843.0 | ok |
+| res | up | nosub | 30.42 | 17.49 | 17.55 | 0.997 | 20.04 | 16 | 7 | 2104.1 | ok |
+  rate means: G gpu 21.445; Cn cpu 13.760; Cb cpu 28.030; Pn cpu 20.480 gpu 19.410; Pb cpu 21.505 gpu 20.550; Gnm gpu 18.470
+  D3 on the served file (b1s rows beside the GPU row kernel, brief lines >= 20.0 / < 17.0): pass
+| when | rss_anon_kb | rss_file_kb | vm_swap_kb | mem_avail_kb | majflt | cpu_resident | gpu_served_resident | kgsl_page_alloc | zram_mm_stat |
+|---|---|---|---|---|---|---|---|---|---|
+| start | 95688 | 60680 | 34356 | 2500396 | 5658 | -1.0000 | -1.0000 | e2 | 3233009664,705168193,736374784,0,1122340864,51700,1662759,17619 |
+| mapped | 98300 | 61396 | 34356 | 2496344 | 5659 | 0.0000 | 0.0000 | e2 | 3233009664,705168193,736374784,0,1122340864,51700,1662759,17619 |
+| copied | 102640 | 2207684 | 34404 | 729956 | 5813 | 0.0022 | 0.1769 | e2 | 3327832064,738053392,770666496,0,1122340864,52374,1662759,18127 |
+| touched | 101996 | 2264400 | 35056 | 817536 | 5974 | 0.2141 | 0.0028 | e2 | 3474694144,791764501,827092992,0,1122340864,53174,1662759,19157 |
+| res_start | 6860 | 3724924 | 128424 | 2543252 | 9885 | 1.0000 | 0.0008 | e2 | 3542536192,859314368,901468160,0,1122340864,51193,1686726,24229 |
+| res_t5 | 6848 | 3724888 | 128436 | 2542768 | 9936 | 1.0000 | 0.0008 | e2 | 3549138944,861347440,901857280,0,1122340864,51172,1686726,24301 |
+| res_t10 | 6848 | 3724888 | 128436 | 2542064 | 9936 | 1.0000 | 0.0008 | e2 | 3548352512,861088877,901767168,0,1122340864,51154,1686726,24283 |
+| res_t15 | 6848 | 3724888 | 128436 | 2538068 | 9936 | 1.0000 | 0.0008 | e2 | 3543896064,859759569,901337088,0,1122340864,51132,1686726,24275 |
+| res_t20 | 6692 | 3724888 | 128592 | 2544316 | 9936 | 1.0000 | 0.0008 | e2 | 3548258304,861500239,899903488,0,1122340864,51116,1687779,24312 |
+| res_t25 | 6692 | 3724888 | 128592 | 2544792 | 9936 | 1.0000 | 0.0008 | e2 | 3547734016,861304000,899891200,0,1122340864,51113,1687779,24310 |
+| res_t30 | 6692 | 3724888 | 128592 | 2542720 | 9936 | 1.0000 | 0.0008 | e2 | 3545636864,860596319,899743744,0,1122340864,51110,1687779,24297 |
+| end | 6892 | 3725176 | 128396 | 2542984 | 9937 | 1.0000 | 0.0008 | e2 | 3545636864,860596319,899743744,0,1122340864,51110,1687779,24297 |
+  residency (thresholds are the pre-registration's; parser default 0.99 shown): cpu_resident min over res 1.0000 (ok); majflt in the res cell 16; kgsl page_alloc -; res cell ok
+
+l31 lane cell, subject deepseek7b (0038)
+  id (Adreno re-laid row kernel against 0006 emulation, 36 lines): up mode2 8/12, none 4/12; nm mode2 8/12, none 4/12; bad caught 12/12
+  id status: ok
+  src: kern=nm bytes=9161 sha256=9843c5bfc1762bddf0d92cd9cac337e79f3f181c2d4551868aa05943170fdea5 opts=-cl-std=CL2.0,,,-DSIMDGROUP_WIDTH=64,-DGGML_CL_A6X_CONSTFOLD_FIX built=1
+  src: file=deepseek7b-q4_0.gguf bytes=4000061152 span=4000061152 chunks=157 chunk_b=25362432 split=0.500 gpu_rows=5504 cpu_rows=5504 gpu_mb=1991.0 cpu_mb=1991.0 drop=cold minavail_mb=400 test=none
+  copy: chunks=157 of=157 gpu_copy_mb=1991.0 secs=5.33 stopped=no err=0
+  drop: mode=cold ranges=157 dropped=157 touch_cpu_s=3.53
+  pre-flight: kern=up stage=1 pf_us=18.18 proj_us=2326.5 cap_us=16000 trip=0 hang=0 err=0
+| id | gpu | cpu | secs | gpu_gbs | gpu_dev_gbs | gpu_busy | cpu_gbs | majflt | batch | max_us | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G | up | - | 10.00 | 25.03 | 25.11 | 0.997 | 0.00 | 0 | 6 | 653.1 | ok |
+| Cn | - | nosub | 10.00 | 0.00 | -1.00 | 0.000 | 28.74 | 21 | 6 | 0.0 | ok |
+| Cb | - | b1s | 10.00 | 0.00 | -1.00 | 0.000 | 29.42 | 11 | 6 | 0.0 | ok |
+| Pn | up | nosub | 10.00 | 19.13 | 19.18 | 0.997 | 20.75 | 0 | 6 | 713.0 | ok |
+| Pb | up | b1s | 10.00 | 17.16 | 17.22 | 0.997 | 21.43 | 15 | 6 | 2194.9 | ok |
+| Pb | up | b1s | 10.00 | 17.09 | 17.14 | 0.997 | 20.34 | 3 | 6 | 780.0 | ok |
+| Pn | up | nosub | 10.00 | 16.81 | 16.87 | 0.996 | 17.19 | 1 | 6 | 934.9 | ok |
+| Cb | - | b1s | 10.00 | 0.00 | -1.00 | 0.000 | 25.18 | 3 | 6 | 0.0 | ok |
+| Cn | - | nosub | 10.00 | 0.00 | -1.00 | 0.000 | 22.95 | 8 | 6 | 0.0 | ok |
+| G | up | - | 10.00 | 14.26 | 14.31 | 0.997 | 0.00 | 1 | 6 | 999.9 | ok |
+| Gnm | nm | - | 10.00 | 16.04 | 16.10 | 0.997 | 0.00 | 0 | 6 | 2347.0 | ok |
+| res | up | nosub | 30.43 | 14.76 | 14.81 | 0.997 | 18.67 | 142 | 6 | 2658.8 | ok |
+  rate means: G gpu 19.645; Cn cpu 25.845; Cb cpu 27.300; Pn cpu 18.970 gpu 17.970; Pb cpu 20.885 gpu 17.125; Gnm gpu 16.040
+  D3 on the served file (b1s rows beside the GPU row kernel, brief lines >= 20.0 / < 17.0): pass
+| when | rss_anon_kb | rss_file_kb | vm_swap_kb | mem_avail_kb | majflt | cpu_resident | gpu_served_resident | kgsl_page_alloc | zram_mm_stat |
+|---|---|---|---|---|---|---|---|---|---|
+| start | 33304 | 32964 | 85652 | 4205204 | 16376 | -1.0000 | -1.0000 | e2 | 3229614080,751374647,794771456,0,1122340864,49444,1704020,19998 |
+| mapped | 42184 | 33664 | 85344 | 4195768 | 16421 | 0.0000 | 0.0000 | e2 | 3229351936,751298020,794767360,0,1122340864,49443,1704020,19997 |
+| copied | 46188 | 2912916 | 85308 | 2395876 | 16583 | 0.0069 | 0.4825 | e2 | 3245551616,756872461,790892544,0,1122340864,49483,1705461,20054 |
+| touched | 46192 | 3800856 | 85308 | 2390800 | 16741 | 0.9424 | 0.0103 | e2 | 3245985792,757000602,791048192,0,1122340864,49483,1705461,20054 |
+| res_start | 6172 | 3902164 | 125408 | 2552004 | 17504 | 1.0000 | 0.0005 | e2 | 3483607040,812274460,852623360,0,1122340864,49717,1712424,23978 |
+| res_t5 | 6172 | 3902164 | 125408 | 2550156 | 17537 | 1.0000 | 0.0005 | e2 | 3482296320,811789219,852549632,0,1122340864,49715,1712424,23967 |
+| res_t10 | 6172 | 3902164 | 125408 | 2547888 | 17539 | 1.0000 | 0.0005 | e2 | 3479937024,814231363,853012480,0,1122340864,49713,1712424,23944 |
+| res_t15 | 6172 | 3902164 | 125408 | 2546408 | 17539 | 1.0000 | 0.0005 | e2 | 3478626304,813611288,852860928,0,1122340864,49711,1712424,23921 |
+| res_t20 | 6088 | 3902084 | 125492 | 2551724 | 17539 | 1.0000 | 0.0005 | e2 | 3484381184,815053916,853303296,0,1122340864,49779,1712424,23975 |
+| res_t25 | 6136 | 3904236 | 125472 | 2540040 | 17662 | 1.0000 | 0.0005 | e2 | 3476090880,816164729,853131264,0,1122340864,49923,1714634,24737 |
+| res_t30 | 5396 | 3903656 | 126212 | 2509532 | 17664 | 1.0000 | 0.0005 | e2 | 3433078784,792280923,844226560,0,1122340864,50268,1714634,24683 |
+| end | 5612 | 3903744 | 125996 | 2504868 | 17689 | 1.0000 | 0.0005 | e2 | 3424477184,789096177,843489280,0,1122340864,50259,1714634,24662 |
+  residency (thresholds are the pre-registration's; parser default 0.99 shown): cpu_resident min over res 1.0000 (ok); majflt in the res cell 142; kgsl page_alloc -; res cell ok
+
+l31 lane cell, subject yi15-6b (0038)
+  id (Adreno re-laid row kernel against 0006 emulation, 36 lines): up mode2 8/12, none 4/12; nm mode2 8/12, none 4/12; bad caught 12/12
+  id status: ok
+  src: kern=nm bytes=9161 sha256=9843c5bfc1762bddf0d92cd9cac337e79f3f181c2d4551868aa05943170fdea5 opts=-cl-std=CL2.0,,,-DSIMDGROUP_WIDTH=64,-DGGML_CL_A6X_CONSTFOLD_FIX built=1
+  src: file=yi15-6b-q4_0.gguf bytes=3479326848 span=3479326848 chunks=137 chunk_b=25362432 split=0.500 gpu_rows=5504 cpu_rows=5504 gpu_mb=1737.3 cpu_mb=1737.3 drop=cold minavail_mb=400 test=none
+  copy: chunks=137 of=137 gpu_copy_mb=1737.3 secs=4.33 stopped=no err=0
+  drop: mode=cold ranges=137 dropped=137 touch_cpu_s=3.02
+  pre-flight: kern=up stage=1 pf_us=19.97 proj_us=2555.9 cap_us=16000 trip=0 hang=0 err=0
+| id | gpu | cpu | secs | gpu_gbs | gpu_dev_gbs | gpu_busy | cpu_gbs | majflt | batch | max_us | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| G | up | - | 10.00 | 25.74 | 25.82 | 0.997 | 0.00 | 0 | 6 | 650.0 | ok |
+| Cn | - | nosub | 10.00 | 0.00 | -1.00 | 0.000 | 27.69 | 4 | 6 | 0.0 | ok |
+| Cb | - | b1s | 10.00 | 0.00 | -1.00 | 0.000 | 29.25 | 4 | 6 | 0.0 | ok |
+| Pn | up | nosub | 10.00 | 19.71 | 19.77 | 0.997 | 19.67 | 0 | 6 | 715.0 | ok |
+| Pb | up | b1s | 10.00 | 17.45 | 17.51 | 0.997 | 20.51 | 1 | 6 | 762.1 | ok |
+| Pb | up | b1s | 10.00 | 17.10 | 17.16 | 0.997 | 19.37 | 0 | 6 | 2156.0 | ok |
+| Pn | up | nosub | 10.00 | 17.16 | 17.23 | 0.996 | 16.30 | 0 | 6 | 932.1 | ok |
+| Cb | - | b1s | 10.00 | 0.00 | -1.00 | 0.000 | 24.29 | 0 | 6 | 0.0 | ok |
+| Cn | - | nosub | 10.00 | 0.00 | -1.00 | 0.000 | 22.42 | 0 | 6 | 0.0 | ok |
+| G | up | - | 10.00 | 13.78 | 13.83 | 0.997 | 0.00 | 2 | 6 | 1105.9 | ok |
+| Gnm | nm | - | 10.00 | 16.07 | 16.12 | 0.997 | 0.00 | 0 | 6 | 2293.0 | ok |
+| res | up | nosub | 30.38 | 14.31 | 14.36 | 0.997 | 18.06 | 41 | 6 | 2559.0 | ok |
+  rate means: G gpu 19.760; Cn cpu 25.055; Cb cpu 26.770; Pn cpu 17.985 gpu 18.435; Pb cpu 19.940 gpu 17.275; Gnm gpu 16.070
+  D3 on the served file (b1s rows beside the GPU row kernel, brief lines >= 20.0 / < 17.0): between
+| when | rss_anon_kb | rss_file_kb | vm_swap_kb | mem_avail_kb | majflt | cpu_resident | gpu_served_resident | kgsl_page_alloc | zram_mm_stat |
+|---|---|---|---|---|---|---|---|---|---|
+| start | 145828 | 39668 | 76024 | 3579712 | 28239 | -1.0000 | -1.0000 | e2 | 2872156160,558207975,582746112,0,1122340864,48425,1757733,16624 |
+| mapped | 55552 | 40172 | 75868 | 3671796 | 28264 | 0.0000 | 0.0000 | e2 | 2872156160,558207975,582746112,0,1122340864,48425,1757733,16624 |
+| copied | 59668 | 3044812 | 75840 | 2093644 | 28406 | 0.0037 | 0.7726 | e2 | 2872479744,558317919,582762496,0,1122340864,48425,1757733,16626 |
+| touched | 59672 | 3236984 | 75836 | 2097372 | 28544 | 0.8916 | 0.0067 | e2 | 2872168448,558196446,582729728,0,1122340864,48425,1757733,16618 |
+| res_start | 29916 | 3407428 | 105628 | 2419392 | 28727 | 1.0000 | 0.0006 | e2 | 3353403392,689751004,735707136,0,1122340864,50357,1760519,21867 |
+| res_t5 | 29916 | 3407428 | 105628 | 2425432 | 28745 | 1.0000 | 0.0006 | e2 | 3352616960,689471702,719482880,0,1122340864,50354,1764466,21855 |
+| res_t10 | 29916 | 3407428 | 105628 | 2425680 | 28746 | 1.0000 | 0.0006 | e2 | 3352616960,689471702,719482880,0,1122340864,50354,1764466,21855 |
+| res_t15 | 29916 | 3407428 | 105628 | 2423304 | 28746 | 1.0000 | 0.0006 | e2 | 3351830528,689170747,719409152,0,1122340864,50353,1764466,21839 |
+| res_t20 | 29916 | 3407428 | 105628 | 2422056 | 28746 | 1.0000 | 0.0006 | e2 | 3351568384,689073172,719388672,0,1122340864,50351,1764466,21834 |
+| res_t25 | 29916 | 3407428 | 105628 | 2421668 | 28746 | 1.0000 | 0.0006 | e2 | 3351568384,689073172,719388672,0,1122340864,50351,1764466,21834 |
+| res_t30 | 13792 | 3407444 | 121752 | 2431360 | 28786 | 1.0000 | 0.0006 | e2 | 3368558592,698242694,728535040,0,1122340864,50381,1764466,21988 |
+| end | 13860 | 3407580 | 121684 | 2431368 | 28787 | 1.0000 | 0.0006 | e2 | 3368558592,698242694,728535040,0,1122340864,50381,1764466,21988 |
+  residency (thresholds are the pre-registration's; parser default 0.99 shown): cpu_resident min over res 1.0000 (ok); majflt in the res cell 41; kgsl page_alloc -; res cell ok
+
+D3 header (first block l31)
+  props: n=0
+  zram: disksize=4294967296, mm_stat=3233009664,705155858,736374784,0,1122340864,51700,1662759,17619, mem_used_total=736374784, swaps=e13, orig_data_size=3233009664, compr_data_size=705155858, mem_limit=0, mem_used_max=1122340864, same_pages=51700, pages_compacted=1662759, huge_pages=17619
+  mem: memtotal_kb=7565188, memavail_kb=2508148, cached_kb=2155092, swaptotal_kb=4194300, swapfree_kb=1036940
+  vm: swappiness=e13, min_free_kbytes=e13, watermark_scale_factor=e13, extra_free_kbytes=e13, lmk_minfree=e2
+  props: n=0
+  zram: disksize=4294967296, mm_stat=3229868032,751536028,794873856,0,1122340864,49470,1704020,20016, mem_used_total=794873856, swaps=e13, orig_data_size=3229868032, compr_data_size=751536028, mem_limit=0, mem_used_max=1122340864, same_pages=49470, pages_compacted=1704020, huge_pages=20016
+  mem: memtotal_kb=7565188, memavail_kb=4217796, cached_kb=2701068, swaptotal_kb=4194300, swapfree_kb=1040040
+  vm: swappiness=e13, min_free_kbytes=e13, watermark_scale_factor=e13, extra_free_kbytes=e13, lmk_minfree=e2
+  props: n=0
+  zram: disksize=4294967296, mm_stat=2872680448,558388697,582778880,0,1122340864,48425,1757733,16632, mem_used_total=582778880, swaps=e13, orig_data_size=2872680448, compr_data_size=558388697, mem_limit=0, mem_used_max=1122340864, same_pages=48425, pages_compacted=1757733, huge_pages=16632
+  mem: memtotal_kb=7565188, memavail_kb=3590216, cached_kb=1544300, swaptotal_kb=4194300, swapfree_kb=1388836
+  vm: swappiness=e13, min_free_kbytes=e13, watermark_scale_factor=e13, extra_free_kbytes=e13, lmk_minfree=e2
+| block | psi | kind | avg10 | avg60 | avg300 | total (us) |
+|---|---|---|---|---|---|---|
+| l31 | memory | e13 | - | - | - | - |
+| l31 | cpu | e13 | - | - | - | - |
+| l31 | memory | e13 | - | - | - | - |
+| l31 | cpu | e13 | - | - | - | - |
+| r87s | memory | e13 | - | - | - | - |
+| r87s | cpu | e13 | - | - | - | - |
+| r87g | memory | e13 | - | - | - | - |
+| r87g | cpu | e13 | - | - | - | - |
+| r87z | memory | e13 | - | - | - | - |
+| r87z | cpu | e13 | - | - | - | - |
+| l31 | memory | e13 | - | - | - | - |
+| l31 | cpu | e13 | - | - | - | - |
