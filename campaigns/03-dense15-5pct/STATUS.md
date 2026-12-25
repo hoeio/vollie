@@ -1543,3 +1543,8 @@ Open for the owner: a joint round on one question, fewer bytes per token at no q
 **Update 2026-12-25 (lead, log row 156): joint round memo-33 is open** ([reports/memo-33-fewer-bytes-per-token.md](reports/memo-33-fewer-bytes-per-token.md)). The owner put draft-type methods back in scope for research (CAMPAIGN.md). Bonnie: requirements and prices per pass width. Ebony: methods. Paper only; tests go to the owner with their cost first.
 
 | 2026-12-25 | 156 (lead) | memo-33 opened: fewer bytes per committed token, draft-type methods in scope. |
+
+**Update 2026-12-25 (lead, log row 157): memo-33 is closed** ([reports/memo-33-fewer-bytes-per-token.md](reports/memo-33-fewer-bytes-per-token.md)). No known combination reaches 12 on all three, draft-type methods included (P 0.0005 to 0.001, *estimated*); the goal is unchanged.
+A road needs nearly free joins, a cheap second GPU column and a draft layer at about 0.6 or better per subject. The first two are unmeasured and cost about 15 phone minutes. **Next, for the owner's word:** R88, one kit with T33-A (done-flag join) and T33-B (two-column kernels on GPU and CPU). No training before that. No agent or job is running.
+
+| 2026-12-25 | 157 (lead) | memo-33 closed; R88 proposed (done-flag join, two-column kernels). R87-result's hot-state lane price corrected. |

@@ -92,3 +92,6 @@ Upper bounds with **joins at zero cost**, 3-bit kernels at full speed and perfec
 
 *Added 2026-12-25 (lead): item 1 is done. C8 is **killed** on Yi, 1.432 / 1.433 × stock at `-b 512` / `-ub 1` (*host*, 40 chunks; [memo-32-work/lead-c8-screen.md](memo-32-work/lead-c8-screen.md)). The C8 columns and "C8 + FF" in section 5 no longer stand.
 What remains is the Q4_0 column: with free joins and the full bus 11.5 / 10.1 / 9.9 tok/s (*estimated*). The nearest priced stack without draft-type methods is lane (b) + FF, and it is not near 12.*
+
+*Correction 2026-12-25 (Bonnie, memo-33):* the `res` row of the lane table in section 5 (6.5 / 6.3 / 5.9) prices a hot state with the cool 230 us join. With the 440 us measured in the last, hot cell and hot serial terms it is **5.3 / 5.2 / 4.9**.
+The upper-bound table carries no median factor; like for like its first cell row, Q4_0 at 45.2 GB/s, is 10.9 / 9.4 / 9.2. All *estimated*; the verdicts do not change.

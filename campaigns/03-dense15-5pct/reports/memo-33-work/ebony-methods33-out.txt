@@ -1,0 +1,64 @@
+1. Acceptance per draft position that 12 tok/s needs (best width 2..8), free proposer; 'none' = not even at 1.00
+  CPU alone (today's path), ec 0.65                                          0.90 (W 3) / 0.98 (W 7) / 1.00 (W 6)
+  lane, 2150 MHz, joins x 1.0, eg 0.25                                       0.55 (W 3) / 0.66 (W 3) / 0.69 (W 3)
+  lane, 2150 MHz, joins x 1.0, eg 0.5                                        0.65 (W 3) / 0.76 (W 3) / 0.79 (W 3)
+  lane, 2150 MHz, joins x 1.0, eg 1.0                                        0.76 (W 2) / 0.88 (W 3) / 0.90 (W 4)
+  lane, 2150 MHz, joins x 0.5, eg 0.25                                       0.47 (W 3) / 0.58 (W 3) / 0.61 (W 3)
+  lane, 2150 MHz, joins x 0.5, eg 0.5                                        0.55 (W 2) / 0.68 (W 3) / 0.72 (W 3)
+  lane, 2150 MHz, joins x 0.5, eg 1.0                                        0.59 (W 2) / 0.80 (W 2) / 0.85 (W 3)
+  lane, 1555 MHz, joins x 1.0, eg 0.25                                       0.78 (W 4) / 0.85 (W 4) / 0.88 (W 5)
+  lane, 1555 MHz, joins x 1.0, eg 0.5                                        0.88 (W 4) / 0.94 (W 5) / 0.96 (W 6)
+  lane, 1555 MHz, joins x 1.0, eg 1.0                                        0.97 (W 6) / none       / none      
+  lane, 1555 MHz, joins x 0.5, eg 0.25                                       0.71 (W 3) / 0.82 (W 4) / 0.85 (W 4)
+  lane, 1555 MHz, joins x 0.5, eg 0.5                                        0.83 (W 3) / 0.92 (W 5) / 0.95 (W 5)
+  lane, 1555 MHz, joins x 0.5, eg 1.0                                        0.96 (W 4) / 1.00 (W 8) / none      
+  lane, 2150 MHz, joins x 0.5, eg 0.5, GPU at R87's in-block rate (x 0.55)   0.73 (W 2) / 0.87 (W 3) / 0.89 (W 4)
+  lane, 2150, joins x 0.5, eg 0.5, draft layer 6.5 ms per draft step         0.64 (W 2) / 0.76 (W 3) / 0.80 (W 3)
+
+2. tok/s at measured acceptances (first position's value used at every depth: generous), best width 1..8
+  V1 copy-or-head, free (*host* 0.359 / 0.450 / 0.472)
+    CPU alone                          8.76 /  8.13 /  8.18   widths [2, 2, 2]
+    lane 2150, joins x 1.0, eg  0.5    9.76 /  9.33 /  9.38   widths [2, 2, 2]
+    lane 2150, joins x 0.5, eg  0.5   10.73 / 10.16 / 10.13   widths [2, 2, 2]
+    lane 2150, joins x 0.5, eg 0.25   10.83 / 10.64 / 10.64   widths [3, 3, 3]
+    lane 1555, joins x 0.5, eg  0.5    8.97 /  8.48 /  8.48   widths [2, 2, 2]
+  own draft layers T23/T24 (*host* 0.342 / 0.534 / 0.387), 6.5 ms
+    CPU alone                          8.31 /  8.26 /  7.50   widths [2, 2, 2]
+    lane 2150, joins x 1.0, eg  0.5    9.22 /  9.41 /  8.56   widths [2, 2, 2]
+    lane 2150, joins x 0.5, eg  0.5   10.10 / 10.22 /  9.23   widths [2, 2, 2]
+    lane 2150, joins x 0.5, eg 0.25   10.10 / 10.69 /  9.23   widths [2, 3, 2]
+    lane 1555, joins x 0.5, eg  0.5    8.77 /  8.59 /  7.78   widths [1, 2, 2]
+  public layer on Llama-2 (0.680), own layers elsewhere, 6.5 ms
+    CPU alone                          8.31 /  8.96 /  7.50   widths [2, 2, 2]
+    lane 2150, joins x 1.0, eg  0.5    9.22 / 10.50 /  8.56   widths [2, 3, 2]
+    lane 2150, joins x 0.5, eg  0.5   10.10 / 11.20 /  9.23   widths [2, 3, 2]
+    lane 2150, joins x 0.5, eg 0.25   10.10 / 12.31 /  9.23   widths [2, 3, 2]
+    lane 1555, joins x 0.5, eg  0.5    8.77 /  9.31 /  7.78   widths [1, 2, 2]
+  scenario: 0.68 on all three, 6.5 ms
+    CPU alone                         10.15 /  8.96 /  8.83   widths [2, 2, 2]
+    lane 2150, joins x 1.0, eg  0.5   11.54 / 10.50 / 10.28   widths [3, 3, 3]
+    lane 2150, joins x 0.5, eg  0.5   12.38 / 11.20 / 10.90   widths [3, 3, 3]
+    lane 2150, joins x 0.5, eg 0.25   13.54 / 12.31 / 11.87   widths [3, 3, 3]
+    lane 1555, joins x 0.5, eg  0.5   10.34 /  9.31 /  9.11   widths [2, 2, 2]
+  scenario: 0.80 on all three, 6.5 ms
+    CPU alone                         10.79 /  9.53 /  9.35   widths [2, 2, 2]
+    lane 2150, joins x 1.0, eg  0.5   12.90 / 11.75 / 11.42   widths [3, 3, 3]
+    lane 2150, joins x 0.5, eg  0.5   13.82 / 12.53 / 12.08   widths [3, 3, 3]
+    lane 2150, joins x 0.5, eg 0.25   15.09 / 13.75 / 13.12   widths [3, 3, 3]
+    lane 1555, joins x 0.5, eg  0.5   11.01 /  9.93 /  9.66   widths [3, 3, 3]
+  scenario: 0.90 on all three, 6.5 ms
+    CPU alone                         11.41 / 10.11 /  9.88   widths [3, 3, 3]
+    lane 2150, joins x 1.0, eg  0.5   14.37 / 13.11 / 12.60   widths [4, 4, 4]
+    lane 2150, joins x 0.5, eg  0.5   15.17 / 13.78 / 13.17   widths [4, 4, 4]
+    lane 2150, joins x 0.5, eg 0.25   17.05 / 15.62 / 14.70   widths [5, 5, 5]
+    lane 1555, joins x 0.5, eg  0.5   12.10 / 10.96 / 10.55   widths [4, 4, 4]
+
+3. Width 1 reference rows: lane (b)  8.24 /  7.41 /  7.48 ; lane with joins x 0.5  9.19 /  8.19 /  8.20 ; CPU alone  7.55 /  6.44 /  6.53
+
+4. Early reject (idea E1): a probe at depth share d drops a wrong guess column there; width 2
+  acceptance V1   probe at 1.0, catches 0.0 of wrong guesses: lane 2150 joins x 0.5 10.73 / 10.16 / 10.13 ; lane 1555  8.97 /  8.48 /  8.48 ; CPU alone  8.76 /  8.13 /  8.18
+  acceptance V1   probe at 0.5, catches 0.7 of wrong guesses: lane 2150 joins x 0.5 10.73 / 10.16 / 10.13 ; lane 1555  9.55 /  8.95 /  8.90 ; CPU alone  9.46 /  8.70 /  8.68
+  acceptance V1   probe at 0.5, catches 1.0 of wrong guesses: lane 2150 joins x 0.5 10.73 / 10.16 / 10.13 ; lane 1555  9.81 /  9.17 /  9.09 ; CPU alone  9.80 /  8.94 /  8.92
+  acceptance 0.68 probe at 1.0, catches 0.0 of wrong guesses: lane 2150 joins x 0.5 12.88 / 11.56 / 11.27 ; lane 1555 10.78 /  9.66 /  9.44 ; CPU alone 10.57 /  9.28 /  9.14
+  acceptance 0.68 probe at 0.5, catches 0.7 of wrong guesses: lane 2150 joins x 0.5 12.88 / 11.56 / 11.27 ; lane 1555 11.10 /  9.96 /  9.71 ; CPU alone 10.97 /  9.64 /  9.46
+  acceptance 0.68 probe at 0.5, catches 1.0 of wrong guesses: lane 2150 joins x 0.5 12.88 / 11.56 / 11.27 ; lane 1555 11.24 / 10.10 /  9.83 ; CPU alone 11.15 /  9.81 /  9.61

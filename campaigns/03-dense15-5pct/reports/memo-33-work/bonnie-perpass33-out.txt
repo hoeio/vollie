@@ -1,0 +1,157 @@
+memo-33, Bonnie: tokens per pass that 12 tok/s needs. Everything *estimated*; Yi / Llama-2 / DeepSeek. Self-test passed (lead's R87 row, memo-32's bound, today's CPU decode).
+
+== A. where compute replaces the bus (GB/s of body bytes; arithmetic per width against the engine's bus share) ==
+  CPU arithmetic / width: w1 43.5 (b1s 53.1), w2 26.4 (b1s 32.2), w3 18.5 (b1s 22.6), w4 14.1 (b1s 17.2), w6 9.5 (b1s 11.6), w8 7.2 (b1s 8.7) at 2,150; x 0.70 at 1,555
+  GPU arithmetic / width (cg 1.7 judged): w1 28.3, w2 16.6, w3 11.8, w4 9.1, w6 6.3, w8 4.8 at 840 MHz cool; hot 13.8 to 16.0 at w1 (*device*)
+  bus: CPU alone 29.9 (R72), calibrated on today's decode 27.55 / 27.21 / 27.05; CPU beside the GPU 19.94 / 21.51 / 20.89; GPU beside the CPU = sum - CPU
+  lane, rate case 45.2: sum by width (cpu-limit/gpu-limit), Llama-2: w1 45.2 (bus/bus); w2 37.8 (arith/arith); w3 27.8 (arith/arith); w4 21.7 (arith/arith); w6 15.1 (arith/arith)
+  lane, rate case Pb: sum by width (cpu-limit/gpu-limit), Llama-2: w1 42.1 (bus/bus); w2 36.8 (arith/arith); w3 27.1 (arith/arith); w4 21.3 (arith/arith); w6 14.8 (arith/arith)
+  lane, rate case res: sum by width (cpu-limit/gpu-limit), Llama-2: w1 37.5 (bus/arith); w2 27.3 (arith/arith); w3 19.7 (arith/arith); w4 15.3 (arith/arith); w6 10.5 (arith/arith)
+  CPU only, rate by width: w1 27.55 / 27.21 / 27.05; w2 23.12 / 22.83 / 22.69; w3 17.37 / 17.15 / 17.05; w4 13.79 / 13.62 / 13.54
+
+== B. tokens per pass needed for 12 (guess priced as a one-state head, 1.9 ms per extra position; '-' = more than the width can give) ==
+  w = 1 column shows the tok/s of the stack without a draft. Joins: 4 = launched, 4 per layer; ff = one per FFN (3 per layer); 0 = free. 230 us (440 us in the res case).
+  45.2 joins  4:  8.56 tok/s |w2  1.77 w3  2.30 w4  2.86 w6  3.97  ||   7.78 tok/s |w2  1.97 w3  2.57 w4  3.20 w6  4.47  ||   7.75 tok/s |w2   -   w3  2.72 w4  3.38 w6  4.73
+  45.2 joins ff:  9.16 tok/s |w2  1.66 w3  2.19 w4  2.74 w6  3.86  ||   8.27 tok/s |w2  1.86 w3  2.46 w4  3.09 w6  4.35  ||   8.20 tok/s |w2  1.96 w3  2.60 w4  3.27 w6  4.61
+  45.2 joins  0: 11.57 tok/s |w2  1.34 w3  1.87 w4  2.41 w6  3.51  ||  10.19 tok/s |w2  1.54 w3  2.14 w4  2.76 w6  4.01  ||   9.95 tok/s |w2  1.62 w3  2.26 w4  2.92 w6  4.25
+    Pb joins  4:  7.57 tok/s |w2  1.92 w3  2.40 w4  2.97 w6  4.12  ||   7.43 tok/s |w2   -   w3  2.62 w4  3.25 w6  4.55  ||   6.96 tok/s |w2   -   w3  2.85 w4  3.54 w6  4.94
+    Pb joins ff:  8.03 tok/s |w2  1.81 w3  2.29 w4  2.85 w6  4.00  ||   7.87 tok/s |w2  1.90 w3  2.51 w4  3.14 w6  4.43  ||   7.32 tok/s |w2   -   w3  2.73 w4  3.42 w6  4.82
+    Pb joins  0:  9.83 tok/s |w2  1.48 w3  1.96 w4  2.52 w6  3.66  ||   9.59 tok/s |w2  1.58 w3  2.18 w4  2.81 w6  4.08  ||   8.67 tok/s |w2  1.77 w3  2.39 w4  3.07 w6  4.46
+   res joins  4:  5.68 tok/s |w2   -   w3   -   w4   -   w6   -    ||   5.68 tok/s |w2   -   w3   -   w4   -   w6   -    ||   5.34 tok/s |w2   -   w3   -   w4   -   w6   -  
+   res joins ff:  6.19 tok/s |w2   -   w3   -   w4   -   w6   -    ||   6.20 tok/s |w2   -   w3   -   w4   -   w6   -    ||   5.76 tok/s |w2   -   w3   -   w4   -   w6   -  
+   res joins  0:  8.48 tok/s |w2   -   w3  2.87 w4  3.72 w6  5.44  ||   8.49 tok/s |w2   -   w3   -   w4  3.91 w6  5.74  ||   7.53 tok/s |w2   -   w3   -   w4   -   w6   -  
+  the res case with cool joins (230 us) and 2,150 serial terms, joins 4, w 1 (the lead's row before the median factor):  6.92 /  6.88 /  6.40 ; with hot joins and hot serial terms:  5.68 /  5.68 /  5.34
+  CPU only (no lane; today  7.55 /  6.44 /  6.53): w2   -   w3  2.88 w4  3.66 w6  5.26 w8  6.86  ||  w2   -   w3   -   w4   -   w6   -   w8   -    ||  w2   -   w3   -   w4   -   w6   -   w8   -  
+  CPU only with b1s arithmetic (x 1.22, judged to carry to k positions): w2  1.92 w3  2.50 w4  3.17 w6  4.52 w8  5.88  ||  w2   -   w3  2.98 w4  3.77 w6  5.39 w8  7.00  ||  w2   -   w3   -   w4  3.89 w6  5.56 w8  7.22
+
+== C. first-guess acceptance p that this implies, draft cost included ==
+  chain: depth k holds with p x 0.92^(k-1) (*published* for a layer, EAGLE Table 8: 0.90 to 0.94); tree: best-first, a sibling holds in 0.18 of the misses (*estimated*, memo-10)
+  guesser cost per depth: head 1.9 ms (only depth 1 was ever trained), layer 6.5 ms and 133 MB, half layer 2.75 ms and 43 MB. '-' = not reachable at p = 1
+  head       45.2 joins ff   : w2  0.71 w3  0.76 w4  0.82  ||  w2  0.92 w3  0.87 w4  0.91  ||  w2   -   w3  0.93 w4  0.95
+  head       45.2 joins ff HS: w2  0.59 w3  0.69 w4  0.77  ||  w2  0.86 w3  0.84 w4  0.88  ||  w2  0.78 w3  0.80 w4  0.86
+  head       45.2 joins  0   : w2  0.37 w3  0.60 w4  0.73  ||  w2  0.58 w3  0.73 w4  0.82  ||  w2  0.67 w3  0.79 w4  0.87
+  head       45.2 joins  0 HS: w2  0.27 w3  0.54 w4  0.68  ||  w2  0.53 w3  0.70 w4  0.80  ||  w2  0.47 w3  0.67 w4  0.78
+  head         Pb joins ff   : w2  0.87 w3  0.80 w4  0.85  ||  w2  0.97 w3  0.89 w4  0.92  ||  w2   -   w3  0.98 w4  0.98
+  head         Pb joins ff HS: w2  0.74 w3  0.73 w4  0.80  ||  w2  0.91 w3  0.86 w4  0.90  ||  w2  0.92 w3  0.85 w4  0.89
+  head         Pb joins  0   : w2  0.52 w3  0.65 w4  0.76  ||  w2  0.62 w3  0.75 w4  0.84  ||  w2  0.83 w3  0.84 w4  0.90
+  head         Pb joins  0 HS: w2  0.41 w3  0.58 w4  0.71  ||  w2  0.57 w3  0.72 w4  0.82  ||  w2  0.60 w3  0.72 w4  0.81
+  half layer 45.2 joins ff   : w2  0.72 w3  0.77 w4  0.83  ||  w2  0.94 w3  0.88 w4  0.92  ||  w2   -   w3  0.94 w4  0.96
+  half layer 45.2 joins ff HS: w2  0.60 w3  0.70 w4  0.78  ||  w2  0.88 w3  0.85 w4  0.89  ||  w2  0.79 w3  0.81 w4  0.86
+  half layer 45.2 joins  0   : w2  0.38 w3  0.61 w4  0.74  ||  w2  0.59 w3  0.74 w4  0.83  ||  w2  0.69 w3  0.80 w4  0.88
+  half layer 45.2 joins  0 HS: w2  0.28 w3  0.55 w4  0.69  ||  w2  0.54 w3  0.71 w4  0.81  ||  w2  0.48 w3  0.68 w4  0.79
+  half layer   Pb joins ff   : w2  0.88 w3  0.81 w4  0.86  ||  w2  0.98 w3  0.90 w4  0.93  ||  w2   -   w3  0.99 w4  0.99
+  half layer   Pb joins ff HS: w2  0.75 w3  0.74 w4  0.81  ||  w2  0.92 w3  0.87 w4  0.91  ||  w2  0.93 w3  0.86 w4  0.90
+  half layer   Pb joins  0   : w2  0.53 w3  0.66 w4  0.77  ||  w2  0.63 w3  0.76 w4  0.85  ||  w2  0.84 w3  0.85 w4  0.91
+  half layer   Pb joins  0 HS: w2  0.43 w3  0.59 w4  0.72  ||  w2  0.58 w3  0.73 w4  0.83  ||  w2  0.62 w3  0.73 w4  0.82
+  layer      45.2 joins ff   : w2  0.78 w3  0.81 w4  0.87  ||  w2  0.99 w3  0.92 w4  0.95  ||  w2   -   w3  0.98 w4  0.99
+  layer      45.2 joins ff HS: w2  0.65 w3  0.74 w4  0.82  ||  w2  0.93 w3  0.89 w4  0.93  ||  w2  0.85 w3  0.85 w4  0.90
+  layer      45.2 joins  0   : w2  0.44 w3  0.66 w4  0.78  ||  w2  0.65 w3  0.79 w4  0.87  ||  w2  0.75 w3  0.85 w4  0.92
+  layer      45.2 joins  0 HS: w2  0.33 w3  0.60 w4  0.73  ||  w2  0.59 w3  0.76 w4  0.85  ||  w2  0.53 w3  0.72 w4  0.83
+  layer        Pb joins ff   : w2  0.94 w3  0.86 w4  0.90  ||  w2   -   w3  0.94 w4  0.96  ||  w2   -   w3   -   w4   -  
+  layer        Pb joins ff HS: w2  0.80 w3  0.78 w4  0.85  ||  w2  0.97 w3  0.91 w4  0.94  ||  w2  0.99 w3  0.90 w4  0.93
+  layer        Pb joins  0   : w2  0.59 w3  0.71 w4  0.81  ||  w2  0.69 w3  0.81 w4  0.89  ||  w2  0.90 w3  0.90 w4  0.95
+  layer        Pb joins  0 HS: w2  0.48 w3  0.64 w4  0.76  ||  w2  0.64 w3  0.78 w4  0.86  ||  w2  0.67 w3  0.77 w4  0.86
+  a tree is printed only where it differs from the chain: at s 0.18 a sibling is worth (1 - p) x 0.18, the chain's next node p x 0.92 p, so the best tree is the chain for p above 0.36
+  CPU only, layer: w2   -   w3   -   w4   -    ||  w2   -   w3   -   w4   -    ||  w2   -   w3   -   w4   -  
+
+== D. the unmeasured inputs: tokens per pass needed at width 2 | best of widths 2 to 4 as first-guess acceptance (layer, chain), Llama-2 / DeepSeek, 45.2, HS ==
+  cg 1.0 (a free second column)                                  joins ff: tau2 1.67 / 1.62, p 0.64 / 0.62 | joins 0: tau2 1.36 / 1.33, p 0.39 / 0.35
+  cg 1.2                                                         joins ff: tau2 1.71 / 1.64, p 0.74 / 0.69 | joins 0: tau2 1.40 / 1.35, p 0.43 / 0.38
+  cg 1.35                                                        joins ff: tau2 1.76 / 1.69, p 0.80 / 0.74 | joins 0: tau2 1.45 / 1.40, p 0.49 / 0.43
+  cg 1.5                                                         joins ff: tau2 1.81 / 1.73, p 0.84 / 0.79 | joins 0: tau2 1.50 / 1.44, p 0.54 / 0.48
+  cg 1.7 (centre, judged)                                        joins ff: tau2 1.86 / 1.79, p 0.89 / 0.85 | joins 0: tau2 1.55 / 1.50, p 0.59 / 0.53
+  cg 2.1                                                         joins ff: tau2 1.96 / 1.88, p 0.97 / 0.92 | joins 0: tau2 1.64 / 1.58, p 0.69 / 0.63
+  cg 3.3 (upstream's kernel, R75)                                joins ff: tau2 2.15 / 2.05, p  -  /  -  | joins 0: tau2 1.83 / 1.76, p 0.90 / 0.82
+  GPU arithmetic x 2 (the alone rate was load-bound), cg 1.7     joins ff: tau2 1.69 / 1.64, p 0.70 / 0.67 | joins 0: tau2 1.38 / 1.35, p 0.41 / 0.37
+  CPU with b1s arithmetic                                        joins ff: tau2 1.80 / 1.70, p 0.82 / 0.76 | joins 0: tau2 1.49 / 1.41, p 0.53 / 0.44
+  the CPU gets none of the freed bus                             joins ff: tau2 1.90 / 1.80, p 0.90 / 0.86 | joins 0: tau2 1.59 / 1.51, p 0.63 / 0.54
+  cg 1.2 and b1s arithmetic                                      joins ff: tau2 1.71 / 1.62, p 0.69 / 0.66 | joins 0: tau2 1.40 / 1.33, p 0.43 / 0.35
+  by join price (us per join, one per FFN = 3 per layer), cg 1.7 and cg 1.2: p needed, Llama-2 / DeepSeek
+    230 us: cg 1.7 0.89 / 0.85   cg 1.2 0.74 / 0.69
+    150 us: cg 1.7 0.81 / 0.74   cg 1.2 0.65 / 0.58
+    100 us: cg 1.7 0.74 / 0.67   cg 1.2 0.58 / 0.51
+     60 us: cg 1.7 0.68 / 0.61   cg 1.2 0.52 / 0.46
+     30 us: cg 1.7 0.64 / 0.57   cg 1.2 0.48 / 0.42
+      0 us: cg 1.7 0.59 / 0.53   cg 1.2 0.43 / 0.38
+
+== E. stacks, tok/s: centre | x memo-32's median factor (0.94 / 0.92 / 0.92) ==
+  -- rate case 45.2 --
+  lane (b), 4 launched joins                                                              8.56 /  7.78 /  7.75 |  8.03 /  7.14 /  7.14
+  (b) + FF + HS                                                                           9.62 /  8.42 /  8.84 |  9.02 /  7.73 /  8.14
+  (b) + FF + HS, joins free (bound)                                                      12.31 / 10.42 / 10.90 | 11.55 /  9.57 / 10.04
+  W2 + FF + HS, head + rule T, scored prompt (*host*, 31 pairs)                          11.82 /  9.13 /  9.88 | 11.09 /  8.38 /  9.10
+     the same, joins free                                                                14.40 / 10.84 / 11.68 | 13.51 /  9.95 / 10.75
+  W2 + FF + HS, head + rule T, set (*host*, 3,519 pairs)                                 10.63 /  9.86 / 10.41 |  9.97 /  9.05 /  9.58
+     the same, joins free                                                                12.96 / 11.70 / 12.29 | 12.16 / 10.74 / 11.32
+  W2 + FF + HS, layer at 0.55 on all three (T24 reached 0.534 on Llama-2)                11.33 /  9.93 / 10.32 | 10.62 /  9.12 /  9.51
+     the same, joins free                                                                13.70 / 11.71 / 12.12 | 12.85 / 10.75 / 11.16
+  W2 + FF + HS, layer at 0.68 (public layer, Llama-2, set)                               12.16 / 10.65 / 11.07 | 11.41 /  9.77 / 10.19
+     the same, joins free                                                                14.70 / 12.55 / 12.98 | 13.79 / 11.52 / 11.95
+  W2 + FF + HS, layer, Llama-2's scored-prompt value 1.684 on all three                  12.52 / 10.95 / 11.38 | 11.74 / 10.05 / 10.48
+     the same, joins free                                                                15.13 / 12.91 / 13.34 | 14.19 / 11.84 / 12.29
+  W2 + FF + HS, every guess right (tau 2)                                                14.65 / 12.77 / 13.26 | 13.74 / 11.72 / 12.21
+     the same, joins free                                                                17.69 / 15.02 / 15.52 | 16.59 / 13.79 / 14.30
+  W3 chain + FF + HS, layer 0.68 then x 0.92                                             11.29 /  9.89 / 10.24 | 10.59 /  9.08 /  9.43
+     the same, joins free                                                                12.99 / 11.17 / 11.53 | 12.19 / 10.25 / 10.61
+  -- rate case Pb --
+  lane (b), 4 launched joins                                                              7.57 /  7.43 /  6.96 |  7.10 /  6.82 /  6.41
+  (b) + FF + HS                                                                           8.39 /  8.01 /  7.82 |  7.87 /  7.35 /  7.20
+  (b) + FF + HS, joins free (bound)                                                      10.36 /  9.80 /  9.39 |  9.72 /  8.99 /  8.65
+  W2 + FF + HS, head + rule T, scored prompt (*host*, 31 pairs)                          10.94 /  8.95 /  9.26 | 10.26 /  8.21 /  8.53
+     the same, joins free                                                                13.11 / 10.59 / 10.81 | 12.30 /  9.72 /  9.96
+  W2 + FF + HS, head + rule T, set (*host*, 3,519 pairs)                                  9.83 /  9.67 /  9.75 |  9.22 /  8.87 /  8.98
+     the same, joins free                                                                11.79 / 11.43 / 11.38 | 11.06 / 10.48 / 10.48
+  W2 + FF + HS, layer at 0.55 on all three (T24 reached 0.534 on Llama-2)                10.51 /  9.74 /  9.69 |  9.85 /  8.94 /  8.92
+     the same, joins free                                                                12.52 / 11.45 / 11.25 | 11.74 / 10.51 / 10.36
+  W2 + FF + HS, layer at 0.68 (public layer, Llama-2, set)                               11.28 / 10.45 / 10.39 | 10.58 /  9.59 /  9.57
+     the same, joins free                                                                13.44 / 12.27 / 12.06 | 12.60 / 11.26 / 11.10
+  W2 + FF + HS, layer, Llama-2's scored-prompt value 1.684 on all three                  11.61 / 10.74 / 10.68 | 10.89 /  9.86 /  9.84
+     the same, joins free                                                                13.83 / 12.61 / 12.40 | 12.97 / 11.58 / 11.42
+  W2 + FF + HS, every guess right (tau 2)                                                13.59 / 12.53 / 12.45 | 12.75 / 11.50 / 11.47
+     the same, joins free                                                                16.16 / 14.68 / 14.42 | 15.16 / 13.48 / 13.29
+  W3 chain + FF + HS, layer 0.68 then x 0.92                                             10.87 /  9.73 /  9.84 | 10.20 /  8.93 /  9.06
+     the same, joins free                                                                12.44 / 10.96 / 11.01 | 11.67 / 10.06 / 10.14
+  -- rate case res --
+  lane (b), 4 launched joins                                                              5.68 /  5.68 /  5.34 |  5.33 /  5.22 /  4.92
+  (b) + FF + HS                                                                           6.45 /  6.31 /  6.15 |  6.05 /  5.79 /  5.66
+  (b) + FF + HS, joins free (bound)                                                       8.98 /  8.69 /  8.21 |  8.42 /  7.98 /  7.56
+  W2 + FF + HS, head + rule T, scored prompt (*host*, 31 pairs)                           7.71 /  6.37 /  6.56 |  7.24 /  5.85 /  6.05
+     the same, joins free                                                                 9.94 /  8.07 /  8.15 |  9.33 /  7.40 /  7.51
+  W2 + FF + HS, head + rule T, set (*host*, 3,519 pairs)                                  6.93 /  6.89 /  6.92 |  6.50 /  6.32 /  6.37
+     the same, joins free                                                                 8.93 /  8.72 /  8.59 |  8.38 /  8.00 /  7.91
+  W2 + FF + HS, layer at 0.55 on all three (T24 reached 0.534 on Llama-2)                 7.44 /  6.97 /  6.90 |  6.98 /  6.40 /  6.36
+     the same, joins free                                                                 9.51 /  8.76 /  8.51 |  8.92 /  8.04 /  7.84
+  W2 + FF + HS, layer at 0.68 (public layer, Llama-2, set)                                7.99 /  7.48 /  7.41 |  7.50 /  6.87 /  6.82
+     the same, joins free                                                                10.21 /  9.40 /  9.13 |  9.58 /  8.62 /  8.41
+  W2 + FF + HS, layer, Llama-2's scored-prompt value 1.684 on all three                   8.23 /  7.70 /  7.62 |  7.72 /  7.07 /  7.02
+     the same, joins free                                                                10.51 /  9.67 /  9.39 |  9.86 /  8.87 /  8.65
+  W2 + FF + HS, every guess right (tau 2)                                                 9.65 /  9.01 /  8.91 |  9.05 /  8.27 /  8.21
+     the same, joins free                                                                12.32 / 11.29 / 10.97 | 11.56 / 10.36 / 10.10
+  W3 chain + FF + HS, layer 0.68 then x 0.92                                              7.49 /  6.98 /  6.89 |  7.02 /  6.41 /  6.35
+     the same, joins free                                                                 8.98 /  8.26 /  8.05 |  8.42 /  7.58 /  7.41
+  -- CPU only (no lane, no copies; no median factor: calibrated on the *device* decode) --
+  W2, head + rule T, scored prompt (*host*, 31 pairs)                                     8.97 /  6.79 /  7.13   with HS  9.41 /  6.89 /  7.61
+  W2, head + rule T, set (*host*, 3,519 pairs)                                            8.09 /  7.33 /  7.49   with HS  8.45 /  7.45 /  8.02
+  W2, layer at 0.55 on all three (T24 reached 0.534 on Llama-2)                           8.67 /  7.44 /  7.49   with HS  9.08 /  7.57 /  8.01
+  W2, layer at 0.68 (public layer, Llama-2, set)                                          9.28 /  7.98 /  8.00   with HS  9.75 /  8.12 /  8.60
+  W2, layer, Llama-2's scored-prompt value 1.684 on all three                             9.54 /  8.20 /  8.21   with HS 10.04 /  8.36 /  8.85
+  W2, every guess right (tau 2)                                                          11.09 /  9.56 /  9.48   with HS 11.77 /  9.77 / 10.34
+  W3 chain, layer 0.68 then x 0.92:  8.49 /  7.30 /  7.35;  a width-2 pass costs x  1.26 /  1.26 /  1.25 of a width-1 pass
+  with b1s arithmetic (x 1.22; b1s was killed for the build list at width 1, R86, and never built for k positions): W2 head + rule T scored / set / tau 2:  9.80 /  7.44 /  7.78 ;  8.86 /  8.03 /  8.16 ; 12.40 / 10.67 / 10.51
+  need in tau at width 2, lane, 45.2 | Pb, HS, joins free: head  1.25 /  1.49 /  1.43 |  1.38 /  1.53 /  1.56 ; layer  1.31 /  1.55 /  1.50 |  1.44 /  1.59 /  1.62
+  the same with one launched join per FFN: head  1.55 /  1.80 /  1.73 |  1.69 /  1.84 /  1.86 ; layer  1.61 /  1.86 /  1.79 |  1.75 /  1.91 /  1.92
+
+== F. how many pairs resolve an acceptance (binomial, 1 sd) ==
+  n    31: sd of p at 0.4 / 0.55 / 0.7 = 0.088 / 0.089 / 0.082; sd of tau at width 2 = 0.93 x that
+  n   100: sd of p at 0.4 / 0.55 / 0.7 = 0.049 / 0.050 / 0.046; sd of tau at width 2 = 0.93 x that
+  n   300: sd of p at 0.4 / 0.55 / 0.7 = 0.028 / 0.029 / 0.026; sd of tau at width 2 = 0.93 x that
+  n  1000: sd of p at 0.4 / 0.55 / 0.7 = 0.015 / 0.016 / 0.014; sd of tau at width 2 = 0.93 x that
+  n  3519: sd of p at 0.4 / 0.55 / 0.7 = 0.008 / 0.008 / 0.008; sd of tau at width 2 = 0.93 x that
+
+== G. training cost on the laptop (from T23, T24 logs, *host*) ==
+  Llama-2 to 0.55 on the set:    6.5 M reply positions,     26 laptop-hours (1.1 days); Yi starts 0.044 lower at equal data (T23): x 2.0
+  Llama-2 to 0.60 on the set:   14.1 M reply positions,     57 laptop-hours (2.4 days); Yi starts 0.044 lower at equal data (T23): x 2.0
+  Llama-2 to 0.65 on the set:   30.7 M reply positions,    125 laptop-hours (5.2 days); Yi starts 0.044 lower at equal data (T23): x 2.0
+  Llama-2 to 0.68 on the set:   49.0 M reply positions,    199 laptop-hours (8.3 days); Yi starts 0.044 lower at equal data (T23): x 2.0
+  Llama-2 to 0.71 on the set:   78.1 M reply positions,    317 laptop-hours (13.2 days); Yi starts 0.044 lower at equal data (T23): x 2.0
+  Llama-2 to 0.75 on the set:  145.5 M reply positions,    590 laptop-hours (24.6 days); Yi starts 0.044 lower at equal data (T23): x 2.0
