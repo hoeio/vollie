@@ -69,4 +69,16 @@ Charger in, power saving on, or a wrong APK hash: round void. A skipped, hung or
 
 ## 6. Build under test
 
-Not built yet.
+Built by the lead on 2026-12-25 (17:09 to 17:10) with `tools/c2_build_kit.sh`; the script checked the tree against the series file by file. Sections 1 to 5 were pushed before the build (commit `ded3ea8`) and have not changed.
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r55.apk` (1.55.0+55, 16,950,430 B) | `29140b551925eb78264691c4607454cd036e06e1c6238d1e9f60dabaac21e998` |
+| `BUILD-r55.txt` | `19157ee347898e836201ae5a84a75522b5dd9dec3a344a9dc78802bd4e9c05a4` |
+| `libllama.so` (kit r54's series + 0040) | `df669e7e01e3b25f0f605c6b856f4fa5ea87a66b47bdd290b0c15e179738d8fe` |
+| `libggml-cpu-android_armv8.2_2.so` (byte-identical to r54's) | `e8271f67937c4e81559937027b4a0c3632c0dac788acee6f61d2abe0769c429f` |
+| patch 0040 | `211d172df32fc8f643d3a50d4fc263c1521b4aa3b04b13ff2f324e1b812b7c73` |
+| app patch 0025 | `c4f42b2f814e1fa396128f3d6fd6460f87b841be8d49a8deea4f1ebddaa64ae7` |
+
+Checked on the finished APK (*host*): only the manifest, `kit_build.json`, `libapp.so` and `libllama.so` differ from r54; same signing certificate, so it installs over r54;
+one run button and one save button, both R88; no R87 button; both probe knobs are in the library; no token inside. The button shows only while the kit models are on the phone, as before. Never run on a phone.

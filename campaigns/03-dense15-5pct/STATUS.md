@@ -1552,3 +1552,7 @@ A road needs nearly free joins, a cheap second GPU column and a draft layer at a
 **Update 2026-12-25 (lead, log row 158): R88 is pre-registered** ([prereg/R88-done-flag-join-two-column-kernels.md](prereg/R88-done-flag-join-two-column-kernels.md)), lines and predictions before the code. The owner agreed to the round. Tom writes patch 0040, app patch 0025 and the parser part; then kit r55.
 
 | 2026-12-25 | 158 (lead) | R88 lines fixed (done-flag join, two-column kernels); code handed to Tom. |
+
+**Update 2026-12-25 (lead, log row 159): kit r55 is built and checked on the host**; hashes in [prereg/R88](prereg/R88-done-flag-join-two-column-kernels.md) section 6 (APK `29140b55…e998`). Not uploaded. **Waiting for the owner:** a Hugging Face write token for the upload, the tag `prereg-R88` on this commit, then the R88 run (one button, about 7 min of work plus up to 6 min of gates, *estimated*).
+
+| 2026-12-25 | 159 (lead) | Kit r55 built and checked; waiting for the token, the tag and the R88 run. |
