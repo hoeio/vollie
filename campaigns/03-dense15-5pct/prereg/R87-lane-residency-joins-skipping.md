@@ -74,4 +74,19 @@ A skipped, hung or cut block is "not measured"; a later run may fill only that b
 
 ## 6. Build under test
 
-To be filled when kit r54 is built.
+Built by the lead on 2026-12-25 (12:15 to 12:23) with `tools/c2_build_kit.sh`; the script checked the tree against the series file by file. Sections 1 to 5 were pushed before
+the build (commit `38263c7`) and have not changed.
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r54.apk` (1.54.0+54, 16,900,714 B) | `8ae3ab6fd27b017ff68b93b209120af306bd2b31283ccce225d983b7e1cc7963` |
+| `BUILD-r54.txt` | `c95e55610cc6691637dac2dc257c075fd16ddd3187aacb5de5fe95c40c5353fa` |
+| `libllama.so` (kit r52's series + 0038 + 0039) | `a949c59dbbf6911b4b5b1aafa04c1e2542857343a72f8bace2160077d6b4cc3b` |
+| `libggml-cpu-android_armv8.2_2.so` (byte-identical to r53's) | `e8271f67937c4e81559937027b4a0c3632c0dac788acee6f61d2abe0769c429f` |
+| patch 0038 | `0cce85536bb60da492b499f584fc2000ef8881a5f95c35a7f4caf9dde665fc05` |
+| patch 0039 | `8f6fbd2d38348d59f06ce96ca2d570e52f867341f13a31bd067f0d3bf8c9c7e2` |
+| app patch 0024 | `0345986722480bcebc56074b9b56e7619ca0101668463027abd41b21b9a14d09` |
+
+Checked on the finished APK (*host*): only the manifest, `kit_build.json`, `libapp.so` and `libllama.so` differ from r53; same signing certificate, so it installs over r53;
+one run button and one save button, both R87; the four probe knobs are in the library; no lane runtime (0037) and no token inside. `libapp.so` is 0.26 MB smaller because R86's decode run is no longer reachable
+and the compiler drops it. Power saving, charger and battery level are recorded at the start, at the end and before every block. Never run on a phone.

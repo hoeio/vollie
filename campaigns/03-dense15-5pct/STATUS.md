@@ -1517,3 +1517,7 @@ New **arm L** at the end of [CAMPAIGN.md](CAMPAIGN.md): the lane may hold derive
 **Update 2026-12-25 (lead, log row 151): R87's lines are fixed** ([prereg/R87-lane-residency-joins-skipping.md](prereg/R87-lane-residency-joins-skipping.md)), before kit r54 is built. Patch 0039 (single-submission joins, K1g, zigzag kernel), app patch 0024 and the parser are in the repository; host checks only (`reports/memo-32-work/tom-r87-probe.md`). The lead reran the patch reproduction, the parser self-test and the 51 Dart tests: all pass. Bonnie's memo-32 script reproduces. Next: build kit r54, add its hashes, push, upload (owner: Hugging Face token). H1 (FF on the host, 6 to 8 h) is not started.
 
 | 2026-12-25 | 151 (lead) | R87 lines and predictions fixed; patches 0039 and app 0024 committed; kit r54 build next. |
+
+**Update 2026-12-25 (lead, log row 152): kit r54 is built and checked on the host**; hashes in [prereg/R87](prereg/R87-lane-residency-joins-skipping.md) section 6 (APK `8ae3ab6f…7963`). Not uploaded. **Waiting for the owner:** a Hugging Face write token for the upload, the tag `prereg-R87` on this commit, then the R87 run (one button, 20 to 45 min).
+
+| 2026-12-25 | 152 (lead) | Kit r54 built and checked; waiting for the token, the tag and the R87 run. |
