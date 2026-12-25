@@ -17,6 +17,8 @@
 # CPU together, J padded join chain) under "R86", see r86report; data only, it scores nothing; a report without them prints as before.
 # kit r54, 0039-r87-probe (+ 0038): R87's blocks r87s / r87g / r87z and the lane cell l31 (one block per subject, its 'subject' field) under
 # "R87", see r87report; void rules are columns of its tables; a report without them prints as before.
+# kit r55, 0040-r88-probe: R88's blocks r88j (done-flag join) and r88w (two-column kernels) under "R88", see r88report; the lines of
+# prereg/R88-done-flag-join-two-column-kernels.md are applied as printed beside them; a report without them prints as before.
 # usage: python3 -I tools/c3_probe_parse.py <vollie-c3probe-r29-*.json>      python3 -I tools/c3_probe_parse.py --selftest
 # Every number it prints is *device* (from the phone's lines); the ratios are arithmetic on them. A cell whose workers did
 # not all stay on their cpu (cpu_ok < n) is marked '*' and should not be used for a claim.
@@ -38,7 +40,7 @@ def num(v):
 
 def parse(rep):
     out = {'p2': [], 'p2hot': [], 'p2col': [], 'p2col_id': None, 'x1': [], 'x2': [], 'x1gpu': [], 'p1': [], 'p1_info': {},
-           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [], 'r84d': [], 'blk84d': [], 'r86': [], 'blk86': [], 'r87': [], 'blk87': [],
+           'p2d': [], 'p2d_id': None, 'hdr': [], 'r32': {t: [] for t in R32}, 'x3': [], 'x4': [], 'ud': [], 'r46': [], 'blk46': [], 'r84': [], 'blk84': [], 'r84d': [], 'blk84d': [], 'r86': [], 'blk86': [], 'r87': [], 'blk87': [], 'r88': [], 'blk88': [],
            'gates': [], 'errors': [], 'meta': {k: rep.get(k) for k in ('kit', 'app', 'started', 'label', 'session_label',
                                                                           'deep_sleeping_list', 'stopped_early', 'model_unloaded')}}
     for b in rep.get('blocks', []):
@@ -64,11 +66,13 @@ def parse(rep):
             pw = b.get('power_before') or {}
             out['blk86'].append({'block': b.get('block'), 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
                                  'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', []))})
-        b87 = str(b.get('block', '')).startswith('r87') or b.get('block') == 'l31'   # kit r54: R87 blocks; l31 once per subject
+        b88 = str(b.get('block', '')).startswith('r88')   # kit r55: R88 blocks, same line form as R87's, kept apart
+        b87 = b88 or str(b.get('block', '')).startswith('r87') or b.get('block') == 'l31'   # kit r54: R87 blocks; l31 once per subject
         n87 = 'l31:%s' % b['subject'] if b.get('block') == 'l31' and b.get('subject') else b.get('block')
+        k87 = 'r88' if b88 else 'r87'
         if b87:
             pw = b.get('power_before') or {}
-            out['blk87'].append({'block': b.get('block'), 'name': n87, 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
+            out['blk' + k87[1:]].append({'block': b.get('block'), 'name': n87, 'plugged': b.get('plugged_before'), 'power_save': pw.get('powerSave') is True or (isinstance(pw.get('lowPower'), int) and pw['lowPower'] > 0),
                                  'gate_timeout': g.get('timeout'), 'error': b.get('error'), 'hang': b.get('hang'), 'lines': len(b.get('lines', [])), 'skipped': b.get('skipped')})
         for line in b.get('lines', []):
             if 'c3-probe:' not in line:
@@ -78,7 +82,7 @@ def parse(rep):
                 w = line.split('c3-probe:', 1)[1].split(); n = 1
                 while n < len(w) and '=' not in w[n]:
                     n += 1
-                out['r87'].append(('_'.join(w[1:n]) if tag == 'r87' else '_'.join(w[0:n]), f, n87))
+                out[k87].append(('_'.join(w[1:n]) if tag == k87 else '_'.join(w[0:n]), f, n87))
                 if 'error' in f:
                     out['errors'].append(' '.join(w))
                 continue
@@ -380,6 +384,7 @@ def report(p):
     L += r84dreport(p)
     L += r86report(p)
     L += r87report(p)
+    L += r88report(p)
     L += header(p['hdr'])
     return '\n'.join(L)
 
@@ -1514,6 +1519,109 @@ def r87report(p):
     return L
 
 
+def r88report(p):
+    """R88 (kit r55): blocks r88j (A, done-flag join) and r88w (B-GPU, B-CPU, two-column kernels). The lines are the pre-registration's
+    (prereg/R88-done-flag-join-two-column-kernels.md) as printed beside them. A cell is VOID when its void field is not 0; a block is VOID on
+    charger, power saving, an error or a hang. A: per flag cell (wait pad or spin), gap_all_mean (all joins, misses included) and miss_pct;
+    the best valid cell = the lowest gap_all_mean. B: per shape and ABBA half, GPU t = gpu_us_p50 of the alone cell, cg = t(width 2) / t(width 1)
+    in that half if both cells are valid and their gmhz_mean are within 5 %; cg = mean of the two halves, none unless both halves have one.
+    B-CPU the same on cpu_pass_ms; the worse shape counts. Every number is *device* on a phone report."""
+    R = p.get('r88') or []
+    if not R and not p.get('blk88'):
+        return []
+    L = ['\nR88: done-flag join, two-column kernels (kit r55; numbers *device*)']
+    bv = {}
+    for b in p.get('blk88', []):
+        L.append('  block %(name)s: plugged=%(plugged)s power_save=%(power_save)s gate_timeout=%(gate_timeout)s error=%(error)s hang=%(hang)s lines=%(lines)s' % b
+                 + (' SKIPPED (%s): not measured' % b['skipped'] if b.get('skipped') else ''))
+        bv[b['name']] = bool(b['plugged'] or b['power_save'] or b['error'] or b['hang'])
+    for kind, f, blk in R:
+        if 'error' in f:
+            bv[blk] = True
+    by = {}
+    for kind, f, blk in R:
+        by.setdefault((blk, kind), []).append(f)
+    st = lambda f, blk: 'VOID (block)' if bv.get(blk) else 'ok' if f.get('void', '0') == '0' else 'VOID (%s)' % f.get('void')
+    # r88j (A)
+    for key in ('j_svm', 'j_setup'):
+        for f in by.get(('r88j', key), []):
+            L.append('  J %s: %s' % (key[2:], ' '.join('%s=%s' % kv_ for kv_ in f.items())))
+    jc = r86retry(by.get(('r88j', 'j_cell'), []), lambda f: (f.get('wait'), f.get('out'), f.get('margin_us')))
+    if jc:
+        cols = ['wait', 'out', 'margin_us', 'attempt', 'joins', 'subs', 'miss_pct', 'miss_in_pct', 'spin_gaveup', 'gaveup_seen', 'wrong', 'wrong_hit', 'wrong_at_flag', 'stale', 'lost',
+                'gap_all_mean', 'gap_all_p50', 'gap_all_p90', 'n_all', 'gap_in_mean', 'n_in', 'gap_m_mean', 'n_m', 'fe_b_p50', 'fe_b_gt500', 'flag_before_subend', 'flag_after_subend',
+                'flag_before_subend_r', 'flag_after_subend_r', 'flag_after_own_event', 'gpu_mhz']
+        rows = [dict({k: f.get(k) for k in cols}, status=st(f, 'r88j')) for f in jc]
+        L.append('R88 J cells (gap = START(next product) - END(previous product), device profiling clock, us; gap_all = all joins, misses included; '
+                 'fe = host time flag seen -> event seen; flag_after_subend = in / b joins whose flag was first seen only after their submission had ended; _r = the same for relaunches, one product each)')
+        table(L, rows, cols + ['status'])
+        flag = [r for r in rows if r['wait'] in ('pad', 'spin')]
+        ok = [r for r in flag if r['status'] == 'ok' and num(r['gap_all_mean']) is not None and num(r['gap_all_mean']) >= 0]
+        best = min(ok, key=lambda r: num(r['gap_all_mean'])) if ok else None
+        meets = [r for r in ok if num(r['gap_all_mean']) <= 60 and num(r['miss_pct']) is not None and 0 <= num(r['miss_pct']) <= 5 and r['wrong'] == '0' and r['wrong_hit'] == '0']
+        allmiss = bool(ok) and all(num(r['miss_pct']) is not None and num(r['miss_pct']) > 20 for r in ok)
+        nm = lambda r: '%s/%s/%s' % (r['wait'], r['out'], r['margin_us'])
+        ref = [r for r in rows if r['wait'] == 'launched']
+        L.append('  J launched reference (first, last): ' + ('; '.join('mean %s p50 %s p90 %s %s' % (r['gap_all_mean'], r['gap_all_p50'], r['gap_all_p90'], r['status']) for r in ref) or '-'))
+        L.append('  J best valid flag cell: %s' % ('%s mean %s misses %s %%' % (nm(best), best['gap_all_mean'], best['miss_pct']) if best else 'none'))
+        L.append('  J cells meeting the pass line (mean <= 60 us, misses <= 5 %%, no wrong): %s' % (', '.join(nm(r) for r in meets) or 'none'))
+        a = ('VOID (block)' if bv.get('r88j') else 'not measured (no valid flag cell)' if not best else
+             'PASS' if best in meets else 'KILL' if num(best['gap_all_mean']) >= 150 or allmiss else 'between')
+        L.append('  A line (prereg): pass = best valid cell mean <= 60 us and misses <= 5 %% and no wrong; kill = best mean >= 150 us or misses > 20 %% in every flag cell -> %s' % a)
+        fb = sum(int(num(r['flag_before_subend']) or 0) for r in flag); fa = sum(int(num(r['flag_after_subend']) or 0) for r in flag)
+        L.append('  J visibility (in / b joins of chained submissions): flags first seen before their submission ended %d, only after it ended %d; %s' % (fb, fa,
+                 'no chained flag was seen (every chained join missed) -> "flag never seen before submission end"' if fb + fa == 0 else
+                 'flags are seen mid-submission -> a long gap is a slow join, not invisibility' if fb > fa else
+                 'flags mostly appear only when the submission retires -> "flag never seen before submission end"'))
+        L.append('  J outputs wrong in any flag cell: %s' % ('YES' if any(r['wrong'] not in ('0', None) or r['wrong_hit'] not in ('0', None) for r in flag) else 'no'))
+    # r88w (B)
+    for f in by.get(('r88w', 'w_id'), []):
+        L.append('  W id: %s' % ' '.join('%s=%s' % kv_ for kv_ in f.items()))
+    for f in by.get(('r88w', 'w_gpu'), []):
+        L.append('  W gpu: %s' % ' '.join('%s=%s' % kv_ for kv_ in f.items()))
+    wc = r86retry(by.get(('r88w', 'w_cell'), []), lambda f: (f.get('shape'), f.get('mode'), f.get('pos')))
+    if wc:
+        cols = ['shape', 'mode', 'pos', 'half', 'width', 'attempt', 'gkern', 'gpu_us_p50', 'gpu_n', 'gpu_gbs', 'cpu_pass_ms', 'cpu_gbs', 'gmhz_mean', 'gmhz_lo', 'gmhz_hi', 'gmhz_n']
+        rows = [dict({k: f.get(k) for k in cols}, status=st(f, 'r88w')) for f in wc]
+        L.append('R88 W cells (alone: mode gpu or cpu; both: the two engines side by side; t = gpu_us_p50 device us, cpu_pass_ms wall ms per pass on cpus 4-7)')
+        table(L, rows, cols + ['status'])
+
+        def ratio(shape, mode, key, w, clock):
+            hs = []
+            for h in ('0', '1'):
+                c = {r['width']: r for r in rows if (r['shape'], r['mode'], r['half']) == (shape, mode, h) and r['status'] == 'ok'}
+                a, b = c.get('1'), c.get(w)
+                if not a or not b or not num(a[key]) or not num(b[key]) or num(a[key]) <= 0 or num(b[key]) <= 0:
+                    hs.append((None, 'no valid pair')); continue
+                if clock:
+                    m1, m2 = num(a['gmhz_mean']), num(b['gmhz_mean'])
+                    if not m1 or not m2 or m1 <= 0 or m2 <= 0:
+                        hs.append((None, 'clock unread')); continue
+                    if abs(m1 - m2) / max(m1, m2) > 0.05:
+                        hs.append((None, 'clocks %s / %s differ > 5 %%' % (a['gmhz_mean'], b['gmhz_mean']))); continue
+                hs.append((num(b[key]) / num(a[key]), 'ok'))
+            v = [x for x, _ in hs]
+            return (sum(v) / 2 if None not in v else None), '; '.join('half %d %s' % (i, fmt(x) if x is not None else why) for i, (x, why) in enumerate(hs))
+        sums = []
+        for sh in dict.fromkeys(r['shape'] for r in rows):
+            for lab, mode, key, clock in (('gpu', 'gpu', 'gpu_us_p50', True), ('cpu', 'cpu', 'cpu_pass_ms', False), ('both gpu', 'both', 'gpu_us_p50', True), ('both cpu', 'both', 'cpu_pass_ms', False)):
+                for w in ('2', '3'):
+                    v, why = ratio(sh, mode, key, w, clock)
+                    sums.append({'shape': sh, 'engine': lab, 'ratio': 'w%s/w1' % w, 'value': fmt(v), 'halves': why})
+        L.append('R88 W ratios (time of width w / width 1 in the same ABBA half; GPU pairs need gmhz_mean within 5 %; value = mean of both halves; '
+                 'w3 and side-by-side are descriptive)')
+        table(L, sums, ['shape', 'engine', 'ratio', 'value', 'halves'])
+        g = [num(s_['value']) if s_['value'] != '-' else None for s_ in sums if s_['engine'] == 'gpu' and s_['ratio'] == 'w2/w1']
+        c = [num(s_['value']) if s_['value'] != '-' else None for s_ in sums if s_['engine'] == 'cpu' and s_['ratio'] == 'w2/w1']
+        two = len(g) == 2 and None not in g
+        bg = ('VOID (block)' if bv.get('r88w') else 'KILL' if any(x is not None and x > 1.70 for x in g) else 'not measured (a shape has no valid ratio)' if not two else
+              'PASS' if max(g) <= 1.35 else 'between')
+        bc = 'VOID (block)' if bv.get('r88w') else 'not measured (a shape has no valid ratio)' if len(c) != 2 or None in c else 'PASS' if max(c) <= 1.75 else 'above 1.75'
+        L.append('  B-GPU line (prereg): cg <= 1.35 on both shapes; kill > 1.70 on either -> %s (cg %s)' % (bg, ' / '.join(fmt(x) for x in g) or '-'))
+        L.append('  B-CPU line (prereg): worse shape <= 1.75; no kill -> %s (%s)' % (bc, ' / '.join(fmt(x) for x in c) or '-'))
+    return L
+
+
 R38_SUBJ = ('yi15-6b', 'llama2-7b', 'deepseek7b')
 
 
@@ -1634,6 +1742,7 @@ def selftest():
     r51selftest()
     r86selftest()
     r87selftest()
+    r88selftest()
     print('selftest ok')
 
 
@@ -2276,6 +2385,64 @@ def r87selftest():
     r = report(parse(r54lines('k1gbad')))
     assert 'NOT SHOWN (K1g cells VOID)' in r and '| 2/2/2/0/0 |' in r and 'VOID (identity)' in r, r
     print('selftest r87 ok')
+
+
+def r55lines(variant=''):
+    """r52lines() plus blocks r88j / r88w in the probe's line form (fields trimmed to the ones the report reads); variants: clock (half 1's
+    width-2 GPU cell at another clock), wrong (the best spin cell has void=wrong), nosee (no chained flag seen, every chained join missed)."""
+    rep = r52lines(); rep['kit'] = 'r55'
+    j = ['c3-probe: r88 j svm caps_err=0 caps=0xf coarse=1 fine_buffer=1 fine_system=0 atomics=1 svm_alloc=1 svm_arg=1',
+         'c3-probe: r88 j setup m=11008 k=4096 joins=600 d=4 cap_us=16000 spin_us=1000 out=both watch=1 form=svm_c11 err=0 test=none']
+    T = ' trip=0 hang=0 err=0 void=%s gpu_mhz=840'
+    cells = [('launched', '-', -1, 300.0, -1.0, 0)] + [('pad', 'copy', m, 200.0 + m, 30.0, 0) for m in (0, 30, 60, 100)] + [('spin', 'copy', -2, 45.0, 2.0, 0), ('spin', 'direct', -2, 55.0, 4.0, 0)] \
+        + [('pad', 'direct', m, 210.0 + m, 25.0, 0) for m in (100, 60, 30, 0)] + [('launched', '-', -1, 310.0, -1.0, 0)]
+    for w, o, m, g, mp, _ in cells:
+        bad = variant == 'wrong' and (w, o) == ('spin', 'copy')
+        fb, fa = (0, 0) if variant == 'nosee' or w == 'launched' else (450, 0)
+        j.append('c3-probe: r88 j cell wait=%s out=%s margin_us=%d attempt=0 joins=600 subs=150 miss_pct=%.2f miss_in_pct=0 spin_gaveup=0 gaveup_seen=0 wrong=%d wrong_hit=%d '
+                 'wrong_at_flag=0 stale=0 lost=0 gap_all_mean=%.2f gap_all_p50=1 gap_all_p90=1 n_all=600 gap_in_mean=1 n_in=450 gap_m_mean=1 n_m=1 fe_b_p50=1 fe_b_gt500=0 '
+                 'flag_before_subend=%d flag_after_subend=%d flag_before_subend_r=0 flag_after_subend_r=0 flag_after_own_event=0' % (w, o, m, mp, int(bad), int(bad), g, fb, fa)
+                 + T % ('wrong' if bad else '0'))
+    j.append('c3-probe: r88j end s=90.0')
+    wl = ['c3-probe: r88 w id eng=cpu rows=2048 cfgs=8 mis_w2=0 mis_w3=0 bad_caught=8/8 ok=1 test=none test88=none']
+    tg = {'tall': {'1': 600.0, '2': 780.0, '3': 960.0}, 'wide': {'1': 600.0, '2': 840.0, '3': 1000.0}}
+    tc = {'tall': {'1': 20.0, '2': 32.0, '3': 44.0}, 'wide': {'1': 20.0, '2': 36.0, '3': 50.0}}
+    for sh in ('tall', 'wide'):
+        wl.append('c3-probe: r88 w gpu shape=%s m=1 k=1 err=0 control_caught=1 timed_w2=w2 timed_w3=w3' % sh)
+        for mode in ('gpu', 'cpu', 'both'):
+            for pos, wd in enumerate(('1', '2', '3', '3', '2', '1')):
+                h = '0' if pos < 3 else '1'
+                mhz = 700.0 if variant == 'clock' and (sh, mode, h, wd) == ('tall', 'gpu', '1', '2') else 840.0
+                g = tg[sh][wd] * (1.1 if mode == 'both' else 1) if mode != 'cpu' else -1
+                c = tc[sh][wd] * (1.5 if mode == 'both' else 1) if mode != 'gpu' else -1
+                wl.append('c3-probe: r88 w cell shape=%s m=1 k=1 pos=%d half=%s width=%s mode=%s attempt=0 gkern=- gpu_us_p50=%.2f gpu_n=100 gpu_gbs=1 cpu_pass_ms=%.3f cpu_gbs=1 '
+                          'gmhz_mean=%.1f gmhz_lo=840 gmhz_hi=840 gmhz_n=9 trip=0 hang=0 err=0 void=0' % (sh, pos, h, wd, mode, g, c, mhz if mode != 'cpu' else -1))
+    wl.append('c3-probe: r88w end s=240.0')
+    for blk, c in (('r88j', j), ('r88w', wl)):
+        rep['blocks'].append({'block': blk, 'gate': {'timeout': False, 'series': [[0, 0.3]]}, 'power_before': {'powerSave': False}, 'plugged_before': False, 'ms': 1, 'lines': c})
+    return rep
+
+
+def r88selftest():
+    base = report(parse(r52lines()))
+    assert 'R88' not in base
+    r = report(parse(r55lines()))
+    c0 = r.index('\n\nR88:'); c1 = r.find('\nD3 header', c0)
+    sec = r[c0:c1] if c1 > 0 else r[c0:]
+    keep = lambda t: [x for x in t.split('\n') if not x.startswith(('meta:', 'gate '))]
+    assert keep(r[:c0] + (r[c1:] if c1 > 0 else '')) == keep(base), 'blocks r88* must not change any other line of the report'
+    for want in ('J best valid flag cell: spin/copy/-2 mean 45.00 misses 2.00 %', 'pass line (mean <= 60 us, misses <= 5 %, no wrong): spin/copy/-2, spin/direct/-2',
+                 '-> PASS', 'J launched reference (first, last): mean 300.00', 'flags are seen mid-submission', 'J outputs wrong in any flag cell: no',
+                 '| tall | gpu | w2/w1 | 1.300 | half 0 1.300; half 1 1.300 |', '| wide | gpu | w2/w1 | 1.400 |', '| wide | cpu | w2/w1 | 1.800 |', '| tall | both gpu | w2/w1 | 1.300 |',
+                 'B-GPU line (prereg): cg <= 1.35 on both shapes; kill > 1.70 on either -> between (cg 1.300 / 1.400)', 'B-CPU line (prereg): worse shape <= 1.75; no kill -> above 1.75 (1.600 / 1.800)'):
+        assert want in sec, (want, sec)
+    r = report(parse(r55lines('clock')))
+    assert 'half 0 1.300; half 1 clocks 840.0 / 700.0 differ > 5 %' in r and '-> not measured (a shape has no valid ratio) (cg - / 1.400)' in r, r
+    r = report(parse(r55lines('wrong')))
+    assert 'J best valid flag cell: spin/direct/-2 mean 55.00' in r and 'VOID (wrong)' in r and 'J outputs wrong in any flag cell: YES' in r and '-> PASS' in r, r
+    r = report(parse(r55lines('nosee')))
+    assert 'no chained flag was seen' in r, r
+    print('selftest r88 ok')
 
 
 if __name__ == '__main__':

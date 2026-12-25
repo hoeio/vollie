@@ -35,6 +35,14 @@ Between the lines: reported, stays open.
 **Void.** Identity failure or an uncaught control voids that kernel's timings. Any `wrong` voids the cell. A lost pin, GPU error, cap trip or deadline voids the cell. Width 1 and 2 GPU cells compared must have clocks within 5 %; each ratio needs a valid cell in both halves of the ABBA order.
 Charger in, power saving on, or a wrong APK hash: round void. A skipped, hung or cut block is "not measured"; a later run may fill only that block. Scored run per block: the earliest valid one by `started`. All files are sent.
 
+**Settled 2026-12-25, after the code and before the kit** (Tom's open choices, `reports/memo-33-work/tom-r88-probe.md` section 2; no device data):
+
+- **A, "best valid cell"** is the valid flag cell with the lowest mean over all joins, over both output forms (`copy`: the flag kernel copies the product to shared memory; `direct`: the product is written there). The pass line must hold on that cell. Other cells that meet the line are listed.
+- The spin gives up after 1,000 us; a spin that gave up is a miss even if the next copy read the right number.
+- The host compares the whole output and writes the next input before the GPU goes on, so the gap includes that work.
+- **B-GPU** uses the profiling time of one launch; the ratio is taken inside each ABBA half at clocks within 5 %, then averaged over the two halves.
+- **A, inference row:** scored on hit joins that open a submission; true if the median of (event seen minus flag seen) is over 500 us.
+
 ## 3. Predictions (P = lead's judgement)
 
 | # | centre (80 % band) | P(pass) | P(kill) |
