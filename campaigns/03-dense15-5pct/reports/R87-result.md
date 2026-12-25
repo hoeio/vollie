@@ -89,3 +89,6 @@ Upper bounds with **joins at zero cost**, 3-bit kernels at full speed and perfec
 1. **E32-1 (H3), C8's perplexity on the host.** Lines already written: pass ≤ 1.025, kill > 1.040. It decides whether the last byte lever exists. About half a day of code and a day of laptop time (memo-32's estimate).
 2. **Done-flag join cell**, new lines first, in the next kit: is the gap inside a submission small once the host can see it?
 3. **Stage 2 of the lane** is allowed by D1. The lead suggests building it after 1 and 2, because alone it is priced at about today's speed; the owner decides.
+
+*Added 2026-12-25 (lead): item 1 is done. C8 is **killed** on Yi, 1.432 / 1.433 × stock at `-b 512` / `-ub 1` (*host*, 40 chunks; [memo-32-work/lead-c8-screen.md](memo-32-work/lead-c8-screen.md)). The C8 columns and "C8 + FF" in section 5 no longer stand.
+What remains is the Q4_0 column: with free joins and the full bus 11.5 / 10.1 / 9.9 tok/s (*estimated*). The nearest priced stack without draft-type methods is lane (b) + FF, and it is not near 12.*

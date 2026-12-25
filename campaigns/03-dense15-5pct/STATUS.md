@@ -1533,3 +1533,9 @@ In heat both engines together give 32 to 42 GB/s, not 45.2, so stage 2 alone is 
 **No known combination reaches 12 on all three; the goal is unchanged.** Next, for the owner's word: (1) E32-1, C8 perplexity on the host (pass ≤ 1.025, kill > 1.040); (2) a done-flag join cell with new lines; (3) stage 2 of the lane after both, or now if the owner prefers. No agent or job is running.
 
 | 2026-12-25 | 154 (lead) | R87 scored: D1 pass; D2, D4, Z kill; D3 between / pass / pass. C8 host screen proposed first, then a done-flag join cell, then stage 2. |
+
+**Update 2026-12-25 (lead, log row 155): C8 is killed.** E32-1 on Yi, 40 chunks (*host*): 11.0082 ÷ 7.6862 = **1.432** at `-b 512`, 11.0177 ÷ 7.6897 = **1.433** at `-ub 1`; kill line 1.040. Pipeline and weights checked independently ([lead-c8-screen.md](reports/memo-32-work/lead-c8-screen.md)). Llama-2 and DeepSeek not measured.
+**Consequence:** no priced lever that lowers bytes is left without draft-type methods. Q4_0 with free joins at the full bus gives 11.5 / 10.1 / 9.9 (*estimated*), so no known route reaches 12; the goal is unchanged. Items 2 (done-flag join cell) and 3 (stage 2) of row 154 stay open, and neither reaches 12 alone.
+Open for the owner: a joint round on one question, fewer bytes per token at no quality loss, with draft-type methods in or out of scope. No agent or job is running.
+
+| 2026-12-25 | 155 (lead) | E32-1: C8 killed on Yi (1.432 / 1.433 against 1.040). No byte lever left without draft-type methods. |
