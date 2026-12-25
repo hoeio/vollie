@@ -1569,3 +1569,8 @@ A road needs nearly free joins, a cheap second GPU column and a draft layer at a
 - **Next, waiting for the owner's word:** lane stage 2 with flag joins at width 1, about 8.6 / 8.2 / 7.5 cool and 7.5 / 7.3 / 6.6 hot (*estimated*); the fixed B-GPU block rides in the same kit. Tag `prereg-R88` on `052361b` is still missing on the remote.
 
 | 2026-12-25 | 161 (lead) | R88 scored: flag joins pass (56.6 us); CPU width 2 passes its line but is priced below today; GPU second column not measured; lane stage 2 with flag joins proposed. |
+
+**Update 2026-12-25 (lead, log row 162): the owner agreed to build lane stage 2.** Lines and predictions of [prereg/R89](prereg/R89-lane-decode-flag-joins.md) are fixed before the code. Tag `prereg-R88` is on the remote.
+Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead reviews; then the app patch, the parser and kit r56.
+
+| 2026-12-25 | 162 (lead) | R89 lines fixed (lane decode with flag joins; R88's GPU block filled in the same kit); Tom starts the code. |
