@@ -1556,3 +1556,7 @@ A road needs nearly free joins, a cheap second GPU column and a draft layer at a
 **Update 2026-12-25 (lead, log row 159): kit r55 is built and checked on the host**; hashes in [prereg/R88](prereg/R88-done-flag-join-two-column-kernels.md) section 6 (APK `29140b55…e998`). Not uploaded. **Waiting for the owner:** a Hugging Face write token for the upload, the tag `prereg-R88` on this commit, then the R88 run (one button, about 7 min of work plus up to 6 min of gates, *estimated*).
 
 | 2026-12-25 | 159 (lead) | Kit r55 built and checked; waiting for the token, the tag and the R88 run. |
+
+**Update 2026-12-25 (lead, log row 160): kit r55 is uploaded** to `HoeioUser/vollie-kits/r55/` (Hugging Face commit `3e85a852`; re-downloaded, all three hashes match). **Waiting for the owner:** the tag `prereg-R88` on `052361b` (not on the remote yet), the R88 run and `vollie-c3probe-r55-*.json`.
+
+| 2026-12-25 | 160 (lead) | Kit r55 uploaded and verified; tag prereg-R88 and the R88 run wait for the owner. |
