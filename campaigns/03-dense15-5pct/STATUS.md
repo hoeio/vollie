@@ -1579,3 +1579,7 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Update 2026-12-26 (lead, log row 164): kit r56 is built and checked on the host**; hashes and run steps in [prereg/R89](prereg/R89-lane-decode-flag-joins.md) section 6 (APK `d96f3016…a71a`). Lane off: bit-identical on all three subjects. Never run on a phone. **Next:** upload to `HoeioUser/vollie-kits/r56/`; the owner tags `prereg-R89` on the commit that adds the hashes, runs R89 and sends both `vollie-*-r56-*.json` files. Then the lead scores S and L (and R88's B-GPU as a dated addition). The full quality gate (31 to 34 laptop hours) only if L does not kill.
 
 | 2026-12-26 | 164 (lead) | Kit r56 (CPU + GPU lane decode, spin joins) built and checked; three faults found and fixed while joining code and app; tag and R89 run wait for the owner. |
+
+**Update 2026-12-26 (lead, log row 165): kit r56 is uploaded** to `HoeioUser/vollie-kits/r56/` (Hugging Face commit `a4381190`; re-downloaded, all three files match). **Waiting for the owner:** the tag `prereg-R89` on `67087c1`, the R89 run and both JSON files.
+
+| 2026-12-26 | 165 (lead) | Kit r56 uploaded and verified; tag prereg-R89 and the R89 run wait for the owner. |
