@@ -1539,3 +1539,7 @@ In heat both engines together give 32 to 42 GB/s, not 45.2, so stage 2 alone is 
 Open for the owner: a joint round on one question, fewer bytes per token at no quality loss, with draft-type methods in or out of scope. No agent or job is running.
 
 | 2026-12-25 | 155 (lead) | E32-1: C8 killed on Yi (1.432 / 1.433 against 1.040). No byte lever left without draft-type methods. |
+
+**Update 2026-12-25 (lead, log row 156): joint round memo-33 is open** ([reports/memo-33-fewer-bytes-per-token.md](reports/memo-33-fewer-bytes-per-token.md)). The owner put draft-type methods back in scope for research (CAMPAIGN.md). Bonnie: requirements and prices per pass width. Ebony: methods. Paper only; tests go to the owner with their cost first.
+
+| 2026-12-25 | 156 (lead) | memo-33 opened: fewer bytes per committed token, draft-type methods in scope. |

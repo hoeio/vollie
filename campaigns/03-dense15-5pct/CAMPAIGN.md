@@ -203,3 +203,7 @@ Lead's reading:
 - **Arm L still counts for the goal.** The owner allowed the copies and counted them while the goal was to be lowered; the lead reads that as holding for 12 too and has told the owner so. The residency gate is unchanged.
 - **Joint round memo-32 is open** on one question: how to break the bottleneck (bytes read per token against the 45.2 GB/s bus). It ends with its memo (rule of 2026-11-26).
 - **Width 2 and other draft-type methods:** the owner did not answer that question directly. They may be priced on paper in memo-32, since they act on this bottleneck. No code, host run or device cell for them without the owner's word (set aside 2026-12-13).
+
+*Owner decision 2026-12-25, after R87 and the C8 kill* (asked: open one more joint round on fewer bytes per token at no quality loss, with draft-type methods included?): "좋습니다."
+Lead's reading: **joint round memo-33 is open**, and draft-type methods (width 2 and above, draft layers, lookahead, multi-token passes) are back in scope for research and pricing; the 2026-12-13 set-aside is lifted to that extent.
+Host tests, training runs and device cells that the memo proposes go to the owner with their cost first. The goal, the budget and every other term are unchanged.
