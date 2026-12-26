@@ -64,3 +64,8 @@ The lead priced balance and heat, and priced neither the cost of a miss nor the 
   At cg 1.27 the first-guess acceptance needed for 12 lies between R88's rows for 1.2 and 1.35: about 0.6 / 0.88 / 0.83 with the best engine rates, not reachable on DeepSeek at R87's `Pb` rates (*estimated*). Measured today 0.34 / 0.53 / 0.39 (*host*). The lead does not recommend ET24 now; the owner decides.
 - **Proposed, not started: one repair round (R90).** (1) A given-up spin skips its product and everything queued behind it, and the wait is longer. (2) The GPU computes its own rows for the prompt too, from the copies, so their pages never come back; the cheap second column helps here. (3) The GPU share is set per product, not per model.
 - **What R90 can give:** the lane's price stays 8.59 / 8.21 / 7.53 cool and 7.48 / 7.32 / 6.59 hot (*estimated*, R88). It repairs the base and does not reach 12.
+
+## 5. Correction 2026-12-26 (lead, while planning R90)
+
+**Cause 3 of section 2 is not shown.** The 24.5 ms per token come from J, whose launched joins cost about 250 us each (R88: 254 to 356 us). At 128 joins per token that is about 32 ms, more than the whole wait. So J's wait does not say that the GPU's share is too large.
+R90 therefore keeps the shares and records, per product kind, which engine finishes last and by how much. Point (3) of the proposal in section 4 is dropped until those numbers exist.

@@ -1592,3 +1592,7 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 - Next run: battery at 80 % or more at the start; part 2 of R89 went from 55 to 4 %.
 
 | 2026-12-26 | 166 (lead) | R89 scored: spin join pass, lane decode slower than today (Yi 0.551, two subjects not measured), B-GPU pass; R90 repair round proposed. |
+
+**Update 2026-12-26 (lead, log row 167): the owner agreed to the repair round.** Lines and predictions of [prereg/R90](prereg/R90-lane-repair.md) are fixed before the code. Cause 3 of R89 (share of `down`) is withdrawn as not shown; the shares stay. ET24 is not started. Tom writes patch 0043; then kit r57.
+
+| 2026-12-26 | 167 (lead) | R90 lines fixed (cheap misses, 2,500 us spin, GPU rows of the prompt on the GPU); R89-result corrected; code handed to Tom. |
