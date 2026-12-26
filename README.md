@@ -67,7 +67,7 @@ Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and th
   would need better guesses on all three models than we have measured (*estimated*). On the GPU itself the second token costs only 1.27 times the first (*device*, R89), which does not change that conclusion.
 - **R89 (2026-12-26), the first real decode with the matrix rows split between CPU and GPU:** slower than today on all three models (Yi 4.58 against
   7.45 tok/s, *device*; the other two did not pass the memory gate). The join itself is fast (30 µs). Late CPU work and pages lost during the
-  prompt took the gain ([R89](campaigns/03-dense15-5pct/reports/R89-result.md)). A repair round is proposed.
+  prompt took the gain ([R89](campaigns/03-dense15-5pct/reports/R89-result.md)). The repair round R90 (kit r57) is built and waits for its phone run.
 - **Odds:** P(12 on all three) is 0.0005 to 0.001 for everything known (judgement, [memo-33](campaigns/03-dense15-5pct/reports/memo-33-fewer-bytes-per-token.md)).
   The owner keeps the goal at 12.
 

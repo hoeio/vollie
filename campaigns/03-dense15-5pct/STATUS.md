@@ -1601,3 +1601,7 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Next:** upload to `HoeioUser/vollie-kits/r57/`; the owner tags `prereg-R90` and runs the round.
 
 | 2026-12-26 | 168 (lead) | Kit r57 (repaired CPU + GPU lane) built and checked; settled note, parser and app patch 0027 pushed before the build. |
+
+**Update 2026-12-26 (lead, log row 169): kit r57 is uploaded** to `HoeioUser/vollie-kits/r57/` (Hugging Face commit `e31e0c32`; re-downloaded, all three files match). **Waiting for the owner:** the tag `prereg-R90` on `4137ca7`, then the R90 run (battery 80 % or more, no charger, about 1.5 h, *estimated*). Then: score R90 with `tools/c3_r90_parse.py`; the full quality gate only if L passes.
+
+| 2026-12-26 | 169 (lead) | Kit r57 uploaded and verified; tag prereg-R90 and the R90 run wait for the owner. |
