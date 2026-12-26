@@ -45,6 +45,8 @@ P(faster confirmed) 0.90. P(R ≥ 2.0) 0.07.
 
 One phone, one file, one session. Llama.cpp's default repacking is off in both arms, as in R25 and R71, because the phone kills the app with it on; the app's load settings are the same for both.
 
+*Correction 2026-12-26 (lead, before the app was finished and before any R91 data): the second sentence of this section is wrong.* Weight repacking is **on in both arms.** All 48 runs of R71's two reference segments have `repack_loaded = true`, and the shipped 2.3.0+45 rule (`canCopyWeights`) turns it on for a phone with this much memory. The kill by Android came from an earlier all-Q4_0 file, whose copy was 3.6 GB; this file's copy is about 0.7 GB. Repack on is llama.cpp's own default, so it also gives stock its normal speed. The programmer found the error. No line or prediction moves: the 1.31 they rest on was measured with repacking on.
+
 ## 6. Build under test
 
 To be filled when the app exists.
