@@ -1596,3 +1596,8 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Update 2026-12-26 (lead, log row 167): the owner agreed to the repair round.** Lines and predictions of [prereg/R90](prereg/R90-lane-repair.md) are fixed before the code. Cause 3 of R89 (share of `down`) is withdrawn as not shown; the shares stay. ET24 is not started. Tom writes patch 0043; then kit r57.
 
 | 2026-12-26 | 167 (lead) | R90 lines fixed (cheap misses, 2,500 us spin, GPU rows of the prompt on the GPU); R89-result corrected; code handed to Tom. |
+
+**Update 2026-12-26 (lead, log row 168): kit r57 is built and checked on the host**; hashes and run steps in [prereg/R90](prereg/R90-lane-repair.md) section 6 (APK `fdc76bf3…ef3e`). Lane off: bit-identical on all three subjects. Prompt batches and decode on the GPU equal the emulation. 40-chunk screen at `-b 512`: 0.99995 / 1.00026 / 1.00028 of stock (*host*). The lead halved the size of a batch submission after review. Parser: `tools/c3_r90_parse.py`.
+**Next:** upload to `HoeioUser/vollie-kits/r57/`; the owner tags `prereg-R90` and runs the round.
+
+| 2026-12-26 | 168 (lead) | Kit r57 (repaired CPU + GPU lane) built and checked; settled note, parser and app patch 0027 pushed before the build. |

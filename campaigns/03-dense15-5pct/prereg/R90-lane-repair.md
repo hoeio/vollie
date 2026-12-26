@@ -74,4 +74,31 @@ Code: patch 0043, Tom's report [tom-lane-repair.md](../reports/memo-33-work/tom-
 
 ## 6. Build under test
 
-To be filled when kit r57 exists.
+Built by the lead on 2026-12-26 with `tools/c2_build_kit.sh`; the script checked the tree against the patch series file by file. Sections 1 to 5a were pushed before the build (commit `466e281`).
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r57.apk` (1.57.0+57, 17,099,506 B) | `fdc76bf3b9d0876ee387caa7ef2031b8a071b89e423f23567e93c3ee7034ef3e` |
+| `BUILD-r57.txt` | `14b383add9c17d18b476d620d651d299114d299857e6f7a16da81b20f74d9b21` |
+| `libggml-cpu-android_armv8.2_2.so` (r56's series + 0043) | `01ca4b5e5dfae1149cd3ea0e8059c589f2afbaf20538520b0e8a2e44bdd2d93f` |
+| `libllama.so` (r56's series; instructions equal to r56, only the build folder's name in messages differs) | `cea35f0e13b9a15bcae34a3099e48427f606e35acb528309d33062538138c20c` |
+| patch 0043 | `5a970b2a29666fc061fedbc5bc06d4b873054e11e57a1a61bcae9f5e73a7b6fd` |
+| app patch 0027 | `03435f655252ab256cf9840c0cb8a26ab93de2ee2759de60cf5ac1c878b17e56` |
+
+**Checked (*host*), on the final 0043:**
+
+- Lane off: per-chunk perplexity of all three subjects at `-b 512`, `-ub 32` and `-ub 1` is unchanged (9 of 9, 2 chunks each).
+- Prompt batches: GPU = emulation per chunk on all three subjects at `-b 512` and `-ub 33`, 0 faults, 0 mismatches in the sampled check.
+- Three subjects in one process, arms T F T F J E, 24 tokens: T and F each repeat bit for bit, F = J = E (emulation), and each equals its value in a fresh process. 21 lane runs, 0 mismatches.
+- Kernel compile check: 29 sources, 0 failed (host compiler, not the phone's).
+- Finished APK: only the manifest, `kit_build.json`, `libapp.so` and the two libraries above differ from r56. Same signing certificate, so it installs over r56. One run button and one save button, both R90. No token inside.
+
+**Checked only on Tom's version of 0043, before the lead's change to the batch submission size:** forced misses, fault hooks, the 40-chunk screen, and decode GPU = emulation over 2 chunks at `-ub 1` (Yi only).
+
+**Not checked, only the phone can show it:** the phone's compiler on the changed kernels, that the GPU sees the skip word in time, misses, the 16 ms cap in practice, the GPU clock counter, residency, heat and speed. The kit has never run on a phone.
+
+**Run steps for the owner:**
+
+1. Install the APK over r56 (do not uninstall; the models stay). Battery at 80 % or more, then unplug the charger. Power saving off, phone cool, other apps closed.
+2. Research page, choose the session label, press **Run R90**. Keep the screen on and do not touch the phone: about 1.5 hours (*estimated*).
+3. Press **Save R90 results** and send the JSON file, also from a stopped run.
