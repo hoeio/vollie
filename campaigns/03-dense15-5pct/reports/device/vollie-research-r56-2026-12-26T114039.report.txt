@@ -1,0 +1,173 @@
+# R89 part 2 (kit r56, started 2026-12-26T11:40:39.657501, stopped early False)
+part 1 skipped: False; gate timeout: False
+
+## yi15-6b
+- `yi15-6b_r89_F_primer.0` vollie lane: knobs split=0.460 (+0 overrides) cap_us=16000 spin_us=500 deadline_ms=200 check=4096 drop=1 res_every=0 kopt=up emu_mode=2 clc=- tmp=kit-models test=none
+- `yi15-6b_r89_F_primer.0` vollie lane: 224 lane weights, 0 refused for subnormal scales, 0 Q4_0 ops on repacked weights left to the CPU, split=0.460
+- `yi15-6b_r89_F_primer.0` vollie lane: compile gemv how=clc rc=0 s=0.36 bin_bytes=9736 create_err=0 bin_status=0 build_err=0 exe=libvollie_clc.so opts="-cl-std=CL2.0 -cl-mad-enable  -DSIMDGROUP_WIDTH=64 -DGGML_CL_A6X_CONSTFOLD_FIX"
+- `yi15-6b_r89_F_primer.0` vollie lane: compile ctl how=clc rc=0 s=0.16 bin_bytes=5992 create_err=0 bin_status=0 build_err=0 exe=libvollie_clc.so opts="-cl-std=CL2.0 -DLANE_C11"
+- `yi15-6b_r89_F_primer.0` vollie lane: GPU QUALCOMM Adreno(TM), OpenCL C 2.0 Adreno(TM) 660, driver OpenCL 2.0 QUALCOMM build: commit #9ad1b67875 changeid #Ib48d2dada6 Date: 05/11/25 Sun Local Branch:  Remote Branch: refs/tags/AU_LINUX_ANDROID_LA.UM.9.14.1
+- `yi15-6b_r89_F_primer.0` vollie lane: copies built: 128 (1415.3 MB live) in 4967.7 ms; verified 514048 rows (0 against the stored reference, 128 against the emulation) in 1637.4 ms: 0 differ, code 0
+- `yi15-6b_r89_F_primer.0` vollie lane: 128 copies, 1415.3 MB; set-up 0.00 s, copies with load identity 6.61 s: 0 of 514048 GPU rows differ from the emulation (mode 2)
+- `yi15-6b_r89_F_primer.0` vollie lane: pre-flight: us_per_poll=0.5792 spin_polls=863 spin_us=500 flag joins WORK
+- `yi15-6b_r89_F_primer.0` vollie lane: ranges written to /storage/emulated/0/Androidlane-ranges.txt: 515 of 515
+- `yi15-6b_r89_F_primer.0` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 113.5 ms
+- `yi15-6b_r89_F.0` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 66.0 ms
+- `yi15-6b_r89_F.1` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 70.7 ms
+- `yi15-6b_r89_T_primer.0` vollie lane: copies freed (lane off): 128 copies, 1415.3 MB, queue idle in 0.0 ms, freed in 186.9 ms, references kept for the rebuild
+- `yi15-6b_r89_T_primer.0` vollie lane: lane off after a lane run: GPU-owned served pages read back, 345728 pages, 175 major faults, 1606.1 ms (0)
+- `yi15-6b_r89_F_primer.1` vollie lane: copies built: 128 (1415.3 MB live) in 7588.2 ms; verified 514048 rows (128 against the stored reference, 0 against the emulation) in 202.6 ms: 0 differ, code 0
+- `yi15-6b_r89_F_primer.1` vollie lane: late copies for 128 products: 1415.3 MB in 7.791 s, identity 0 of 514048 rows differ, code 0
+- `yi15-6b_r89_F_primer.1` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 98.3 ms
+- `yi15-6b_r89_F.2` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 74.7 ms
+- `yi15-6b_r89_T_primer.1` vollie lane: copies freed (lane off): 128 copies, 1415.3 MB, queue idle in 0.0 ms, freed in 197.8 ms, references kept for the rebuild
+- `yi15-6b_r89_T_primer.1` vollie lane: lane off after a lane run: GPU-owned served pages read back, 345728 pages, 184 major faults, 1758.5 ms (0)
+- `yi15-6b_r89_F_primer.2` vollie lane: copies built: 128 (1415.3 MB live) in 4680.5 ms; verified 514048 rows (128 against the stored reference, 0 against the emulation) in 149.0 ms: 0 differ, code 0
+- `yi15-6b_r89_F_primer.2` vollie lane: late copies for 128 products: 1415.3 MB in 4.831 s, identity 0 of 514048 rows differ, code 0
+- `yi15-6b_r89_F_primer.2` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 80.4 ms
+- `yi15-6b_r89_F.3` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 92.7 ms
+- `yi15-6b_r89_T_primer.2` vollie lane: copies freed (lane off): 128 copies, 1415.3 MB, queue idle in 0.0 ms, freed in 204.4 ms, references kept for the rebuild
+- `yi15-6b_r89_T_primer.2` vollie lane: lane off after a lane run: GPU-owned served pages read back, 345728 pages, 225 major faults, 2014.1 ms (0)
+- `yi15-6b_r89_F_primer.3` vollie lane: copies built: 128 (1415.3 MB live) in 4157.1 ms; verified 514048 rows (128 against the stored reference, 0 against the emulation) in 140.0 ms: 0 differ, code 0
+- `yi15-6b_r89_F_primer.3` vollie lane: late copies for 128 products: 1415.3 MB in 4.299 s, identity 0 of 514048 rows differ, code 0
+- `yi15-6b_r89_F_primer.3` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 73.1 ms
+- `yi15-6b_r89_F.4` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 59.6 ms
+- `yi15-6b_r89_F.5` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 86.0 ms
+- `yi15-6b_r89_T_primer.3` vollie lane: copies freed (lane off): 128 copies, 1415.3 MB, queue idle in 0.0 ms, freed in 188.7 ms, references kept for the rebuild
+- `yi15-6b_r89_T_primer.3` vollie lane: lane off after a lane run: GPU-owned served pages read back, 345728 pages, 166 major faults, 1434.6 ms (0)
+- `yi15-6b_r89_J_primer.0` vollie lane: copies built: 128 (1415.3 MB live) in 7564.9 ms; verified 514048 rows (128 against the stored reference, 0 against the emulation) in 178.1 ms: 0 differ, code 0
+- `yi15-6b_r89_J_primer.0` vollie lane: late copies for 128 products: 1415.3 MB in 7.745 s, identity 0 of 514048 rows differ, code 0
+- `yi15-6b_r89_J_primer.0` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 84.2 ms
+- `yi15-6b_r89_J.0` vollie lane: GPU-owned served pages dropped (cold): 345280 pages, 0 refused, 67.8 ms
+
+| run | tok/s | valid | cpu resident start / end | decode faults | check faults | misses | host wait ms | GPU spin ms | tail joins | join | MHz A78 / X1 | TTFT ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| yi15-6b_r89_T.0 | 7.437 | yes | 1.0 / 1.0 | 0 | - | - | - | - | - | - | 1881 / 1785 | 13566 |
+| yi15-6b_r89_F.0 | 4.725 | yes | 1.0 / 1.0 | 124 | 2 | 72 | 545.5 | 514.1 | 1581 | flag | 1555 / 1555 | 22869 |
+| yi15-6b_r89_F.1 | 3.292 | yes | 1.0 / 1.0 | 193 | 7 | 1648 | 4684.3 | 1121.5 | 3670 | flag | 1881 / 1785 | 17718 |
+| yi15-6b_r89_T.1 | 6.700 | yes | 1.0 / 1.0 | 4 | - | - | - | - | - | - | 1555 / 1555 | 17009 |
+| yi15-6b_r89_F.2 | 3.182 | yes | 1.0 / 1.0 | 177 | 6 | 1250 | 4079.7 | 1027.1 | 2938 | flag | 1555 / 1555 | 18675 |
+| yi15-6b_r89_T.2 | 6.754 | yes | 1.0 / 1.0 | 4 | - | - | - | - | - | - | 1555 / 1555 | 16960 |
+| yi15-6b_r89_T.3 | 7.506 | yes | 1.0 / 1.0 | 0 | - | - | - | - | - | - | 2227 / 2150 | 13553 |
+| yi15-6b_r89_F.3 | 4.445 | yes | 1.0 / 1.0 | 128 | 7 | 111 | 998.8 | 470.8 | 1199 | flag | 1555 / 1555 | 21983 |
+| yi15-6b_r89_T.4 | 7.512 | yes | 1.0 / 1.0 | 4 | - | - | - | - | - | - | 2227 / 2150 | 13436 |
+| yi15-6b_r89_F.4 | 5.772 | yes | 1.0 / 1.0 | 151 | 7 | 269 | 1051.9 | 776.1 | 2173 | flag | 1881 / 1785 | 18376 |
+| yi15-6b_r89_F.5 | 4.934 | yes | 1.0 / 1.0 | 140 | 12 | 111 | 689.2 | 520.8 | 1585 | flag | 1555 / 1555 | 20911 |
+| yi15-6b_r89_T.5 | 7.471 | yes | 1.0 / 1.0 | 4 | - | - | - | - | - | - | 1881 / 1785 | 13476 |
+| yi15-6b_r89_J.0 | 5.346 | yes | 1.0 / 1.0 | 61 | 3 | 0 | 133.2 | 0.0 | 1377 | launched | 1881 / 1785 | 18364 |
+
+F tokens equal over all F runs: yes; F equals T: False
+**yi15-6b: T 7.45, F 4.58 tok/s (medians of valid runs); quad ratios F / T 0.551 0.522 0.710 -> 0.551**
+
+## llama2-7b
+- `llama2-7b_off_wu.0` vollie lane: copies freed (context freed): 128 copies, 1415.3 MB, queue idle in 0.0 ms, freed in 170.8 ms
+- `llama2-7b_r89_F_primer.0` vollie lane: 224 lane weights, 0 refused for subnormal scales, 0 Q4_0 ops on repacked weights left to the CPU, split=0.480
+- `llama2-7b_r89_F_primer.0` vollie lane: copies built: 128 (1720.5 MB live) in 7012.4 ms; verified 643072 rows (0 against the stored reference, 128 against the emulation) in 2210.3 ms: 0 differ, code 0
+- `llama2-7b_r89_F_primer.0` vollie lane: 128 copies, 1720.5 MB; set-up 0.00 s, copies with load identity 9.23 s: 0 of 643072 GPU rows differ from the emulation (mode 2)
+- `llama2-7b_r89_F_primer.0` vollie lane: pre-flight: us_per_poll=0.7097 spin_polls=704 spin_us=500 flag joins WORK
+- `llama2-7b_r89_F_primer.0` vollie lane: ranges written to /storage/emulated/0/Androidlane-ranges.txt: 515 of 515
+- `llama2-7b_r89_F_primer.0` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 120.4 ms
+- `llama2-7b_r89_F.0` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 55.0 ms
+- `llama2-7b_r89_T_primer.0` vollie lane: copies freed (lane off): 128 copies, 1720.5 MB, queue idle in 0.0 ms, freed in 209.3 ms, references kept for the rebuild
+- `llama2-7b_r89_T_primer.0` vollie lane: lane off after a lane run: GPU-owned served pages read back, 420256 pages, 182 major faults, 2480.8 ms (0)
+- `llama2-7b_r89_F_primer.1` vollie lane: copies built: 128 (1720.5 MB live) in 11571.8 ms; verified 643072 rows (128 against the stored reference, 0 against the emulation) in 188.5 ms: 0 differ, code 0
+- `llama2-7b_r89_F_primer.1` vollie lane: late copies for 128 products: 1720.5 MB in 11.761 s, identity 0 of 643072 rows differ, code 0
+- `llama2-7b_r89_F_primer.1` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 91.6 ms
+- `llama2-7b_r89_F.1` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 56.2 ms
+- `llama2-7b_r89_T_primer.1` vollie lane: copies freed (lane off): 128 copies, 1720.5 MB, queue idle in 0.2 ms, freed in 233.6 ms, references kept for the rebuild
+- `llama2-7b_r89_T_primer.1` vollie lane: lane off after a lane run: GPU-owned served pages read back, 420256 pages, 198 major faults, 2460.6 ms (0)
+- `llama2-7b_r89_F_primer.2` vollie lane: copies built: 128 (1720.5 MB live) in 11373.2 ms; verified 643072 rows (128 against the stored reference, 0 against the emulation) in 216.1 ms: 0 differ, code 0
+- `llama2-7b_r89_F_primer.2` vollie lane: late copies for 128 products: 1720.5 MB in 11.591 s, identity 0 of 643072 rows differ, code 0
+- `llama2-7b_r89_F_primer.2` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 81.5 ms
+- `llama2-7b_r89_F.2` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 57.3 ms
+- `llama2-7b_r89_F.3` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 52.4 ms
+- `llama2-7b_r89_T_primer.2` vollie lane: copies freed (lane off): 128 copies, 1720.5 MB, queue idle in 0.0 ms, freed in 194.8 ms, references kept for the rebuild
+- `llama2-7b_r89_T_primer.2` vollie lane: lane off after a lane run: GPU-owned served pages read back, 420256 pages, 186 major faults, 2399.5 ms (0)
+- `llama2-7b_r89_F_primer.3` vollie lane: copies built: 128 (1720.5 MB live) in 5961.6 ms; verified 643072 rows (128 against the stored reference, 0 against the emulation) in 208.3 ms: 0 differ, code 0
+- `llama2-7b_r89_F_primer.3` vollie lane: late copies for 128 products: 1720.5 MB in 6.172 s, identity 0 of 643072 rows differ, code 0
+- `llama2-7b_r89_F_primer.3` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 89.3 ms
+- `llama2-7b_r89_F.4` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 62.2 ms
+- `llama2-7b_r89_T_primer.3` vollie lane: copies freed (lane off): 128 copies, 1720.5 MB, queue idle in 0.0 ms, freed in 226.1 ms, references kept for the rebuild
+- `llama2-7b_r89_T_primer.3` vollie lane: lane off after a lane run: GPU-owned served pages read back, 420256 pages, 185 major faults, 2479.0 ms (0)
+- `llama2-7b_r89_F_primer.4` vollie lane: copies built: 128 (1720.5 MB live) in 6674.0 ms; verified 643072 rows (128 against the stored reference, 0 against the emulation) in 193.2 ms: 0 differ, code 0
+- `llama2-7b_r89_F_primer.4` vollie lane: late copies for 128 products: 1720.5 MB in 6.869 s, identity 0 of 643072 rows differ, code 0
+- `llama2-7b_r89_F_primer.4` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 100.9 ms
+- `llama2-7b_r89_F.5` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 63.0 ms
+- `llama2-7b_r89_J_primer.0` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 55.1 ms
+- `llama2-7b_r89_J.0` vollie lane: GPU-owned served pages dropped (cold): 419808 pages, 0 refused, 67.1 ms
+
+| run | tok/s | valid | cpu resident start / end | decode faults | check faults | misses | host wait ms | GPU spin ms | tail joins | join | MHz A78 / X1 | TTFT ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| llama2-7b_r89_F.0 | 3.274 | NO: not resident (start 1.0 end 1.0 faults 428) | 1.0 / 1.0 | 428 | 4 | 314 | 2365.6 | 564.1 | 1134 | flag | 1555 / 1555 | 30980 |
+| llama2-7b_r89_T.0 | 5.882 | yes | 1.0 / 1.0 | 343 | - | - | - | - | - | - | 1555 / 1555 | 23866 |
+| llama2-7b_r89_T.1 | 6.039 | yes | 1.0 / 1.0 | 6 | - | - | - | - | - | - | 1555 / 1555 | 23839 |
+| llama2-7b_r89_F.1 | 3.350 | NO: not resident (start 1.0 end 1.0 faults 380) | 1.0 / 1.0 | 380 | 4 | 284 | 2205.8 | 557.0 | 1109 | flag | 1555 / 1555 | 32325 |
+| llama2-7b_r89_T.2 | 5.880 | yes | 1.0 / 1.0 | 324 | - | - | - | - | - | - | 1555 / 1555 | 23873 |
+| llama2-7b_r89_F.2 | 2.414 | NO: not resident (start 1.0 end 1.0 faults 943) | 1.0 / 1.0 | 943 | 4 | 1465 | 5796.1 | 1019.8 | 2879 | flag | 1555 / 1555 | 28331 |
+| llama2-7b_r89_F.3 | 3.126 | NO: not resident (start 1.0 end 1.0 faults 847) | 1.0 / 1.0 | 847 | 4 | 290 | 2207.7 | 555.9 | 1114 | flag | 1555 / 1555 | 32011 |
+| llama2-7b_r89_T.3 | 6.029 | yes | 1.0 / 1.0 | 5 | - | - | - | - | - | - | 1555 / 1555 | 23823 |
+| llama2-7b_r89_F.4 | 3.200 | NO: not resident (start 1.0 end 1.0 faults 1118) | 1.0 / 1.0 | 1118 | 3 | 342 | 2485.4 | 566.6 | 1157 | flag | 1555 / 1555 | 31596 |
+| llama2-7b_r89_T.4 | 5.702 | yes | 1.0 / 1.0 | 386 | - | - | - | - | - | - | 1555 / 1555 | 23893 |
+| llama2-7b_r89_T.5 | 6.238 | yes | 1.0 / 1.0 | 201 | - | - | - | - | - | - | 1555 / 1555 | 19515 |
+| llama2-7b_r89_F.5 | 3.199 | NO: not resident (start 1.0 end 1.0 faults 1203) | 1.0 / 1.0 | 1203 | 3 | 335 | 2447.2 | 567.9 | 1152 | flag | 1555 / 1555 | 31645 |
+| llama2-7b_r89_J.0 | 4.455 | NO: not resident (start 1.0 end 1.0 faults 441) | 1.0 / 1.0 | 441 | 3 | 0 | 784.2 | 0.0 | 114 | launched | 1555 / 1555 | 31656 |
+
+F tokens equal over all F runs: yes; F equals T: True
+**llama2-7b: T 5.96, F - tok/s (medians of valid runs); quad ratios F / T - -> not measured (0 complete quads)**
+
+## deepseek7b
+- `deepseek7b_off_wu.0` vollie lane: copies freed (context freed): 128 copies, 1720.5 MB, queue idle in 0.0 ms, freed in 197.5 ms
+- `deepseek7b_r89_F_primer.0` vollie lane: 210 lane weights, 0 refused for subnormal scales, 0 Q4_0 ops on repacked weights left to the CPU, split=0.450
+- `deepseek7b_r89_F_primer.0` vollie lane: copies built: 120 (1509.6 MB live) in 5231.2 ms; verified 564480 rows (0 against the stored reference, 120 against the emulation) in 1926.0 ms: 0 differ, code 0
+- `deepseek7b_r89_F_primer.0` vollie lane: 120 copies, 1509.6 MB; set-up 0.00 s, copies with load identity 7.16 s: 0 of 564480 GPU rows differ from the emulation (mode 2)
+- `deepseek7b_r89_F_primer.0` vollie lane: pre-flight: us_per_poll=0.6982 spin_polls=716 spin_us=500 flag joins WORK
+- `deepseek7b_r89_F_primer.0` vollie lane: ranges written to /storage/emulated/0/Androidlane-ranges.txt: 483 of 483
+- `deepseek7b_r89_F_primer.0` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 104.9 ms
+- `deepseek7b_r89_F.0` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 58.3 ms
+- `deepseek7b_r89_F.1` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 60.5 ms
+- `deepseek7b_r89_T_primer.0` vollie lane: copies freed (lane off): 120 copies, 1509.6 MB, queue idle in 0.0 ms, freed in 201.3 ms, references kept for the rebuild
+- `deepseek7b_r89_T_primer.0` vollie lane: lane off after a lane run: GPU-owned served pages read back, 368760 pages, 169 major faults, 2021.9 ms (0)
+- `deepseek7b_r89_F_primer.1` vollie lane: copies built: 120 (1509.6 MB live) in 5145.6 ms; verified 564480 rows (120 against the stored reference, 0 against the emulation) in 165.0 ms: 0 differ, code 0
+- `deepseek7b_r89_F_primer.1` vollie lane: late copies for 120 products: 1509.6 MB in 5.311 s, identity 0 of 564480 rows differ, code 0
+- `deepseek7b_r89_F_primer.1` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 85.9 ms
+- `deepseek7b_r89_F.2` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 61.9 ms
+- `deepseek7b_r89_T_primer.1` vollie lane: copies freed (lane off): 120 copies, 1509.6 MB, queue idle in 0.0 ms, freed in 194.8 ms, references kept for the rebuild
+- `deepseek7b_r89_T_primer.1` vollie lane: lane off after a lane run: GPU-owned served pages read back, 368760 pages, 176 major faults, 2023.7 ms (0)
+- `deepseek7b_r89_F_primer.2` vollie lane: copies built: 120 (1509.6 MB live) in 9484.4 ms; verified 564480 rows (120 against the stored reference, 0 against the emulation) in 191.9 ms: 0 differ, code 0
+- `deepseek7b_r89_F_primer.2` vollie lane: late copies for 120 products: 1509.6 MB in 9.678 s, identity 0 of 564480 rows differ, code 0
+- `deepseek7b_r89_F_primer.2` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 83.7 ms
+- `deepseek7b_r89_F.3` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 50.5 ms
+- `deepseek7b_r89_T_primer.2` vollie lane: copies freed (lane off): 120 copies, 1509.6 MB, queue idle in 0.0 ms, freed in 174.5 ms, references kept for the rebuild
+- `deepseek7b_r89_T_primer.2` vollie lane: lane off after a lane run: GPU-owned served pages read back, 368760 pages, 157 major faults, 1989.6 ms (0)
+- `deepseek7b_r89_F_primer.3` vollie lane: copies built: 120 (1509.6 MB live) in 7458.4 ms; verified 564480 rows (120 against the stored reference, 0 against the emulation) in 187.4 ms: 0 differ, code 0
+- `deepseek7b_r89_F_primer.3` vollie lane: late copies for 120 products: 1509.6 MB in 7.647 s, identity 0 of 564480 rows differ, code 0
+- `deepseek7b_r89_F_primer.3` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 83.1 ms
+- `deepseek7b_r89_F.4` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 48.0 ms
+- `deepseek7b_r89_F.5` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 58.0 ms
+- `deepseek7b_r89_T_primer.3` vollie lane: copies freed (lane off): 120 copies, 1509.6 MB, queue idle in 0.0 ms, freed in 170.5 ms, references kept for the rebuild
+- `deepseek7b_r89_T_primer.3` vollie lane: lane off after a lane run: GPU-owned served pages read back, 368760 pages, 176 major faults, 2007.2 ms (0)
+- `deepseek7b_r89_J_primer.0` vollie lane: copies built: 120 (1509.6 MB live) in 4274.8 ms; verified 564480 rows (120 against the stored reference, 0 against the emulation) in 178.9 ms: 0 differ, code 0
+- `deepseek7b_r89_J_primer.0` vollie lane: late copies for 120 products: 1509.6 MB in 4.456 s, identity 0 of 564480 rows differ, code 0
+- `deepseek7b_r89_J_primer.0` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 73.4 ms
+- `deepseek7b_r89_J.0` vollie lane: GPU-owned served pages dropped (cold): 368340 pages, 0 refused, 54.7 ms
+
+| run | tok/s | valid | cpu resident start / end | decode faults | check faults | misses | host wait ms | GPU spin ms | tail joins | join | MHz A78 / X1 | TTFT ms |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| deepseek7b_r89_T.0 | 5.920 | yes | 1.0 / 1.0 | 14 | - | - | - | - | - | - | 1555 / 1555 | 18699 |
+| deepseek7b_r89_F.0 | 4.641 | yes | 1.0 / 1.0 | 167 | 3 | 134 | 1158.5 | 488.8 | 1090 | flag | 1881 / 1785 | 21491 |
+| deepseek7b_r89_F.1 | 2.914 | NO: not resident (start 1.0 end 1.0 faults 615) | 1.0 / 1.0 | 615 | 4 | 552 | 3453.7 | 598.4 | 1483 | flag | 1555 / 1555 | 25702 |
+| deepseek7b_r89_T.1 | 5.803 | yes | 1.0 / 1.0 | 780 | - | - | - | - | - | - | 1555 / 1555 | 18835 |
+| deepseek7b_r89_F.2 | 2.783 | yes | 1.0 / 1.0 | 172 | 4 | 590 | 3659.0 | 607.5 | 1535 | flag | 1555 / 1555 | 24528 |
+| deepseek7b_r89_T.2 | 6.404 | yes | 1.0 / 1.0 | 107 | - | - | - | - | - | - | 2227 / 2150 | 15875 |
+| deepseek7b_r89_T.3 | 6.177 | yes | 1.0 / 1.0 | 248 | - | - | - | - | - | - | 2227 / 2150 | 15088 |
+| deepseek7b_r89_F.3 | 2.855 | NO: not resident (start 1.0 end 1.0 faults 608) | 1.0 / 1.0 | 608 | 4 | 551 | 3451.1 | 591.3 | 1452 | flag | 1555 / 1555 | 25467 |
+| deepseek7b_r89_T.4 | 5.401 | yes | 1.0 / 1.0 | 579 | - | - | - | - | - | - | 1555 / 1555 | 19516 |
+| deepseek7b_r89_F.4 | 2.479 | NO: not resident (start 1.0 end 1.0 faults 612) | 1.0 / 1.0 | 612 | 3 | 633 | 3888.9 | 615.7 | 1580 | flag | 1555 / 1555 | 26238 |
+| deepseek7b_r89_F.5 | 2.484 | NO: not resident (start 1.0 end 1.0 faults 223) | 1.0 / 1.0 | 223 | 3 | 1889 | 6378.7 | 1083.2 | 3433 | flag | 1670 / 1670 | 21992 |
+| deepseek7b_r89_T.5 | 5.876 | yes | 1.0 / 1.0 | 52 | - | - | - | - | - | - | 1555 / 1555 | 18647 |
+| deepseek7b_r89_J.0 | 3.836 | yes | 1.0 / 1.0 | 181 | 6 | 0 | 471.6 | 0.0 | 380 | launched | 1555 / 1555 | 26211 |
+
+F tokens equal over all F runs: yes; F equals T: True
+**deepseek7b: T 5.90, F 3.71 tok/s (medians of valid runs); quad ratios F / T - -> not measured (0 complete quads)**
+
+**L (lane decode), F / T: 0.551 / - / - -> not measured on 2 subject(s)** (pass: >= 1.10 on all three; kill: < 1.00 on two or more)

@@ -1526,7 +1526,7 @@ def r88report(p):
     the best valid cell = the lowest gap_all_mean. B: per shape and ABBA half, GPU t = gpu_us_p50 of the alone cell, cg = t(width 2) / t(width 1)
     in that half if both cells are valid and their gmhz_mean are within 5 %; cg = mean of the two halves, none unless both halves have one.
     B-CPU the same on cpu_pass_ms; the worse shape counts. Every number is *device* on a phone report."""
-    R = p.get('r88') or []
+    R = [x for x in p.get('r88') or [] if not isinstance(x, dict)]  # kit r56 prints an 'r88 info' line, kept as a dict
     if not R and not p.get('blk88'):
         return []
     L = ['\nR88: done-flag join, two-column kernels (kit r55; numbers *device*)']

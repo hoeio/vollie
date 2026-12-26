@@ -1583,3 +1583,12 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Update 2026-12-26 (lead, log row 165): kit r56 is uploaded** to `HoeioUser/vollie-kits/r56/` (Hugging Face commit `a4381190`; re-downloaded, all three files match). **Waiting for the owner:** the tag `prereg-R89` on `67087c1`, the R89 run and both JSON files.
 
 | 2026-12-26 | 165 (lead) | Kit r56 uploaded and verified; tag prereg-R89 and the R89 run wait for the owner. |
+
+**Update 2026-12-26 (lead, log row 166): R89 is scored,** [reports/R89-result.md](reports/R89-result.md) (*device*). **S PASS** (spin join 30 us, no misses in the probe). **L not measured** on Llama-2 and DeepSeek (residency gate), Yi 0.551: the lane as built is slower than today on all three. **B-GPU of R88 PASS** (1.273).
+
+- Causes: a missed spin costs 3.1 to 4.5 ms because the GPU still computes stale products; the prompt brings the GPU rows' pages back and the first decode token pays 1 to 4.5 s; the GPU share of `down` is too large. Launched joins (one run each) were 1.18 / 1.02 / 1.06 times T at steady state.
+- The lane as built stops; the full quality gate is not run.
+- **Waiting for the owner:** (1) the repair round R90 (stale products skipped, GPU computes its rows for the prompt, share per product), priced at most 8.59 / 8.21 / 7.53 cool (*estimated*), below 12; (2) ET24 (about 8 laptop hours), which R88's pre-registration requires the lead to raise and which the lead does not recommend now.
+- Next run: battery at 80 % or more at the start; part 2 of R89 went from 55 to 4 %.
+
+| 2026-12-26 | 166 (lead) | R89 scored: spin join pass, lane decode slower than today (Yi 0.551, two subjects not measured), B-GPU pass; R90 repair round proposed. |

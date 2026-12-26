@@ -64,9 +64,10 @@ Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and th
   three models, and a done flag written by the GPU brings the cost of joining the two results to 56.6 µs, from 254 to 356 µs
   (*device*, [R88](campaigns/03-dense15-5pct/reports/R88-result.md)). That flag cell passed by a small margin, in one run.
 - **Producing two tokens per pass** was priced again after R88: on the CPU alone it would be slower than today, and beside the GPU it
-  would need better guesses on all three models than we have measured (*estimated*). The cost on the GPU itself is not measured yet.
-- **Now: [R89](campaigns/03-dense15-5pct/prereg/R89-lane-decode-flag-joins.md)**, the first real decode with the matrix rows split between CPU and GPU.
-  Its lines were fixed before the code; the code is being written. Predicted 1.05 / 1.12 / 1.04 times today's speed, which is below the goal.
+  would need better guesses on all three models than we have measured (*estimated*). On the GPU itself the second token costs only 1.27 times the first (*device*, R89), which does not change that conclusion.
+- **R89 (2026-12-26), the first real decode with the matrix rows split between CPU and GPU:** slower than today on all three models (Yi 4.58 against
+  7.45 tok/s, *device*; the other two did not pass the memory gate). The join itself is fast (30 µs). Late CPU work and pages lost during the
+  prompt took the gain ([R89](campaigns/03-dense15-5pct/reports/R89-result.md)). A repair round is proposed.
 - **Odds:** P(12 on all three) is 0.0005 to 0.001 for everything known (judgement, [memo-33](campaigns/03-dense15-5pct/reports/memo-33-fewer-bytes-per-token.md)).
   The owner keeps the goal at 12.
 

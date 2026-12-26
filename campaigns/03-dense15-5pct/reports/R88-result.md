@@ -89,3 +89,8 @@ Arithmetic: `memo-33-work/lead_r88_reprice.py`, output beside it.
 3. **Do not build width 2 on the CPU path, and do not start ET24 or T33-D** on these numbers.
 
 The goal stays 12 on each subject. After R88 no known combination reaches it on all three.
+
+## 7. Added 2026-12-26: B-GPU measured in R89's kit (r56)
+
+**B-GPU: PASS** (*device*): 1.273 (tall) / 1.251 (wide), lines ≤ 1.35 / > 1.70. Prediction 1.60 (1.25 to 2.20): hit; Brier 0.640 / 0.160. The CPU repeat gave 1.470 / 1.688 (section 1: 1.449 / 1.721).
+Beside the CPU the GPU's second column costs 1.266 / 1.306, and the CPU's beside the GPU 1.436 / 1.629. Consequence: [R89-result](R89-result.md) section 4.
