@@ -1,0 +1,63 @@
+A. one position per token: GB/s the body needs for 83.3 ms with shortlist head, 3 spin joins per layer (nominal bus 51.2, best measured sum 46.5)
+   ms left for body incl. 33rd graph:  70.5 /  67.8 /  67.0 | GB/s:  45.6 /  55.4 /  52.6 | body GB at 45.2:  3.09 /  2.97 /  2.94
+B. width 2: tau needed for 12 | tok/s
+  GPU 840 MHz, kernel of R89, third engine 0 GB/s -> 34.8 GB/s: need tau (head)  1.39 /  1.65 /  1.59
+      scored prompt, head+T          13.05 /  9.90 / 10.66 | x median factor 12.24 /  9.09 /  9.82
+      set, head+T                    11.74 / 10.69 / 11.22 | x median factor 11.01 /  9.81 / 10.34
+      scored; T24+T on Llama-2       13.05 / 10.82 / 10.66 | x median factor 12.24 /  9.93 /  9.82
+      scored; public layer Llama-2   13.05 / 11.84 / 10.66 | x median factor 12.24 / 10.86 /  9.82
+  GPU 840 MHz, kernel of R89, third engine 8 GB/s -> 42.8 GB/s: need tau (head)  1.17 /  1.39 /  1.34
+      scored prompt, head+T          15.23 / 11.58 / 12.41 | x median factor 14.29 / 10.63 / 11.43
+      set, head+T                    13.72 / 12.49 / 13.05 | x median factor 12.87 / 11.46 / 12.02
+      scored; T24+T on Llama-2       15.23 / 12.56 / 12.41 | x median factor 14.29 / 11.53 / 11.43
+      scored; public layer Llama-2   15.23 / 13.73 / 12.41 | x median factor 14.29 / 12.60 / 11.43
+  GPU 840 MHz, 4-row kernel, third engine 0 GB/s -> 41.4 GB/s: need tau (head)  1.21 /  1.42 /  1.38
+      scored prompt, head+T          14.87 / 11.30 / 12.12 | x median factor 13.95 / 10.37 / 11.16
+      set, head+T                    13.39 / 12.19 / 12.74 | x median factor 12.56 / 11.19 / 11.73
+      scored; T24+T on Llama-2       14.87 / 12.27 / 12.12 | x median factor 13.95 / 11.26 / 11.16
+      scored; public layer Llama-2   14.87 / 13.41 / 12.12 | x median factor 13.95 / 12.31 / 11.16
+  GPU 840 MHz, 4-row kernel, third engine 8 GB/s -> 45.2 GB/s: need tau (head)  1.12 /  1.33 /  1.28
+      scored prompt, head+T          15.85 / 12.06 / 12.89 | x median factor 14.87 / 11.06 / 11.88
+      set, head+T                    14.28 / 13.00 / 13.55 | x median factor 13.40 / 11.93 / 12.48
+      scored; T24+T on Llama-2       15.85 / 13.05 / 12.89 | x median factor 14.87 / 11.97 / 11.88
+      scored; public layer Llama-2   15.85 / 14.25 / 12.89 | x median factor 14.87 / 13.08 / 11.88
+  GPU 676 MHz, kernel of R89, third engine 0 GB/s -> 31.2 GB/s: need tau (head)  1.53 /  1.81 /  1.74
+      scored prompt, head+T          11.99 /  9.09 /  9.81 | x median factor 11.25 /  8.34 /  9.04
+      set, head+T                    10.78 /  9.82 / 10.33 | x median factor 10.11 /  9.01 /  9.51
+      scored; T24+T on Llama-2       11.99 /  9.96 /  9.81 | x median factor 11.25 /  9.14 /  9.04
+      scored; public layer Llama-2   11.99 / 10.91 /  9.81 | x median factor 11.25 / 10.01 /  9.04
+  GPU 676 MHz, kernel of R89, third engine 8 GB/s -> 39.2 GB/s: need tau (head)  1.26 /  1.49 /  1.44
+      scored prompt, head+T          14.28 / 10.85 / 11.65 | x median factor 13.40 /  9.95 / 10.73
+      set, head+T                    12.86 / 11.70 / 12.25 | x median factor 12.06 / 10.74 / 11.28
+      scored; T24+T on Llama-2       14.28 / 11.80 / 11.65 | x median factor 13.40 / 10.83 / 10.73
+      scored; public layer Llama-2   14.28 / 12.90 / 11.65 | x median factor 13.40 / 11.84 / 10.73
+  GPU 676 MHz, 4-row kernel, third engine 0 GB/s -> 37.8 GB/s: need tau (head)  1.30 /  1.54 /  1.48
+      scored prompt, head+T          13.90 / 10.55 / 11.34 | x median factor 13.04 /  9.68 / 10.44
+      set, head+T                    12.51 / 11.39 / 11.93 | x median factor 11.73 / 10.45 / 10.99
+      scored; T24+T on Llama-2       13.90 / 11.50 / 11.34 | x median factor 13.04 / 10.55 / 10.44
+      scored; public layer Llama-2   13.90 / 12.57 / 11.34 | x median factor 13.04 / 11.54 / 10.44
+  GPU 676 MHz, 4-row kernel, third engine 8 GB/s -> 45.2 GB/s: need tau (head)  1.12 /  1.33 /  1.28
+      scored prompt, head+T          15.85 / 12.06 / 12.89 | x median factor 14.87 / 11.06 / 11.88
+      set, head+T                    14.28 / 13.00 / 13.55 | x median factor 13.40 / 11.93 / 12.48
+      scored; T24+T on Llama-2       15.85 / 13.05 / 12.89 | x median factor 14.87 / 11.97 / 11.88
+      scored; public layer Llama-2   15.85 / 14.25 / 12.89 | x median factor 14.87 / 13.08 / 11.88
+  GPU 540 MHz, kernel of R89, third engine 0 GB/s -> 27.8 GB/s: need tau (head)  1.68 /  2.00 /  1.92
+      scored prompt, head+T          10.94 /  8.28 /  8.96 | x median factor 10.26 /  7.60 /  8.26
+      set, head+T                     9.83 /  8.95 /  9.44 | x median factor  9.22 /  8.21 /  8.70
+      scored; T24+T on Llama-2       10.94 /  9.11 /  8.96 | x median factor 10.26 /  8.36 /  8.26
+      scored; public layer Llama-2   10.94 /  9.99 /  8.96 | x median factor 10.26 /  9.16 /  8.26
+  GPU 540 MHz, kernel of R89, third engine 8 GB/s -> 35.8 GB/s: need tau (head)  1.36 /  1.61 /  1.55
+      scored prompt, head+T          13.34 / 10.12 / 10.89 | x median factor 12.51 /  9.29 / 10.03
+      set, head+T                    12.00 / 10.92 / 11.46 | x median factor 11.26 / 10.03 / 10.56
+      scored; T24+T on Llama-2       13.34 / 11.05 / 10.89 | x median factor 12.51 / 10.14 / 10.03
+      scored; public layer Llama-2   13.34 / 12.09 / 10.89 | x median factor 12.51 / 11.09 / 10.03
+  GPU 540 MHz, 4-row kernel, third engine 0 GB/s -> 34.4 GB/s: need tau (head)  1.40 /  1.66 /  1.60
+      scored prompt, head+T          12.94 /  9.81 / 10.57 | x median factor 12.14 /  9.00 /  9.74
+      set, head+T                    11.64 / 10.59 / 11.12 | x median factor 10.92 /  9.72 / 10.25
+      scored; T24+T on Llama-2       12.94 / 10.72 / 10.57 | x median factor 12.14 /  9.84 /  9.74
+      scored; public layer Llama-2   12.94 / 11.74 / 10.57 | x median factor 12.14 / 10.77 /  9.74
+  GPU 540 MHz, 4-row kernel, third engine 8 GB/s -> 42.4 GB/s: need tau (head)  1.18 /  1.40 /  1.35
+      scored prompt, head+T          15.13 / 11.50 / 12.32 | x median factor 14.19 / 10.56 / 11.35
+      set, head+T                    13.63 / 12.41 / 12.96 | x median factor 12.79 / 11.38 / 11.94
+      scored; T24+T on Llama-2       15.13 / 12.48 / 12.32 | x median factor 14.19 / 11.45 / 11.35
+      scored; public layer Llama-2   15.13 / 13.64 / 12.32 | x median factor 14.19 / 12.51 / 11.35

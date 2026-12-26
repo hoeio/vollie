@@ -1605,3 +1605,8 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Update 2026-12-26 (lead, log row 169): kit r57 is uploaded** to `HoeioUser/vollie-kits/r57/` (Hugging Face commit `e31e0c32`; re-downloaded, all three files match). **Waiting for the owner:** the tag `prereg-R90` on `4137ca7`, then the R90 run (battery 80 % or more, no charger, about 1.5 h, *estimated*). Then: score R90 with `tools/c3_r90_parse.py`; the full quality gate only if L passes.
 
 | 2026-12-26 | 169 (lead) | Kit r57 uploaded and verified; tag prereg-R90 and the R90 run wait for the owner. |
+
+**Update 2026-12-27 (lead, log row 170): two pieces of work beside R90.** (1) **memo-34 is open** (owner, 2026-12-26): joint round of bonnie, ebony and tom, all on `claude-opus-5-6`, talking directly; phase 1 files are written, discussion runs ([frame](reports/memo-34-work/frame.md), [agenda](reports/memo-34-work/agenda.md)). (2) **R91 is pre-registered and its app is built:** campaign 1's Vollie against stock llama.cpp in one session, interleaved, because 20.51 and 9.4 were measured on different days (owner, 2026-12-26) ([prereg/R91](prereg/R91-c1-stock-vs-vollie-same-session.md)). R71 had 21.68 against 16.61 in one session on another Granite file (*device*), so the headline factor of about 2.2 is probably too large.
+**Waiting for the owner:** R90's phone run; R91's tag, a Hugging Face token for its APK, and its phone run.
+
+| 2026-12-27 | 170 (lead) | memo-34 opened with direct talk between researchers; all agent pins to `claude-opus-5-6`; R91 (stock against Vollie 1, same session) pre-registered, corrected (repack on) and its app built. |

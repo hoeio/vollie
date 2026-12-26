@@ -49,4 +49,24 @@ One phone, one file, one session. Llama.cpp's default repacking is off in both a
 
 ## 6. Build under test
 
-To be filled when the app exists.
+Built 2026-12-27; [build report](../reports/r91-work/build-report.md). The lead read the measuring code and checked the APK's libraries, signature and strings.
+
+| file | sha256 |
+|---|---|
+| `vollie-vs-stock-1.0.0+1-r91.apk` ("Vollie vs stock", `com.insaneutils.vollie.cmp`, 19,622,276 B) | `a99a6bfed75fa8287d5176f831cca78d81e99c6a4b1cf6d0e0bd7c759cfad751` |
+| app patch `patches/app-cmp/0001-r91-comparison.patch` | `481ab0a3e281da9dc009580e14422d8b8692f617415195dd5eda1c0eab6146e3` |
+| V: `libllama_rt_vollie1.so` / `libggml_cpu_rt_vollie1.so` (byte-identical to app 2.3.0+45) | `d2dfa639…2508` / `195bed88…7f54` |
+| S: `libllama_rt_stock.so` / `libggml_cpu_rt_stock.so` (byte-identical to kit r28-stock) | `de2ccec7…cb8c` / `604e0f69…cd0d` |
+
+**Settled in the build (no line moves):** every block starts in a new process, also after a block of the same arm. Before each load the whole model file is read once for its hash, so all blocks start with the same page-cache history: this is a warm-start comparison. At temperature 0 V leaves out samplers that cannot change the result (part of its shipped configuration); S runs them. A run is also void if it has an error, a wrong environment, no recorded power state, or no repacked copy. A repeated block counts with its last attempt. Parser: `tools/r91_parse.py`.
+
+**Checked:** 38 unit tests and the parser self-test (laptop); three full rounds, refusals, kill, charger, stop and resume (Android emulator, no speeds used). **Only the phone can show** speed, core pinning, memory with the copy loaded, the cool-down wait, and Samsung's battery management across the restarts.
+
+**Run steps for the owner:**
+
+1. Install the APK. It is a separate app; the others stay as they are. Open it and download the model (3.16 GB, Wi-Fi).
+2. Battery at 60 % or more, then unplug. Power saving off, other apps closed, phone cool.
+3. Press **Start R91** and leave the phone alone: about 45 minutes (*estimated*). The app restarts itself before every block.
+4. The result goes to Downloads as `vollie-r91-<date>.json`. If the round did not finish, press **Save result to Downloads**. Send the file either way.
+
+Not on the same battery charge as R90: each round needs a cool, charged phone.

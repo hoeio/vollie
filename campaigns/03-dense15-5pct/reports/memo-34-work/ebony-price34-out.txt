@@ -1,0 +1,37 @@
+rates 45.2
+  today's head    body bytes x 1.000 kernel x 1.0: 10.37 /  8.98 /  8.82
+  today's head    body bytes x 0.791 kernel x 1.1: 12.32 / 10.75 / 10.40
+  today's head    body bytes x 0.791 kernel x 1.3: 11.57 / 10.07 /  9.79
+  today's head    body bytes x 0.700 kernel x 1.1: 13.04 / 11.40 / 10.96
+  today's head    body bytes x 0.600 kernel x 1.1: 13.04 / 11.40 / 10.96
+  shortlist head  body bytes x 1.000 kernel x 1.0: 11.00 /  9.17 /  9.64
+  shortlist head  body bytes x 0.791 kernel x 1.1: 13.24 / 11.03 / 11.55
+  shortlist head  body bytes x 0.791 kernel x 1.3: 12.36 / 10.31 / 10.81
+  shortlist head  body bytes x 0.700 kernel x 1.1: 14.06 / 11.72 / 12.26
+  shortlist head  body bytes x 0.600 kernel x 1.1: 14.06 / 11.72 / 12.26
+rates Pb
+  today's head    body bytes x 1.000 kernel x 1.0:  8.87 /  8.47 /  7.73
+  today's head    body bytes x 0.791 kernel x 1.1: 10.62 / 10.16 /  9.18
+  today's head    body bytes x 0.791 kernel x 1.3: 10.35 /  9.00 /  8.82
+  today's head    body bytes x 0.700 kernel x 1.1: 11.62 / 10.23 /  9.92
+  today's head    body bytes x 0.600 kernel x 1.1: 11.71 / 10.23 /  9.92
+  shortlist head  body bytes x 1.000 kernel x 1.0:  9.33 /  8.64 /  8.35
+  shortlist head  body bytes x 0.791 kernel x 1.1: 11.29 / 10.42 / 10.07
+  shortlist head  body bytes x 0.791 kernel x 1.3: 10.98 /  9.19 /  9.64
+  shortlist head  body bytes x 0.700 kernel x 1.1: 12.43 / 10.49 / 10.96
+  shortlist head  body bytes x 0.600 kernel x 1.1: 12.53 / 10.49 / 10.96
+rates res
+  today's head    body bytes x 1.000 kernel x 1.0:  7.69 /  7.52 /  6.74
+  today's head    body bytes x 0.791 kernel x 1.1:  9.20 /  8.98 /  8.00
+  today's head    body bytes x 0.791 kernel x 1.3:  9.01 /  7.89 /  7.67
+  today's head    body bytes x 0.700 kernel x 1.1: 10.06 /  8.98 /  8.62
+  today's head    body bytes x 0.600 kernel x 1.1: 10.18 /  8.98 /  8.62
+  shortlist head  body bytes x 1.000 kernel x 1.0:  8.12 /  7.70 /  7.33
+  shortlist head  body bytes x 0.791 kernel x 1.1:  9.83 /  9.22 /  8.83
+  shortlist head  body bytes x 0.791 kernel x 1.3:  9.60 /  8.08 /  8.43
+  shortlist head  body bytes x 0.700 kernel x 1.1: 10.82 /  9.22 /  9.60
+  shortlist head  body bytes x 0.600 kernel x 1.1: 10.95 /  9.22 /  9.60
+gated second column: speed-up over width 1 = (1 + c p) / (1 + c (C2 - 1)); c = share of steps with a confident guess, p = its hit rate, C2 = cost of a width-2 pass
+  C2 1.35: c 1 p 0.39: 1.030  c 1 p 0.53: 1.133  c 0.3 p 0.9: 1.149  c 0.4 p 0.85: 1.175  c 0.5 p 0.8: 1.191  c 0.6 p 0.75: 1.198
+  C2 1.45: c 1 p 0.39: 0.959  c 1 p 0.53: 1.055  c 0.3 p 0.9: 1.119  c 0.4 p 0.85: 1.136  c 0.5 p 0.8: 1.143  c 0.6 p 0.75: 1.142
+  C2 1.6: c 1 p 0.39: 0.869  c 1 p 0.53: 0.956  c 0.3 p 0.9: 1.076  c 0.4 p 0.85: 1.081  c 0.5 p 0.8: 1.077  c 0.6 p 0.75: 1.066
