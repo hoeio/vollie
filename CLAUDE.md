@@ -92,10 +92,10 @@ The work is done by five subagents defined in `.claude/agents/`. The main sessio
 | agent | role | model (pinned) |
 |---|---|---|
 | clyde | lead: plans, pre-registrations, verdicts, talks to the owner | `claude-opus-5-6` |
-| bonnie | research: sources, memos, lever pricing, prediction bands | `claude-fable-5-2` |
-| ebony | research (Bonnie's peer): recent papers, other runtimes, new ideas; reviews Bonnie's pricing | `claude-fable-5-2` |
-| tom | code: patches, kernels, scripts, host checks | `claude-opus-5-5` |
-| annie | git and books: commits, ledger, links, number audits | `claude-sonnet-5-5` |
+| bonnie | research: sources, memos, lever pricing, prediction bands | `claude-opus-5-6` |
+| ebony | research (Bonnie's peer): recent papers, other runtimes, new ideas; reviews Bonnie's pricing | `claude-opus-5-6` |
+| tom | code: patches, kernels, scripts, host checks | `claude-opus-5-6` |
+| annie | git and books: commits, ledger, links, number audits | `claude-opus-5-6` |
 
 - Models are pinned by full ID so that a round can be reproduced. Do not use aliases. Record the IDs used in each
   pre-registration (field "Agent models").
@@ -104,6 +104,7 @@ The work is done by five subagents defined in `.claude/agents/`. The main sessio
 - Owner, 2026-11-16: Bonnie runs on `claude-fable-5-2` (research is the hardest pricing work); the lead (clyde and
   the main session) runs on `claude-opus-5-5`.
 - Owner, 2026-12-23: the lead (clyde and the main session) now runs on `claude-opus-5-6`. The other pins are unchanged.
+- Owner, 2026-12-26: all five agents run on `claude-opus-5-6`, and the researchers talk to each other directly while they work (each agent has the `SendMessage` tool). This replaces the earlier pins; older pre-registrations and memos keep the IDs they were made with.
 - Owner, 2026-11-18: Ebony added (`claude-fable-5-2`). Bonnie and Ebony research jointly; each joint round ends
   in a memo with a test list and a try list, which the lead hands to Tom. Annie records every hand-off and result
   in git (commits, memo index, results.csv, STATUS log).
