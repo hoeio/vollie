@@ -1,0 +1,8 @@
+b1s1.s col V0=2 V1=4 any=21 ls=20 n=68 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=4 ls=4 n=17
+b1s2.s col V0=2 V1=4 any=38 ls=32 n=98 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=6 ls=5 n=20
+nosub1.s col V0=4 V1=2 any=8 ls=10 n=38 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=3 ls=4 n=15
+nosub2.s col V0=8 V1=2 any=14 ls=16 n=56 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=5 ls=5 n=19
+p81.s col V0=2 V1=6 any=29 ls=16 n=69 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=6 ls=6 n=22
+p84.s col V0=4 V1=6 any=23 ls=5 n=40 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=3 ls=5 n=15
+r41.s col V0=4 V1=4 any=15 ls=5 n=30 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=3 ls=4 n=14
+r42.s col V0=6 V1=4 any=26 ls=7 n=45 | flt V0=0 V1=0 any=0 ls=0 n=0 | blk V0=0 V1=0 any=5 ls=4 n=17

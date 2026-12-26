@@ -1,0 +1,44 @@
+# memo-34, raw perplexities (host) and the T49 change. Collected by the lead from the logs, 2026-12-27.
+# P8 cells: ebony_c8p34.py <mode> <calibration .dat> <model> <out.gguf>, then lab/llama.cpp-c3p1g/build-p1g llama-perplexity -c 512 -t 6 --no-repack --chunks N -b 512.
+# Modes: wp64 = whole body, one level table per block; wp64t = whole body, one table per tensor; wp64h / wp64ht = the same on half of each tensor's rows. *-chat.dat = chat-text calibration.
+# T49: the same tree with the change below, VOLLIE_C3_COL=lab/c3/p1/{yi-42,llama2-40kv,deepseek-38kv}.c3col VOLLIE_C3_COL_MIRROR=1 VOLLIE_C3_COL_ROWS=0.5; the run with 0 reproduces the full rule on 4 chunks.
+# keep/ = the first calibration text. Stock, 40 chunks: 7.6862 / 7.4054 / 8.2228 (memo-31, memo-32-work).
+
+deepseek7b-p0-5.log PPL = 7.9605 +/- 0.58584
+deepseek7b-stock-5.log PPL = 7.3594 +/- 0.54509
+deepseek7b-wp64chat-5.log PPL = 7.5386 +/- 0.55825
+deepseek7b-wp64ht-5.log PPL = 7.5277 +/- 0.55179
+llama2-7b-p0-5.log PPL = 9.0432 +/- 0.70299
+llama2-7b-stock-5.log PPL = 8.1297 +/- 0.65026
+llama2-7b-wp64-5.log PPL = 8.3855 +/- 0.66073
+llama2-7b-wp64h-5.log PPL = 8.2868 +/- 0.66151
+llama2-7b-wp64ht-5.log PPL = 8.2742 +/- 0.65824
+llama2-7b-wp64t-5.log PPL = 8.5302 +/- 0.67567
+yi15-6b-p64-5.log PPL = 9.0356 +/- 0.72488
+yi15-6b-stock-5.log PPL = 8.4599 +/- 0.67822
+yi15-6b-wp0-5.log PPL = 9.1588 +/- 0.74091
+yi15-6b-wp64-5.log PPL = 8.8565 +/- 0.69850
+yi15-6b-wp64ht-5.log PPL = 8.5048 +/- 0.67018
+deepseek7b-wp64-40.log PPL = 8.5681 +/- 0.22535
+deepseek7b-wp64ht-40.log PPL = 8.5141 +/- 0.22304
+llama2-7b-wp64-40.log PPL = 7.6925 +/- 0.20817
+llama2-7b-wp64ht-40.log PPL = 7.5974 +/- 0.20719
+t49-deepseek7b-0.5-40.log PPL = 8.3264 +/- 0.22102
+t49-llama2-7b-0.5-40.log PPL = 7.5419 +/- 0.20609
+t49-yi15-6b-0.5-40.log PPL = 7.8685 +/- 0.21282
+yi15-6b-wp64-40.log PPL = 8.1365 +/- 0.21995
+yi15-6b-wp64ht-40.log PPL = 7.8478 +/- 0.21018
+t49-llama2-7b-0-4.log PPL = 8.3315 +/- 0.75164
+keep/llama2-7b-wp64-5.log PPL = 8.6163 +/- 0.69069
+keep/yi15-6b-wp64-5.log PPL = 8.9203 +/- 0.71123
+
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -3644,6 +3644,7 @@
+         w1.ne[1] = n - g; w1.data = (char *) src0->data + g * src0->nb[1]; w1.nb[2] = w1.nb[1] * (n - g); w1.nb[3] = w1.nb[2];
+         d0.ne[0] = g; d0.src[0] = &w0;
+         d1.ne[0] = n - g; d1.data = (char *) dst->data + g * dst->nb[0]; d1.src[0] = &w1; d1.op_params[12] = 0;
++        if (getenv("VOLLIE_C3_COL_MIRROR")) { d0.src[1] = dst->src[1]; d1.src[1] = &s1; } // T49, lab only: the rule on rows [g, n) instead
+         if (g > 0) { ggml_compute_forward_mul_mat(params, &d0); }
+         ggml_barrier(params->threadpool);
+         if (n - g > 0) { ggml_compute_forward_mul_mat(params, &d1); }

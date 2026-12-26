@@ -1,0 +1,15 @@
+ideal 45.2 touched 17.5 union 0.84: today's guessers 16.03 / 11.85 / 13.49 | T24 on Llama-2 16.03 / 12.30 / 13.49
+ideal 45.2 touched 17.5 union 0.75: today's guessers 16.60 / 12.28 / 13.96 | T24 on Llama-2 16.60 / 12.73 / 13.96
+ideal 45.2 touched 17.5 union 0.6425: today's guessers 17.46 / 12.94 / 14.66 | T24 on Llama-2 17.46 / 13.38 / 14.66
+ideal 45.2 touched 20.0 union 0.84: today's guessers 16.14 / 11.93 / 13.58 | T24 on Llama-2 16.14 / 12.39 / 13.58
+ideal 45.2 touched 20.0 union 0.75: today's guessers 16.79 / 12.42 / 14.11 | T24 on Llama-2 16.79 / 12.87 / 14.11
+ideal 45.2 touched 20.0 union 0.6425: today's guessers 17.76 / 13.16 / 14.91 | T24 on Llama-2 17.76 / 13.60 / 14.91
+ideal 47.4 touched 17.5 union 0.84: today's guessers 16.53 / 12.23 / 13.90 | T24 on Llama-2 16.53 / 12.68 / 13.90
+ideal 47.4 touched 17.5 union 0.75: today's guessers 17.09 / 12.65 / 14.36 | T24 on Llama-2 17.09 / 13.10 / 14.36
+ideal 47.4 touched 17.5 union 0.6425: today's guessers 17.93 / 13.29 / 15.04 | T24 on Llama-2 17.93 / 13.73 / 15.04
+ideal 47.4 touched 20.0 union 0.84: today's guessers 16.64 / 12.31 / 13.99 | T24 on Llama-2 16.64 / 12.76 / 13.99
+ideal 47.4 touched 20.0 union 0.75: today's guessers 17.27 / 12.79 / 14.51 | T24 on Llama-2 17.27 / 13.24 / 14.51
+ideal 47.4 touched 20.0 union 0.6425: today's guessers 18.22 / 13.52 / 15.28 | T24 on Llama-2 18.22 / 13.95 / 15.28
+expected cool 840: skip + 2 positions 13.65 / 10.04 / 11.52 | T24 on Llama-2 10.50 | four-row dense 12.81 /  9.41 / 10.83, T24 9.86
+expected warm 676: skip + 2 positions 12.79 /  9.39 / 10.81 | T24 on Llama-2 9.85 | four-row dense 11.91 /  8.74 / 10.08, T24 9.18
+expected hot ~500: skip + 2 positions 10.53 /  7.75 /  8.89 | T24 on Llama-2 8.17 | four-row dense  9.72 /  7.14 /  8.22, T24 7.55

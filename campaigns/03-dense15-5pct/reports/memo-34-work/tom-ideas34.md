@@ -155,3 +155,10 @@ The third row decides what "12" means. My hot rows are about a fifth to a quarte
 ## Files
 
 `tom_k1s34.cpp` (host bench and identity check; `clang++ -O3 -std=c++17 -mcpu=native`, arguments: threads, hogs) and `tom_price34.py` (section B2).
+
+## Corrections after talking to the peers (2026-12-27)
+
+- **B1, pass line and P.** 1.30 is close to the most the phone could give: plain `read` beside the GPU is only 1.3 to 1.6 x K1's touched rate (*device*, R87). The line is now 1.20 in both shapes, P(pass) 0.20 (was 0.30 to 0.35). G 8 is replaced by G 16 and G 64; a kernel that only reads the kept lines is added.
+- **B1, host check, second run** (laptop loaded): K1s + prefetch 1.15 to 2.10 x K1, own layout + prefetch 1.07 to 2.10 x. The spread shows how little these ratios say beyond "the prefetch helps on a busy machine".
+- **T49 is not unmeasured in effect:** E31-3 ran the rule on the other half of the rows: 1.012 / 1.025 / 1.014 at `-b 512` (*host*, 40 chunks).
+- **Serial terms at width 2:** 1.8 times width 1, not 1.3. My width-2 comparison in B4 (11.8 / 9.4 / 9.2) was too high for that reason.

@@ -1,0 +1,12 @@
+yi head-tok1500.pt set     : tau all 1.359 | first 32 pooled 1.355 | per prompt n 30: min 1.067, quartiles 1.231 1.333 1.455, max 1.684, sd 0.167; share >= 1.37: 0.47, >= 1.64: 0.10
+yi head-tok1500.pt official: tau all 1.524 | first 32 pooled 1.524
+yi head-tok1500.pt phone   : tau all 1.524 | first 32 pooled 1.524
+llama2 head-tok1500.pt set     : tau all 1.450 | first 32 pooled 1.501 | per prompt n 30: min 1.185, quartiles 1.407 1.524 1.600, max 1.778, sd 0.152; share >= 1.37: 0.80, >= 1.64: 0.20
+llama2 head-tok1500.pt official: tau all 1.333 | first 32 pooled 1.333
+llama2 head-tok1500.pt phone   : tau all 1.280 | first 32 pooled 1.280
+llama2 head-tok3000.pt set     : tau all 1.476 | first 32 pooled 1.540 | per prompt n 30: min 1.231, quartiles 1.455 1.524 1.663, max 1.882, sd 0.154; share >= 1.37: 0.93, >= 1.64: 0.27
+llama2 head-tok3000.pt official: tau all 1.391 | first 32 pooled 1.391
+llama2 head-tok3000.pt phone   : tau all 1.231 | first 32 pooled 1.231
+deepseek head-tok1500.pt set     : tau all 1.472 | first 32 pooled 1.465 | per prompt n 28: min 1.185, quartiles 1.391 1.524 1.543, max 1.778, sd 0.164; share >= 1.37: 0.79, >= 1.64: 0.21
+deepseek head-tok1500.pt official: tau all 1.391 | first 32 pooled 1.391
+deepseek head-tok1500.pt phone   : tau all 1.455 | first 32 pooled 1.455

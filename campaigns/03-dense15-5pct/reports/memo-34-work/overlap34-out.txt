@@ -1,0 +1,58 @@
+== llama2, phone text, rule on half the rows
+sequences 1, pairs 31, tensors 160
+  ALL ruled            GB 2.963  keep 0.5979  union 0.8110  if independent 0.8379  union/keep 1.356
+  attn_output.weight   GB 0.302  keep 0.5885  union 0.7177  if independent 0.8269  union/keep 1.220
+  attn_q.weight        GB 0.302  keep 0.6009  union 0.8257  if independent 0.8408  union/keep 1.374
+  ffn_down.weight      GB 0.786  keep 0.5937  union 0.8109  if independent 0.8347  union/keep 1.366
+  ffn_gate.weight      GB 0.786  keep 0.6012  union 0.8261  if independent 0.8410  union/keep 1.374
+  ffn_up.weight        GB 0.786  keep 0.6012  union 0.8261  if independent 0.8410  union/keep 1.374
+rc 0 02:14:45
+== llama2, set8 text, rule on half the rows
+sequences 8, pairs 979, tensors 160
+  ALL ruled            GB 2.963  keep 0.5884  union 0.7999  if independent 0.8296  union/keep 1.360
+  attn_output.weight   GB 0.302  keep 0.5764  union 0.7040  if independent 0.8175  union/keep 1.221
+  attn_q.weight        GB 0.302  keep 0.5937  union 0.8174  if independent 0.8346  union/keep 1.377
+  ffn_down.weight      GB 0.786  keep 0.5797  union 0.7948  if independent 0.8218  union/keep 1.371
+  ffn_gate.weight      GB 0.786  keep 0.5940  union 0.8176  if independent 0.8348  union/keep 1.376
+  ffn_up.weight        GB 0.786  keep 0.5940  union 0.8176  if independent 0.8348  union/keep 1.376
+rc 0 02:16:58
+== yi, phone text, rule on half the rows
+sequences 1, pairs 31, tensors 224
+  ALL ruled            GB 3.038  keep 0.5682  union 0.7852  if independent 0.8130  union/keep 1.382
+  attn_k.weight        GB 0.038  keep 0.5663  union 0.7898  if independent 0.8119  union/keep 1.395
+  attn_output.weight   GB 0.302  keep 0.5812  union 0.7186  if independent 0.8208  union/keep 1.237
+  attn_q.weight        GB 0.302  keep 0.5663  union 0.7898  if independent 0.8119  union/keep 1.395
+  attn_v.weight        GB 0.038  keep 0.5663  union 0.7898  if independent 0.8119  union/keep 1.395
+  ffn_down.weight      GB 0.786  keep 0.5659  union 0.7863  if independent 0.8109  union/keep 1.389
+  ffn_gate.weight      GB 0.786  keep 0.5672  union 0.7963  if independent 0.8128  union/keep 1.404
+  ffn_up.weight        GB 0.786  keep 0.5672  union 0.7963  if independent 0.8128  union/keep 1.404
+rc 0 02:17:24
+== yi, set8 text, rule on half the rows
+sequences 8, pairs 885, tensors 224
+  ALL ruled            GB 3.038  keep 0.5701  union 0.7864  if independent 0.8140  union/keep 1.379
+  attn_k.weight        GB 0.038  keep 0.5710  union 0.7936  if independent 0.8155  union/keep 1.390
+  attn_output.weight   GB 0.302  keep 0.5738  union 0.7116  if independent 0.8135  union/keep 1.240
+  attn_q.weight        GB 0.302  keep 0.5710  union 0.7936  if independent 0.8155  union/keep 1.390
+  attn_v.weight        GB 0.038  keep 0.5710  union 0.7936  if independent 0.8155  union/keep 1.390
+  ffn_down.weight      GB 0.786  keep 0.5620  union 0.7825  if independent 0.8071  union/keep 1.392
+  ffn_gate.weight      GB 0.786  keep 0.5732  union 0.8010  if independent 0.8173  union/keep 1.397
+  ffn_up.weight        GB 0.786  keep 0.5732  union 0.8010  if independent 0.8173  union/keep 1.397
+rc 0 02:19:26
+== deepseek, phone text, rule on half the rows
+sequences 1, pairs 31, tensors 150
+  ALL ruled            GB 2.773  keep 0.6214  union 0.8304  if independent 0.8564  union/keep 1.336
+  attn_output.weight   GB 0.283  keep 0.6160  union 0.7476  if independent 0.8496  union/keep 1.214
+  attn_q.weight        GB 0.283  keep 0.6212  union 0.8435  if independent 0.8570  union/keep 1.358
+  ffn_down.weight      GB 0.736  keep 0.6235  union 0.8343  if independent 0.8580  union/keep 1.338
+  ffn_gate.weight      GB 0.736  keep 0.6215  union 0.8418  if independent 0.8568  union/keep 1.355
+  ffn_up.weight        GB 0.736  keep 0.6215  union 0.8418  if independent 0.8568  union/keep 1.355
+rc 0 02:19:55
+== deepseek, set8 text, rule on half the rows
+sequences 8, pairs 748, tensors 150
+  ALL ruled            GB 2.773  keep 0.6152  union 0.8251  if independent 0.8510  union/keep 1.341
+  attn_output.weight   GB 0.283  keep 0.6043  union 0.7423  if independent 0.8400  union/keep 1.228
+  attn_q.weight        GB 0.283  keep 0.6182  union 0.8395  if independent 0.8536  union/keep 1.358
+  ffn_down.weight      GB 0.736  keep 0.6083  union 0.8213  if independent 0.8457  union/keep 1.350
+  ffn_gate.weight      GB 0.736  keep 0.6201  union 0.8401  if independent 0.8553  union/keep 1.355
+  ffn_up.weight        GB 0.736  keep 0.6201  union 0.8401  if independent 0.8553  union/keep 1.355
+rc 0 02:21:44

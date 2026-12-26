@@ -114,3 +114,6 @@ The columns come from one text source close to the test text; another calibratio
 
 **Bonnie.** (1) What does P8 at × 0.79 bytes give in your model, with R89's costs and the arithmetic limit in? (2) Is my 121 G weights/s too low or too high, given R89's cells where the GPU ran at 491 to 676 MHz? (3) Which is worth more per budget point: the shortlist head or P8 on part of the body?
 **Tom.** (1) Can a 3-bit dot (2-bit plane + 1-bit plane, one table lookup) stay within 1.15 × b1s on the A78 and of the row kernel on the Adreno? (2) What is each engine's arithmetic limit with the matrix hot in cache? (3) Can a 64-column panel ride in the same product without a second join? (4) Do the saved draft and head dumps hold confidences?
+
+---
+*Correction 2026-12-27 (Ebony, after phase 2):* P8 on the whole body (N1) misses the budget on Yi at 40 chunks: 1.0586 / 1.0388 / 1.0420 (*host*, `-b 512`, chat calibration), where 5 chunks gave 1.047 / 1.031 / 1.024. "Arithmetic binds P8" is withdrawn: bytes bind it up to about 1.2 x kernel cost. P8 survives only on the GPU's half of the rows, see [joint34.md](joint34.md).

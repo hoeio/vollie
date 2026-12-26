@@ -1610,3 +1610,8 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Waiting for the owner:** R90's phone run; R91's tag, a Hugging Face token for its APK, and its phone run.
 
 | 2026-12-27 | 170 (lead) | memo-34 opened with direct talk between researchers; all agent pins to `claude-opus-5-6`; R91 (stock against Vollie 1, same session) pre-registered, corrected (repack on) and its app built. |
+
+**Update 2026-12-27 (lead, log row 171): memo-34 is closed** ([memo-34](reports/memo-34-road-to-12.md)). No stack reaches 12 on all three (best P 0.005, judged); the goal stays 12. The first signed conclusion was returned by the lead because a road was missing; the second is signed by all three. New *host* values at 40 chunks: skipping rule on the CPU's half 1.0237 / 1.0184 / 1.0126, 3-bit copy on the GPU's half 1.0210 / 1.0259 / 1.0354, on the whole body 1.0586 / 1.0388 / 1.0420 (over on Yi). **Next:** R90's phone run. The repaired skipping kernel (would be R92, not registered) waits for R90 to pass.
+**Waiting for the owner:** tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`); R90's phone run; how R91's APK is delivered, and its phone run.
+
+| 2026-12-27 | 171 (lead) | memo-34 closed: joint conclusion returned once, corrected and signed again; raw perplexities and the T49 change saved; no stack at 12 on all three; next is R90. |

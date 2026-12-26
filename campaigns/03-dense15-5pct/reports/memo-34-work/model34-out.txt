@@ -1,0 +1,69 @@
+CPU-only body rate implied by today's decode: 29.05 / 27.50 / 29.05 GB/s; products both engines, G/s (one-row | four-row): cool 840 121 | 134, warm 676 109 | 122, hot ~500 86 | 97
+== cool 840
+  lane, dense (R90 passes)                                    9.50 /  8.66 /  8.17 | + HS 10.27 /  8.92 /  9.14
+  Tom: K1 skip as measured, 13.5 touched                      9.79 /  8.94 /  8.41 | + HS 10.61 /  9.23 /  9.44
+  Tom: K1 + prefetch, 17.5 touched (his pass line)           10.81 /  9.94 /  9.24 | + HS 11.82 / 10.29 / 10.50
+  Ebony: P8, kernel x 1.1                                    10.94 / 10.07 /  9.35 | + HS 11.97 / 10.43 / 10.63
+  Ebony: P8, kernel x 1.3                                    10.40 /  9.54 /  8.91 | + HS 11.33 /  9.86 / 10.07
+  Bonnie: width 2, today's CPU kernel              tau set    9.80 /  9.52 /  8.98 | + HS 10.62 /  9.84 / 10.16 | tau needed (HS)  1.54 /  1.78 /  1.75
+  Bonnie: width 2, today's CPU kernel              tau phone 10.85 /  8.46 /  8.89 | + HS 11.87 /  8.71 / 10.05 | tau needed (HS)  1.54 /  1.78 /  1.75
+  Bonnie: width 2, four-row kernel                 tau set   10.51 / 10.26 /  9.59 | + HS 11.46 / 10.64 / 10.95 | tau needed (HS)  1.42 /  1.64 /  1.62
+  Bonnie: width 2, four-row kernel                 tau phone 11.63 /  9.12 /  9.49 | + HS 12.81 /  9.41 / 10.83 | tau needed (HS)  1.42 /  1.64 /  1.62
+  pair: skip 17.5 on CPU rows + P8 x 1.1 on GPU rows           11.74 / 10.87 /  9.99 | + HS 12.94 / 11.29 / 11.48
+  pair: width 2 four-row + P8 x 1.1                tau set    9.82 /  9.54 /  9.00 | + HS 10.65 /  9.87 / 10.18 | tau needed (HS)  1.54 /  1.77 /  1.75
+  pair: width 2 four-row + P8 x 1.1                tau phone 10.88 /  8.48 /  8.91 | + HS 11.90 /  8.73 / 10.07 | tau needed (HS)  1.54 /  1.77 /  1.75
+  pair: width 2 + skip (union walk, 13 GB/s)       tau set    9.99 /  9.72 /  9.14 | + HS 10.84 / 10.05 / 10.37 | tau needed (HS)  1.51 /  1.74 /  1.71
+  pair: width 2 + skip (union walk, 13 GB/s)       tau phone 11.06 /  8.63 /  9.05 | + HS 12.12 /  8.89 / 10.25 | tau needed (HS)  1.51 /  1.74 /  1.71
+== warm 676
+  lane, dense (R90 passes)                                    9.10 /  8.27 /  7.84 | + HS  9.80 /  8.51 /  8.73
+  Tom: K1 skip as measured, 13.5 touched                      9.45 /  8.61 /  8.13 | + HS 10.21 /  8.87 /  9.09
+  Tom: K1 + prefetch, 17.5 touched (his pass line)           10.49 /  9.63 /  8.98 | + HS 11.44 /  9.96 / 10.16
+  Ebony: P8, kernel x 1.1                                    10.54 /  9.67 /  9.02 | + HS 11.49 / 10.01 / 10.21
+  Ebony: P8, kernel x 1.3                                     9.98 /  9.13 /  8.57 | + HS 10.84 /  9.43 /  9.64
+  Bonnie: width 2, today's CPU kernel              tau set    9.08 /  8.78 /  8.36 | + HS  9.78 /  9.05 /  9.37 | tau needed (HS)  1.68 /  1.93 /  1.90
+  Bonnie: width 2, today's CPU kernel              tau phone 10.06 /  7.79 /  8.27 | + HS 10.93 /  8.01 /  9.26 | tau needed (HS)  1.68 /  1.93 /  1.90
+  Bonnie: width 2, four-row kernel                 tau set    9.83 /  9.55 /  9.00 | + HS 10.66 /  9.88 / 10.19 | tau needed (HS)  1.54 /  1.77 /  1.74
+  Bonnie: width 2, four-row kernel                 tau phone 10.88 /  8.48 /  8.92 | + HS 11.91 /  8.74 / 10.08 | tau needed (HS)  1.54 /  1.77 /  1.74
+  pair: skip 17.5 on CPU rows + P8 x 1.1 on GPU rows           11.36 / 10.49 /  9.69 | + HS 12.48 / 10.88 / 11.07
+  pair: width 2 four-row + P8 x 1.1                tau set    9.17 /  8.87 /  8.43 | + HS  9.88 /  9.15 /  9.47 | tau needed (HS)  1.66 /  1.91 /  1.88
+  pair: width 2 four-row + P8 x 1.1                tau phone 10.16 /  7.88 /  8.35 | + HS 11.05 /  8.09 /  9.36 | tau needed (HS)  1.66 /  1.91 /  1.88
+  pair: width 2 + skip (union walk, 13 GB/s)       tau set    9.28 /  8.98 /  8.53 | + HS 10.01 /  9.27 /  9.59 | tau needed (HS)  1.64 /  1.89 /  1.86
+  pair: width 2 + skip (union walk, 13 GB/s)       tau phone 10.28 /  7.97 /  8.44 | + HS 11.19 /  8.20 /  9.48 | tau needed (HS)  1.64 /  1.89 /  1.86
+== hot ~500
+  lane, dense (R90 passes)                                    7.64 /  6.96 /  6.57 | + HS  8.22 /  7.15 /  7.32
+  Tom: K1 skip as measured, 13.5 touched                      8.35 /  7.64 /  7.15 | + HS  9.05 /  7.88 /  8.04
+  Tom: K1 + prefetch, 17.5 touched (his pass line)            9.38 /  8.66 /  7.98 | + HS 10.27 /  8.97 /  9.11
+  Ebony: P8, kernel x 1.1                                     8.81 /  8.09 /  7.51 | + HS  9.59 /  8.36 /  8.51
+  Ebony: P8, kernel x 1.3                                     8.30 /  7.60 /  7.10 | + HS  8.99 /  7.83 /  7.99
+  Bonnie: width 2, today's CPU kernel              tau set    7.35 /  7.11 /  6.76 | + HS  7.89 /  7.31 /  7.56 | tau needed (HS)  2.10 /  2.41 /  2.39
+  Bonnie: width 2, today's CPU kernel              tau phone  8.15 /  6.30 /  6.69 | + HS  8.82 /  6.46 /  7.47 | tau needed (HS)  2.10 /  2.41 /  2.39
+  Bonnie: width 2, four-row kernel                 tau set    8.05 /  7.82 /  7.36 | + HS  8.69 /  8.07 /  8.31 | tau needed (HS)  1.90 /  2.18 /  2.16
+  Bonnie: width 2, four-row kernel                 tau phone  8.92 /  6.94 /  7.29 | + HS  9.72 /  7.14 /  8.22 | tau needed (HS)  1.90 /  2.18 /  2.16
+  pair: skip 17.5 on CPU rows + P8 x 1.1 on GPU rows           10.04 /  9.33 /  8.51 | + HS 11.07 /  9.68 /  9.81
+  pair: width 2 four-row + P8 x 1.1                tau set    7.49 /  7.25 /  6.88 | + HS  8.05 /  7.46 /  7.71 | tau needed (HS)  2.05 /  2.36 /  2.34
+  pair: width 2 four-row + P8 x 1.1                tau phone  8.31 /  6.43 /  6.81 | + HS  9.00 /  6.60 /  7.62 | tau needed (HS)  2.05 /  2.36 /  2.34
+  pair: width 2 + skip (union walk, 13 GB/s)       tau set    7.52 /  7.28 /  6.91 | + HS  8.09 /  7.50 /  7.74 | tau needed (HS)  2.04 /  2.34 /  2.33
+  pair: width 2 + skip (union walk, 13 GB/s)       tau phone  8.34 /  6.46 /  6.84 | + HS  9.04 /  6.63 /  7.66 | tau needed (HS)  2.04 /  2.34 /  2.33
+== serial terms at width 2 (cool, four-row, HS): set | phone
+  SW 1.3: 11.97 / 11.12 / 11.48 | 13.37 /  9.84 / 11.36
+  SW 1.8: 11.46 / 10.64 / 10.95 | 12.81 /  9.41 / 10.83
+  SW 2.0: 11.27 / 10.45 / 10.75 | 12.60 /  9.25 / 10.63
+== CPU alone, no lane, does not depend on R90. File GB/s: one-row w2 16.2 (*device* tall 17.2, wide 14.1); four-row w2 21.6 (x 1.33, *estimated*; exact b1s-style k2 17.7)
+  16.2 GB/s: set  5.78 /  5.46 /  5.42, HS  6.06 /  5.57 /  5.83 | phone  6.44 /  4.84 /  5.37, HS  6.78 /  4.92 /  5.77
+  17.7 GB/s: set  6.24 /  5.90 /  5.83, HS  6.56 /  6.03 /  6.30 | phone  6.94 /  5.23 /  5.77, HS  7.34 /  5.33 /  6.23
+  21.6 GB/s: set  7.35 /  7.01 /  6.82, HS  7.81 /  7.18 /  7.48 | phone  8.17 /  6.21 /  6.75, HS  8.73 /  6.35 /  7.40
+== what the CPU rate at width 2 buys (cool | warm | hot, HS, phone tau; last column T24 + rule T on Llama-2 only)
+  12.1 GB/s: 11.87 /  8.71 / 10.05 | 10.93 /  8.01 /  9.27 |  8.81 /  6.46 /  7.46 | 9.15, 8.44, 6.84 | tau needed  1.54 /  1.77 /  1.75 |  1.68 /  1.93 /  1.90 |  2.10 /  2.41 /  2.39
+  13.2 GB/s: 12.17 /  8.93 / 10.30 | 11.25 /  8.24 /  9.52 |  9.09 /  6.67 /  7.70 | 9.38, 8.68, 7.06 | tau needed  1.50 /  1.73 /  1.71 |  1.63 /  1.88 /  1.85 |  2.03 /  2.33 /  2.31
+  15.6 GB/s: 12.81 /  9.41 / 10.82 | 11.91 /  8.74 / 10.08 |  9.70 /  7.13 /  8.21 | 9.86, 9.18, 7.53 | tau needed  1.42 /  1.64 /  1.62 |  1.54 /  1.77 /  1.75 |  1.90 /  2.18 /  2.16
+  18.0 GB/s: 13.42 /  9.87 / 11.33 | 12.55 /  9.22 / 10.61 | 10.29 /  7.57 /  8.70 | 10.33, 9.67, 7.99 | tau needed  1.36 /  1.56 /  1.54 |  1.45 /  1.68 /  1.65 |  1.79 /  2.05 /  2.04
+  22.0 GB/s: 13.75 / 10.12 / 11.60 | 12.81 /  9.41 / 10.83 | 10.61 /  7.81 /  8.96 | 10.58, 9.87, 8.23 | tau needed  1.32 /  1.52 /  1.51 |  1.42 /  1.64 /  1.62 |  1.73 /  1.99 /  1.98
+== skipping + two positions + HS, phone tau, by CPU rate (cool | warm | hot; last: T24 on Llama-2)
+  12.0 GB/s: 11.85 /  8.69 / 10.03 | 10.91 /  7.99 /  9.24 |  8.78 /  6.44 /  7.44 | 9.13, 8.42, 6.82
+  12.5 GB/s: 11.98 /  8.79 / 10.14 | 11.05 /  8.09 /  9.36 |  8.91 /  6.53 /  7.55 | 9.24, 8.52, 6.92
+  13.0 GB/s: 12.12 /  8.89 / 10.25 | 11.19 /  8.20 /  9.48 |  9.04 /  6.63 /  7.66 | 9.34, 8.63, 7.02
+  15.0 GB/s: 12.65 /  9.29 / 10.69 | 11.74 /  8.61 /  9.94 |  9.55 /  7.01 /  8.08 | 9.74, 9.06, 7.42
+  16.0 GB/s: 12.91 /  9.49 / 10.91 | 12.02 /  8.82 / 10.17 |  9.80 /  7.20 /  8.29 | 9.94, 9.26, 7.61
+  17.0 GB/s: 13.17 /  9.68 / 11.12 | 12.29 /  9.02 / 10.39 | 10.05 /  7.39 /  8.50 | 10.14, 9.47, 7.80
+  18.5 GB/s: 13.55 /  9.97 / 11.44 | 12.68 /  9.32 / 10.72 | 10.41 /  7.66 /  8.80 | 10.43, 9.77, 8.08
+  bus full (45.2) whatever the kernels: 15.24 / 11.25 / 12.83

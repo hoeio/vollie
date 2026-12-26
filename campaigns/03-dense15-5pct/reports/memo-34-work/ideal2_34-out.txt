@@ -1,0 +1,13 @@
+== phone text: u (0.785, 0.811, 0.83), touched share  0.81 /  0.83 /  0.85, file GB/s the CPU must finish 21.64 / 21.03 / 20.62
+  kernels free, bus 45.2                                         16.21 / 11.88 / 13.44 | Llama-2 with T24 12.34
+  kernels free, bus 47.4                                         16.71 / 12.26 / 13.86 | Llama-2 with T24 12.72
+  GPU at its measured 78 G products/s, CPU still on bytes, 45.2  14.84 / 10.83 / 12.30 | Llama-2 with T24 11.29
+== set, 8 prompts: u (0.786, 0.8, 0.825), touched share  0.81 /  0.82 /  0.84, file GB/s the CPU must finish 21.61 / 21.28 / 20.72
+  kernels free, bus 45.2                                         16.21 / 11.92 / 13.47 | Llama-2 with T24 12.38
+  kernels free, bus 47.4                                         16.71 / 12.31 / 13.88 | Llama-2 with T24 12.76
+  GPU at its measured 78 G products/s, CPU still on bytes, 45.2  14.83 / 10.88 / 12.32 | Llama-2 with T24 11.34
+== if u were 0.84: u (0.84, 0.84, 0.84), touched share  0.86 /  0.86 /  0.86, file GB/s the CPU must finish 20.40 / 20.40 / 20.40
+  kernels free, bus 45.2                                         15.93 / 11.77 / 13.40 | Llama-2 with T24 12.23
+  kernels free, bus 47.4                                         16.44 / 12.15 / 13.82 | Llama-2 with T24 12.61
+  GPU at its measured 78 G products/s, CPU still on bytes, 45.2  14.53 / 10.71 / 12.25 | Llama-2 with T24 11.17
+GPU products/s the kernels-free rows ask for: 98 G at 45.2, 106 G at 47.4 (measured 78)
