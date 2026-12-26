@@ -56,6 +56,22 @@ Basis: R89's fit at no misses against T at the same CPU clock gives 1.21 / 1.04 
 - **L kills:** the width-1 lane is closed as the base for 12, and the lead says so to the owner.
 - **P passes but L does not:** the lane may stay as a faster prompt, as a proposal of its own.
 
+## 5a. Settled before the kit (lead, 2026-12-26)
+
+Code: patch 0043, Tom's report [tom-lane-repair.md](../reports/memo-33-work/tom-lane-repair.md). No line of section 3 moves. No R90 device data exists.
+
+- **Miss:** a product whose spin gave up. It is skipped even if its input arrives before the copy kernel runs.
+- **Misses per token:** the lane's `misses` of a run divided by its decode graphs (32); median over complete F runs.
+- **Complete run:** no error, charger, power saving, lost pin, lane fault or emulated product, and the prompt's GPU rows on the GPU. A run in which the GPU is switched off is therefore not complete and gives no speed. The report shows it.
+- **L:** the kill, M and P use complete runs and need two complete quads on a subject. The pass needs two gated quads on all three.
+- **TTFT:** the app's `ttft_ms`. It includes building the copies only if that happens in the scored run; the primer before each F block builds them.
+- **Residency:** the app measures the CPU ranges at start and end. Faults are the profile lines' `majflt` from decode token 1, minus the lane's `check_majflt`.
+- **Batches:** the CPU waits for the read-back event, not for a spin flag. A batch submission is packed to 8 ms, half of the 16 ms cap (lead's change to 0043): one longer submission would switch the GPU off for the whole process, and R89's probe saw the GPU clock fall from 840 to 491 MHz. A batch above 1,024 columns is emulated; the kit's prompts are shorter.
+- **Batch check:** five columns of one product per graph, a different product each time.
+- **Copies** are built in the first lane graph, batch or not. The served pages of the GPU's rows are dropped once after that.
+- **Pre-screen (section 1), *host*, 40 chunks at `-b 512`, emulation / stock:** 0.99995 / 1.00026 / 1.00028. Below the 1.01 stop line, so the kit may be built.
+- **Parser:** `tools/c3_r90_parse.py` (self-test passes).
+
 ## 6. Build under test
 
 To be filled when kit r57 exists.

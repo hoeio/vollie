@@ -511,3 +511,9 @@ bit-identical on all three subjects; F repeats bit for bit across arm and model 
 
 On 0040. Changes only `src/llama-vollie-probe.cpp`. sha256 `f8776bfea7de8e0d2466412479e65fe8f241796ee0364d201cb46da0eaa51ee7`. `VOLLIE_C3_R89S`: r88j's harness at two joins per submission, so that the spin fits the cap.
 Kit r56 = kit r55's series, **then** 0006, 0037, 0041, 0042 in that order (0006 does not apply at its own number, before 0015).
+
+## 0043-lane-repair.patch: a miss costs no GPU work, and the prompt's GPU rows run on the GPU (off unless `VOLLIE_C3_LANE` is set)
+
+On 0041. Changes `vollie-lane.h`, `vollie-lane-cl.h` and one line of `ggml-cpu.c`. sha256 `5a970b2a29666fc061fedbc5bc06d4b873054e11e57a1a61bcae9f5e73a7b6fd`. A product whose spin gave up, and those queued behind it, return at once; the
+spin waits up to 2,500 us; batches use the same copies, two columns per launch; a counter line per product kind. Numerics: with the lane on, `-b 512` changes too. Kit r57 = kit r56's series, then 0043. Never run on a phone before R90.
+Details: `campaigns/03-dense15-5pct/reports/memo-33-work/tom-lane-repair.md`.

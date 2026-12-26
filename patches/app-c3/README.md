@@ -258,7 +258,7 @@ field is r52, named `vollie-c3probe-<kit>-<time to the second>.json` / `vollie-r
 (`Research.r86Plan`, `Research.r86FileName`, unit-tested). No upload. Native side: series `lab/c3/r52series` (kit r51's + c3 0035 + 0036). Details:
 `campaigns/03-dense15-5pct/reports/memo-28-work/tom-kit-r52.md`.
 
-## 0023 to 0026: kits r53 to r56 (one run button and one save button each)
+## 0023 to 0027: kits r53 to r57 (one run button and one save button each)
 
 Each applies on the one before and changes `pubspec.yaml`, `lib/research.dart`, `lib/settings_screen.dart`, `test/kit_lines_test.dart`.
 
@@ -268,5 +268,6 @@ Each applies on the one before and changes `pubspec.yaml`, `lib/research.dart`, 
 | `0024-kit-r54.patch` | r54 (R87) | "Run R87"; native side c3 0038, 0039 | `0345986722480bcebc56074b9b56e7619ca0101668463027abd41b21b9a14d09` |
 | `0025-kit-r55.patch` | r55 (R88) | "Run R88"; native side c3 0040 | `c4f42b2f814e1fa396128f3d6fd6460f87b841be8d49a8deea4f1ebddaa64ae7` |
 | `0026-kit-r56.patch` | r56 (R89) | "Run R89": part 1 probe, cool-down gate, part 2 decode T / F / J; residency of the CPU's rows at start and end; native side c3 0006, 0037, 0041, 0042 | `41336e68720dc031dd8c0bf87ab057f3693fb95a3f6cba27c1677cffa35f4f6a` |
+| `0027-kit-r57.patch` | r57 (R90) | "Run R90": decode T / F / J only, no probe part; does not start below 80 % battery; native side c3 0043 | `03435f655252ab256cf9840c0cb8a26ab93de2ee2759de60cf5ac1c878b17e56` |
 
-Build hashes and run steps: section 6 of each round's pre-registration (R86 amendment 2, R87, R88).
+Build hashes and run steps: section 6 of each round's pre-registration (R86 amendment 2, R87 to R90).
