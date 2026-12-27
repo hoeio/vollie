@@ -1615,3 +1615,8 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Waiting for the owner:** tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`); R90's phone run; how R91's APK is delivered, and its phone run.
 
 | 2026-12-27 | 171 (lead) | memo-34 closed: joint conclusion returned once, corrected and signed again; raw perplexities and the T49 change saved; no stack at 12 on all three; next is R90. |
+
+**Update 2026-12-27 (lead, log row 172): R90 is scored** ([R90 result](reports/R90-result.md)). The repaired lane is faster than today's decode on all three: F / T 1.103 / 1.083 / 1.231, medians 7.34 / 6.66 / 6.55 tok/s, best single runs 9.33 / 8.53 / 8.10 (*device*, quality gate not run, not a campaign result). L neither passes nor is killed (one gated quad on Llama-2), misses fail by Llama-2 (0.58 against 0.5), time to first token passes (0.726 / 0.734 / 0.660). The GPU's share is too large when the GPU runs at 443 MHz.
+**Waiting for the owner:** go-ahead for R92 (share round, with memo-34's skipping probe in the same kit); tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`); delivery and phone run of R91.
+
+| 2026-12-27 | 172 (lead) | R90 scored: lane repaired and faster on all three, L no pass and no kill, M fail, P pass; R92 proposed, not started. |
