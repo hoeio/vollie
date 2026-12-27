@@ -517,3 +517,16 @@ Kit r56 = kit r55's series, **then** 0006, 0037, 0041, 0042 in that order (0006 
 On 0041. Changes `vollie-lane.h`, `vollie-lane-cl.h` and one line of `ggml-cpu.c`. sha256 `5a970b2a29666fc061fedbc5bc06d4b873054e11e57a1a61bcae9f5e73a7b6fd`. A product whose spin gave up, and those queued behind it, return at once; the
 spin waits up to 2,500 us; batches use the same copies, two columns per launch; a counter line per product kind. Numerics: with the lane on, `-b 512` changes too. Kit r57 = kit r56's series, then 0043. Never run on a phone before R90.
 Details: `campaigns/03-dense15-5pct/reports/memo-33-work/tom-lane-repair.md`.
+
+## 0044-lane-moving-share.patch: the GPU's share of a product can move between tokens (off unless `VOLLIE_C3_LANE_BAND` / `_ADAPT` are set)
+
+On 0043. Changes only `vollie-lane.h`. sha256 `ec943b3731c192ffe2238ee79df5cc8984d03f5dc249900d5f8cb8780c62b280` (2026-12-27). A decode product can run only the first rows of its GPU copy (steps of 128 rows, down to a lower limit
+`BAND` below the split); with `ADAPT=1` each product kind moves by how late the GPU or the CPU was. The band's rows keep their served pages. At load every copy is also run at its lower limit and compared
+with the stored reference, with a canary after its rows; a difference turns the GPU off for the process (code 5). Batches keep the full share. Numerics: with the lane on and `ADAPT=1`, decode changes with the shares. *Host* checks only. Details:
+`campaigns/03-dense15-5pct/reports/r92-work/tom-moving-share.md`.
+
+## 0045-skip-kernel-probe.patch: block r92p (probe only, off unless its knob is on)
+
+On 0042; applies with or without 0044. Adds `src/llama-vollie-r92p.h` and five lines in `src/llama-vollie-probe.cpp`. sha256 `91b05b9672ef158d80dc3b2a04dad5c95a14e734257bbaa9ee860d2a03bfb99d` (2026-12-27).
+`VOLLIE_C3_R92P=1` with `VOLLIE_PROBE`: R92's kernel probe (memo-34 tests 2 and 2b), K1s and the union kernel beside the GPU. *Host* checks only. Details:
+`campaigns/03-dense15-5pct/reports/r92-work/tom-probe-app.md`.

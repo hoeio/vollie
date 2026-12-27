@@ -1,0 +1,416 @@
+--- a/src/llama-vollie-probe.cpp
++++ b/src/llama-vollie-probe.cpp
+@@ -10287,6 +10287,7 @@
+     therm(o, blk, "after");
+     if (live) { o.tee = nullptr; fclose(live); }
+ }
++#include "llama-vollie-r92p.h"   // 0045: block r92p, inside this namespace
+ } // namespace r86
+ 
+ } // namespace
+@@ -10301,7 +10302,7 @@
+     static const char * const known[] = { "hdr", "p2", "p2d", "x1", "x2", "p1", "a", "l1", "l4", "l23", "l5", "l6", "l7", "anon34", "anon42", "x3b", "x3g", "x3c", "x3r",
+                                           "x4i", "x4a", "x4b", "x4f", "x4c", "x4d", "x4e", "x4m", "x4s", "x4r", "x4d_c", "x4e1_c", "x4e2_c", "x4e3_c", "x4k_c",
+                                           "x4sc", "x4sg", "x4sh", "udk1", "udr1", "y1bd", "t1",
+-                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31", "r87s", "r87g", "r87z", "r88j", "r88w", "r89s" };
++                                          "r46a", "r46b", "r46b_c", "r46c0", "r46c1", "r46c2", "r46c3", "r46c4", "r46c5", "r46c6", "r46c7", "r46c8", "r46c9", "r84c", "r84d", "r86k", "r86z", "r86p", "r86j", "l31", "r87s", "r87g", "r87z", "r88j", "r88w", "r89s", "r92p" };
+     bool ok = false; for (const char * k : known) ok |= !strcmp(block, k);
+     if (!ok) return -2;
+     if (!strncmp(block, "r46", 3)) { const char * k = getenv("VOLLIE_C3_R46_PROBE"); if (!k || strcmp(k, "1")) { out[0] = 0; return -1; } }   // 0027: its own knob
+@@ -10312,6 +10313,7 @@
+     if (!strncmp(block, "r87", 3) && !r86::r87on(block)) { out[0] = 0; return -1; }   // 0039: one knob per block
+     if (!strncmp(block, "r88", 3) && !r86::r88on(block)) { out[0] = 0; return -1; }   // 0040: one knob per block
+     if (!strcmp(block, "r89s") && !r86::r89on()) { out[0] = 0; return -1; }   // 0042: its own knob
++    if (!strcmp(block, "r92p") && !r86::p92::on()) { out[0] = 0; return -1; }   // 0045: its own knob
+     hdr(o);
+     if (!strcmp(block, "hdr")) {}
+     else if (!strcmp(block, "a")) r32::anchors(o);
+@@ -10339,6 +10341,7 @@
+         r86::l31(o, dir ? dir : "."); if (live) { o.tee = nullptr; fclose(live); } }
+     else if (!strncmp(block, "r87", 3)) r86::r87(o, block, dir ? dir : ".");
+     else if (!strncmp(block, "r88", 3) || !strcmp(block, "r89s")) r86::r88(o, block, dir ? dir : ".");
++    else if (!strcmp(block, "r92p")) r86::p92::block(o, dir ? dir : ".");
+     else p1(o, dir ? dir : ".");
+     o.line("%s end s=%.1f", block, secs(t0, clk::now()));
+     return (int) o.n;
+--- /dev/null
++++ b/src/llama-vollie-r92p.h
+@@ -0,0 +1,378 @@
++// 0045-skip-kernel-probe (R92, Tom; prereg/R92-share-and-kv.md section 3; memo-34 tests 2 and 2b): block r92p, off unless VOLLIE_PROBE is
++// set and VOLLIE_C3_R92P is exactly "1". Included by llama-vollie-probe.cpp inside its namespace r86, whose harness it reuses (Pool, Feed88,
++// pre-flight, 16 ms cap, deadlines, pins, clocks, the w88 GPU kernels). Lines start "r92 p". Parts, in this order:
++//   a  while cool: GPU rows and b1s rows side by side at one and two columns (1 2 2 1), tall then wide;
++//   b  beside the GPU row kernel: read, b1s, K1, K1 + prefetch 4 blocks ahead, K1s at G 16 and G 64, kept lines read only; per shape three
++//      rounds of forward + reverse, so each kernel gets three ABBA pairs;
++//   c  beside the GPU's two-column kernel: b1s-style two-column rows against the union walk k1zm2, three rounds ABBA per shape;
++//   d  one thread on cpu 4 and cpu 7, hot (128 rows x 4096, in L2), GPU idle: b1s, b1s2, four-row k1 and k2, K1. Descriptive.
++// Memory: one file-backed 558 MB image, read by every kernel under its own layout (each layout's scales are valid at its own places).
++// Masks: exact counts from memo-34-work/overlap34-out.txt (Llama-2, the phone's own text, 31 pairs, *host*): tall = ffn_gate/up,
++// wide = ffn_down. Placement of the zeros is random, not the text's.
++// Identity: the references are made on the phone from the same bytes by other code: stock's row dot for the row kernels, ggml's 4x4 kernel
++// on rows rebuilt from the strip or grouped layout for K1 / K1s / k1zm2, a scalar sum for the read cells. Every chunk of every timed pass is
++// compared bit for bit; one difference voids the cell. Threads take chunks until the time is up and each reports its own rate, so the few
++// large G 64 groups cost no waiting at a barrier.
++namespace p92 {
++using z86::bq4; using z86::bq8; using z86::TR; using z86::KB; using z86::MAXNB; using z86::MAGIC; using z86::h2f;
++constexpr int GT = 64, GR = GT * TR;   // a chunk: 64 tiles = 8,192 rows (one G 64 group)
++bool on() { const char * k = getenv("VOLLIE_C3_R92P"); return k && !strcmp(k, "1"); }
++
++// ---- K1 / K1g / K1s (memo-34-work/tom_k1s34.cpp). G = 1 is 0032's strip layout; grouped: per G tiles and block 4 G scale lines, then per
++// column its G lines. ORDER 0 tile first, 1 block first; PF: the kept lines (and scales) of the block PF ahead go to L2. BAD: next column's line
++struct Kept { std::vector<uint8_t> kc; std::vector<int> nk, sx; long n = 0; };
++Kept kept92(const bq8 * q, int nb) {
++    Kept l; l.kc.resize((size_t) nb * 32); l.nk.resize(nb); l.sx.resize(nb);
++    for (int b = 0; b < nb; b++) { int n = 0, s = 0; for (int j = 0; j < 32; j++) if (q[b].qs[j]) { l.kc[(size_t) b * 32 + n++] = (uint8_t) j; s += q[b].qs[j]; } l.nk[b] = n; l.sx[b] = s; l.n += n; }
++    return l;
++}
++template <int ORDER, int PF, int BAD> __attribute__((noinline)) void k1s(const uint8_t * w, int nb, const bq8 * q, const Kept & l, float * y, int g0, int g1, int G) {
++    const uint8x16_t m4 = vdupq_n_u8(15);
++    for (int g = g0; g < g1; g++) {
++        const uint8_t * gb = w + (size_t) g * G * nb * KB; float * ag = y + (size_t)(g - g0) * G * TR; memset(ag, 0, (size_t) G * TR * 4);
++        auto ahead = [&](int b) {
++            if (!PF || b + PF >= nb) return;
++            const uint8_t * nx = gb + (size_t)(b + PF) * G * KB; const uint8_t * kc = &l.kc[(size_t)(b + PF) * 32];
++            for (int i = 0; i < 4 * G; i++) __builtin_prefetch(nx + 64 * i, 0, 2);
++            for (int k = 0; k < l.nk[b + PF]; k++) { const uint8_t * c = nx + (size_t)(4 * G + kc[k] * G) * 64; for (int i = 0; i < G; i++) __builtin_prefetch(c + 64 * i, 0, 2); }
++        };
++        auto cell = [&](int t, int b) {
++            const int n = l.nk[b]; if (!n) return;
++            const uint8_t * base = gb + (size_t) b * G * KB, * kc = &l.kc[(size_t) b * 32]; const int16x8_t corr = vdupq_n_s16((int16_t)(8 * l.sx[b])); const float32x4_t vdx = vdupq_n_f32(h2f(q[b].d));
++            int16x8_t a[16]; for (int i = 0; i < 16; i++) a[i] = vdupq_n_s16(0);
++            for (int k = 0; k < n; k++) {
++                const int j = kc[k]; const int8x16_t xv = vdupq_n_s8(q[b].qs[j]); const int8x8_t xh = vget_low_s8(xv); const uint8_t * c = base + (size_t)(4 * G + (BAD ? j ^ 1 : j) * G + t) * 64;
++                for (int L = 0; L < 4; L++) {
++                    const uint8x16_t v = vld1q_u8(c + 16 * L); const int8x16_t lo = vreinterpretq_s8_u8(vandq_u8(v, m4)), hi = vreinterpretq_s8_u8(vshrq_n_u8(v, 4));
++                    a[4*L + 0] = vmlal_s8(a[4*L + 0], vget_low_s8(lo), xh); a[4*L + 1] = vmlal_high_s8(a[4*L + 1], lo, xv);
++                    a[4*L + 2] = vmlal_s8(a[4*L + 2], vget_low_s8(hi), xh); a[4*L + 3] = vmlal_high_s8(a[4*L + 3], hi, xv);
++                }
++            }
++            float * af = ag + (size_t) t * TR; const __fp16 * d = (const __fp16 *)(base + (size_t) t * 256);
++            for (int i = 0; i < 16; i++) {
++                const int16x8_t v = vsubq_s16(a[i], corr); const float16x8_t dw = vld1q_f16(d + 8 * i);
++                vst1q_f32(af + 8*i,     vfmaq_f32(vld1q_f32(af + 8*i),     vcvtq_f32_s32(vmovl_s16(vget_low_s16(v))), vmulq_f32(vdx, vcvt_f32_f16(vget_low_f16(dw)))));
++                vst1q_f32(af + 8*i + 4, vfmaq_f32(vld1q_f32(af + 8*i + 4), vcvtq_f32_s32(vmovl_high_s16(v)),           vmulq_f32(vdx, vcvt_high_f32_f16(dw))));
++            }
++        };
++        if (ORDER == 0) for (int t = 0; t < G; t++) for (int b = 0; b < nb; b++) { ahead(b); cell(t, b); }
++        else for (int b = 0; b < nb; b++) { ahead(b); for (int t = 0; t < G; t++) cell(t, b); }
++    }
++}
++
++// ---- k1zm2 (memo-34-work/tom_k1zm2_34.c): one walk over the union of two kept lists on the strip layout; a column the other position
++// dropped enters with x = 0, so each position keeps its own sums and floats. BAD: position 1 takes position 0's scale
++struct Union { int32_t xq[2][MAXNB][8]; int jq[MAXNB][32]; int nq[MAXNB]; int32_t ini[2][MAXNB]; long n = 0; };
++void unite(Union & u, int nb, const bq8 * const q[2]) {
++    for (int b = 0; b < nb; b++) {
++        int n = 0, s[2] = { 0, 0 }; int8_t * x0 = (int8_t *) u.xq[0][b], * x1 = (int8_t *) u.xq[1][b];
++        for (int j = 0; j < 32; j++) { const int a = q[0][b].qs[j], c = q[1][b].qs[j]; if (a | c) { u.jq[b][n] = j * 64; x0[n] = (int8_t) a; x1[n] = (int8_t) c; s[0] += a; s[1] += c; n++; } }
++        u.n += n; const int nqb = (n + 3) / 4; for (int i = n; i < 4 * nqb; i++) { x0[i] = x1[i] = 0; u.jq[b][i] = u.jq[b][0]; }
++        u.nq[b] = nqb; u.ini[0][b] = MAGIC - 8 * s[0]; u.ini[1][b] = MAGIC - 8 * s[1];
++    }
++}
++template <int BAD> __attribute__((noinline)) void k1zm2(const uint8_t * w, int nt, int nb, const Union & un, const bq8 * const q[2], float * const dst[2]) {
++    const uint8x16_t m4 = vdupq_n_u8(15);
++    for (int t = 0; t < nt; t++) {
++        float * af0 = dst[0] + (size_t) t * TR, * af1 = dst[1] + (size_t) t * TR; memset(af0, 0, TR * 4); memset(af1, 0, TR * 4);
++        for (int b = 0; b < nb; b++) {
++            const int nqb = un.nq[b]; if (!nqb) continue;
++            const uint8_t * p = w + ((size_t) t * nb + b) * KB; const int16_t * d = (const int16_t *) p; const uint8_t * col = p + TR * 2; const int * jb = un.jq[b];
++            const float32x4_t v0 = vdupq_n_f32(h2f(q[0][b].d) * 0x1p112f), v1 = vdupq_n_f32(h2f(q[BAD ? 0 : 1][b].d) * 0x1p112f);
++            float32x4_t mf = vdupq_n_f32(12582912.0f); int32x4_t bc = vdupq_n_s32(0x70000000); __asm__ volatile("" : "+w"(mf), "+w"(bc));
++            for (int L = 0; L < 4; L++) {
++                int32x4_t a[8], c[8]; for (int i = 0; i < 8; i++) { a[i] = vdupq_n_s32(un.ini[0][b]); c[i] = vdupq_n_s32(un.ini[1][b]); }
++                const uint8_t * cl = col + 16 * L; int k = 0;
++                do {
++                    const uint8x16_t c0 = vld1q_u8(cl + jb[4*k]), c1 = vld1q_u8(cl + jb[4*k + 1]), c2 = vld1q_u8(cl + jb[4*k + 2]), c3 = vld1q_u8(cl + jb[4*k + 3]);
++                    const int8x16_t xv = vreinterpretq_s8_s32(vld1q_dup_s32(un.xq[0][b] + k)), yv = vreinterpretq_s8_s32(vld1q_dup_s32(un.xq[1][b] + k));
++                    const uint16x8_t p0 = vreinterpretq_u16_u8(vzip1q_u8(c0, c1)), p1 = vreinterpretq_u16_u8(vzip2q_u8(c0, c1)), r0 = vreinterpretq_u16_u8(vzip1q_u8(c2, c3)), r1 = vreinterpretq_u16_u8(vzip2q_u8(c2, c3));
++#define P92_G(i, z) { const uint8x16_t u = vreinterpretq_u8_u16(z); const int8x16_t lo = vreinterpretq_s8_u8(vandq_u8(u, m4)), hi = vreinterpretq_s8_u8(vshrq_n_u8(u, 4)); \
++                      a[i] = vdotq_s32(a[i], lo, xv); a[i + 4] = vdotq_s32(a[i + 4], hi, xv); c[i] = vdotq_s32(c[i], lo, yv); c[i + 4] = vdotq_s32(c[i + 4], hi, yv); }
++                    P92_G(0, vzip1q_u16(p0, r0)) P92_G(1, vzip2q_u16(p0, r0)) P92_G(2, vzip1q_u16(p1, r1)) P92_G(3, vzip2q_u16(p1, r1))
++#undef P92_G
++                } while (++k < nqb);
++                for (int g = 0; g < 8; g += 2) {
++                    const int r = 32 * L + 4 * g; const int16x8_t h = vld1q_s16(d + r);
++                    const float32x4_t l = vreinterpretq_f32_s32(vbicq_s32(vshll_n_s16(vget_low_s16(h), 13), bc)), u = vreinterpretq_f32_s32(vbicq_s32(vshll_high_n_s16(h, 13), bc));
++                    auto st = [&](float * af, const int32x4_t * s, float32x4_t v) {
++                        vst1q_f32(af + r,     vfmaq_f32(vld1q_f32(af + r),     vsubq_f32(vreinterpretq_f32_s32(s[g]), mf),     vmulq_f32(v, l)));
++                        vst1q_f32(af + r + 4, vfmaq_f32(vld1q_f32(af + r + 4), vsubq_f32(vreinterpretq_f32_s32(s[g + 1]), mf), vmulq_f32(v, u))); };
++                    st(af0, a, v0); st(af1, c, v1);
++                }
++            }
++        }
++    }
++}
++
++// ---- b1s-style two-column row dot (0033's b1s loop, the row unpacked once for two columns). BAD: column 1's blocks 0,1 / 2,3 pairing
++template <int BAD> __attribute__((noinline)) void b1s2(int n, float * o0, float * o1, const void * vx, const d84::block_q8_0 * const y[2], const int32_t * const c[2], const float * const dy[2]) {
++    const int nb = n / 32; const d84::block_q4_0 * x = (const d84::block_q4_0 *) vx; float32x4_t s0[2], s1[2]; for (int j = 0; j < 2; j++) s0[j] = s1[j] = vdupq_n_f32(0);
++    const uint8x16_t m = vdupq_n_u8(15); const float32x4_t mf = vdupq_n_f32(12582912.0f);
++    for (int b = 0; b + 3 < nb; b += 4) {   // nb is a multiple of 4 on both shapes (128, 344)
++        uint64_t h = (uint64_t) x[b].d | (uint64_t) x[b + 1].d << 16 | (uint64_t) x[b + 2].d << 32 | (uint64_t) x[b + 3].d << 48; __asm__("" : "+r"(h));
++        const float32x4_t w = vcvt_f32_f16(vreinterpret_f16_u64(vcreate_u64(h))), sc[2] = { vmulq_f32(w, vld1q_f32(dy[0] + b)), vmulq_f32(w, vld1q_f32(dy[1] + b)) };
++        float32x4_t f[4][2];
++        for (int t = 0; t < 4; t++) {
++            const uint8x16_t v = vld1q_u8(x[b + t].qs); const int8x16_t lo = vreinterpretq_s8_u8(vandq_u8(v, m)), hi = vreinterpretq_s8_u8(vshrq_n_u8(v, 4));
++            for (int j = 0; j < 2; j++) f[t][j] = vsubq_f32(vreinterpretq_f32_s32(vdotq_s32(vdotq_s32(vld1q_s32(c[j] + 4 * (b + t)), lo, vld1q_s8(y[j][b + t].qs)), hi, vld1q_s8(y[j][b + t].qs + 16))), mf);
++        }
++        for (int j = 0; j < 2; j++) {
++            s0[j] = vfmaq_laneq_f32(s0[j], f[0][j], sc[j], 0);
++            if (BAD && j) { s0[j] = vfmaq_laneq_f32(s0[j], f[1][j], sc[j], 1); s1[j] = vfmaq_laneq_f32(s1[j], f[2][j], sc[j], 2); }
++            else          { s1[j] = vfmaq_laneq_f32(s1[j], f[1][j], sc[j], 1); s0[j] = vfmaq_laneq_f32(s0[j], f[2][j], sc[j], 2); }
++            s1[j] = vfmaq_laneq_f32(s1[j], f[3][j], sc[j], 3);
++        }
++    }
++    *o0 = vaddvq_f32(s0[0]) + vaddvq_f32(s1[0]); *o1 = vaddvq_f32(s0[1]) + vaddvq_f32(s1[1]);
++}
++// ---- four rows, two columns: z86::stock (ggml's 4x4 kernel) with a second column on the same unpacked weights
++__attribute__((noinline)) void r42(const uint8_t * w, int nb, const bq8 * const x[2], float * const y[2], int rows) {
++    for (int c = 0; c < rows; c += 4) {
++        const z86::bq4x4 * b = (const z86::bq4x4 *) w + (size_t)(c / 4) * nb; float32x4_t acc[2] = { vdupq_n_f32(0), vdupq_n_f32(0) };
++        for (int k = 0; k < nb; k++, b++) {
++            int32x4_t r[2] = { vdupq_n_s32(0), vdupq_n_s32(0) }; const int8x16_t a0[2] = { vld1q_s8(x[0][k].qs), vld1q_s8(x[1][k].qs) }, a1[2] = { vld1q_s8(x[0][k].qs + 16), vld1q_s8(x[1][k].qs + 16) };
++#define P92_Q(i) { const int8x16_t v = vld1q_s8((const int8_t *) b->qs + 16 * i), lo = vshlq_n_s8(v, 4), hi = vandq_s8(v, vdupq_n_s8((int8_t) 0xf0)); \
++                   for (int j = 0; j < 2; j++) { r[j] = vdotq_laneq_s32(r[j], lo, a0[j], i); r[j] = vdotq_laneq_s32(r[j], hi, a1[j], i); } }
++            P92_Q(0) P92_Q(1) P92_Q(2) P92_Q(3)
++#undef P92_Q
++            const float32x4_t bd = vcvt_f32_f16(vld1_f16((const __fp16 *) b->d));
++            for (int j = 0; j < 2; j++) acc[j] = vfmaq_f32(acc[j], vcvtq_n_f32_s32(r[j], 4), vmulq_f32(vcvt_f32_f16(vld1_dup_f16((const __fp16 *) &x[j][k].d)), bd));
++        }
++        vst1q_f32(y[0] + c, acc[0]); vst1q_f32(y[1] + c, acc[1]);
++    }
++}
++// ---- kept lines read only, G 16 layout, address order: a byte sum per group so the loads stay
++__attribute__((noinline)) float kread(const uint8_t * gb, int nb, const Kept & l, int G) {
++    uint8x16_t a[4] = { vdupq_n_u8(0), vdupq_n_u8(0), vdupq_n_u8(0), vdupq_n_u8(0) };
++    auto run = [&](const uint8_t * p, int lines) { for (int i = 0; i < lines; i++, p += 64) for (int v = 0; v < 4; v++) a[v] = vaddq_u8(a[v], vld1q_u8(p + 16 * v)); };
++    for (int b = 0; b < nb; b++) { if (!l.nk[b]) continue; const uint8_t * p = gb + (size_t) b * G * KB; run(p, 4 * G); for (int k = 0; k < l.nk[b]; k++) run(p + (size_t)(4 * G + l.kc[(size_t) b * 32 + k] * G) * 64, G); }
++    return (float) vaddlvq_u8(vaddq_u8(vaddq_u8(a[0], a[1]), vaddq_u8(a[2], a[3])));
++}
++
++// ---- layouts: strip -> grouped (host data) and the inverse for the references: tile t of a chunk of 64, layout G, as row blocks
++void relay(const uint8_t * a, int nt, int nb, int G, uint8_t * o) {
++    for (int t = 0; t < nt; t++) for (int b = 0; b < nb; b++) {
++        const uint8_t * p = a + ((size_t) t * nb + b) * KB; uint8_t * base = o + ((size_t)(t / G * G) * nb + (size_t) b * G) * KB; const int tl = t % G;
++        memcpy(base + tl * 256, p, 256); for (int j = 0; j < 32; j++) memcpy(base + (size_t)(4 * G + j * G + tl) * 64, p + 256 + j * 64, 64); }
++}
++void tile_rows(const uint8_t * w, int nb, int G, int t, bq4 * out) {
++    const int tl = t % G;
++    for (int b = 0; b < nb; b++) {
++        const uint8_t * base = w + ((size_t)(t / G * G) * nb + (size_t) b * G) * KB;
++        for (int r = 0; r < TR; r++) { bq4 & q = out[(size_t) r * nb + b]; memcpy(&q.d, base + tl * 256 + 2 * r, 2); memset(q.qs, 0, 16); }
++        for (int j = 0; j < 32; j++) { const uint8_t * c = base + (size_t)(4 * G + j * G + tl) * 64;
++            for (int k = 0; k < 64; k++) { const int r = k / 16 * 32 + k % 16, sh = j < 16 ? 0 : 4; out[(size_t) r * nb + b].qs[j & 15] |= (uint8_t)((c[k] & 15) << sh); out[(size_t)(r + 16) * nb + b].qs[j & 15] |= (uint8_t)((c[k] >> 4) << sh); } }
++    }
++}
++
++// ---- the kernels under one number. A chunk c is 64 tiles at w + c x 64 nb KB; out: 8,192 floats per column (kread: one per 16 tiles)
++enum K { RD, B1S, K1, K1PF, S16, S64, KRD, B1S2, ZM2, NK };
++const char * const KN[NK] = { "read", "b1s", "k1", "k1pf4", "k1s16", "k1s64", "kread16", "b1s2", "k1zm2" };
++int n_out(int k) { return k == KRD ? GT / 16 : k == B1S2 || k == ZM2 ? 2 * GR : GR; }
++struct Inp { int nb = 0; std::vector<bq8> x[2]; Kept l; Union u; std::vector<int32_t> c[2]; std::vector<float> d[2]; double keep = 0, uni = 0;
++    void done() { nb = (int) x[0].size(); l = kept92(x[0].data(), nb); const bq8 * q[2] = { x[0].data(), x[1].data() }; u.n = 0; unite(u, nb, q); keep = (double) l.n / (32.0 * nb); uni = (double) u.n / (32.0 * nb);
++        for (int j = 0; j < 2; j++) { c[j].resize(4 * (size_t) nb); d[j].resize(nb); d84::prep(nb * 32, (const d84::block_q8_0 *) x[j].data(), c[j].data(), d[j].data(), MAGIC); } }
++    // two activations with exactly k n kept columns each and u n in the union, placed at random
++    void masks(int nb_, double k, double un, d84::G & g) {
++        const int n = 32 * nb_, both = (int) std::lround((2 * k - un) * n), one = (int) std::lround((un - k) * n); std::vector<uint8_t> f(n, 0);
++        for (int i = 0; i < both; i++) f[i] = 3; for (int i = 0; i < one; i++) { f[both + i] = 1; f[both + one + i] = 2; }
++        for (int i = n - 1; i > 0; i--) std::swap(f[i], f[g.rnd() % (uint32_t)(i + 1)]);
++        for (int j = 0; j < 2; j++) { x[j].resize(nb_); for (int b = 0; b < nb_; b++) { x[j][b].d = z86::real_h(g); for (int i = 0; i < 32; i++) { int v = (int)(g.rnd() % 254) - 127; if (v >= 0) v++; x[j][b].qs[i] = (int8_t)(f[(size_t) b * 32 + i] >> j & 1 ? v : 0); } } }
++        done(); }
++    double frac(int k) const {   // share of the file's bytes a kernel touches
++        long n = 0; int bl = 0; if (k <= B1S || k == B1S2) return 1; if (k == ZM2) { n = u.n; for (int b = 0; b < nb; b++) bl += u.nq[b] > 0; } else { n = l.n; for (int b = 0; b < nb; b++) bl += l.nk[b] > 0; }
++        return (256.0 * bl + 64.0 * n) / ((double) nb * KB); } };
++int kbad92(const char * n) { const char * s = getenv("VOLLIE_C3_R92P_TEST"); return s && !strcmp(s, (std::string("kbad:") + n).c_str()); }   // host hook, never set by the app
++void run(int k, const Inp & I, const uint8_t * w, float * o, bool bad) {
++    const int nb = I.nb, n = nb * 32; const size_t rb = (size_t) nb * 18; const bq8 * q[2] = { I.x[0].data(), I.x[1].data() };
++    const d84::block_q8_0 * y[2] = { (const d84::block_q8_0 *) q[0], (const d84::block_q8_0 *) q[1] }; const int32_t * c[2] = { I.c[0].data(), I.c[1].data() }; const float * d[2] = { I.d[0].data(), I.d[1].data() }; float * const o2[2] = { o, o + GR };
++    switch (k) {
++    case RD:   d84::rows_k(3, n, w, rb, 0, GR, y[0], c[0], d[0], o); break;
++    case B1S:  if (bad) for (long r = 0; r < GR; r++) d84::dot_bad_o(n, o + r, w + r * rb, y[0], c[0], d[0]); else d84::rows_k(2, n, w, rb, 0, GR, y[0], c[0], d[0], o); break;
++    case K1:   (bad ? k1s<0,0,1> : k1s<0,0,0>)(w, nb, q[0], I.l, o, 0, GT, 1); break;
++    case K1PF: (bad ? k1s<0,4,1> : k1s<0,4,0>)(w, nb, q[0], I.l, o, 0, GT, 1); break;
++    case S16:  (bad ? k1s<1,1,1> : k1s<1,1,0>)(w, nb, q[0], I.l, o, 0, GT / 16, 16); break;
++    case S64:  (bad ? k1s<1,1,1> : k1s<1,1,0>)(w, nb, q[0], I.l, o, 0, 1, 64); break;
++    case KRD:  for (int g = 0; g < GT / 16; g++) o[g] = kread(w + (size_t) g * 16 * nb * KB, nb, I.l, 16) + (bad ? 1 : 0); break;
++    case B1S2: for (long r = 0; r < GR; r++) (bad ? b1s2<1> : b1s2<0>)(n, o + r, o + GR + r, w + r * rb, y, c, d); break;
++    default:   (bad ? k1zm2<1> : k1zm2<0>)(w, GT, nb, I.u, q, o2);
++    }
++}
++// the reference of one chunk, by code that shares nothing with run()'s kernels
++void refer(int k, const Inp & I, const uint8_t * w, float * o) {
++    const int nb = I.nb; const size_t rb = (size_t) nb * 18;
++    if (k == RD) { for (int r = 0; r < GR; r++) { const uint8_t * p = w + r * rb; uint8_t s[16] = { 0 }; const size_t e = rb / 64 * 64; for (size_t i = 0; i < e; i++) s[i % 16] = (uint8_t)(s[i % 16] + p[i]); uint32_t t = 0; for (int i = 0; i < 16; i++) t += s[i]; for (size_t i = e; i < rb; i++) t += p[i]; o[r] = (float) t; } return; }
++    if (k == B1S || k == B1S2) { for (int j = 0; j < (k == B1S ? 1 : 2); j++) for (int r = 0; r < GR; r++) d84::dot_stock(nb * 32, o + j * GR + r, w + r * rb, I.x[j].data()); return; }
++    if (k == KRD) { for (int g = 0; g < GT / 16; g++) { uint8_t s[16] = { 0 }; for (int b = 0; b < nb; b++) { bool any = false; for (int j = 0; j < 32; j++) any |= I.x[0][b].qs[j] != 0; if (!any) continue;
++            const uint8_t * p = w + ((size_t) g * nb + b) * 16 * KB; for (int j = -1; j < 32; j++) if (j < 0 || I.x[0][b].qs[j]) { const uint8_t * z = j < 0 ? p : p + 4096 + j * 1024; for (int i = 0; i < (j < 0 ? 4096 : 1024); i++) s[i % 16] = (uint8_t)(s[i % 16] + z[i]); } }
++            uint32_t t = 0; for (int i = 0; i < 16; i++) t += s[i]; o[g] = (float) t; } return; }
++    const int G = k == S16 ? 16 : k == S64 ? 64 : 1; std::vector<bq4> m((size_t) TR * nb); std::vector<uint8_t> m4(m.size() * 18);
++    for (int t = 0; t < GT; t++) { tile_rows(w, nb, G, t, m.data()); z86::to_4x4(m.data(), TR, nb, m4.data()); for (int j = 0; j < (k == ZM2 ? 2 : 1); j++) z86::stock(m4.data(), nb, I.x[j].data(), o + j * GR + t * TR, 0, TR); }
++}
++long diff(const std::vector<float> & a, const std::vector<float> & b) { long m = 0; for (size_t i = 0; i < a.size(); i++) m += memcmp(&a[i], &b[i], 4) != 0; return m; }
++
++// ---- identity on edge data, cpu 4: both row lengths, five weight / input configurations (z86's modes: random finite, +-65504, +-0, subnormal
++// and mixed scales; nibbles 0x00 / 0xFF; keep 1.0, 0.6, 0.4, per-block 0..1, empty blocks); every broken form must differ on random data
++// idk[k]: kernel k passed (idk[NK]: r42); a kernel that fails voids its own cells
++void ident(Out & o, int * idk) {
++    const auto t0 = clk::now(); long mis[NK] = {}, bad[NK] = {}, caught = 0, ctl = 0, cells = 0, r42m = 0, lay = 0; z86::rs = 0x92a11ull;
++    static const int CF[5][5] = { { 0, 0, 0, 0, 1 }, { 5, 3, 5, 3, 3 }, { 1, 0, 0, 1, 2 }, { 3, 3, 3, 2, 4 }, { 5, 0, 0, 0, 0 } };   // weight scale, nibbles, input scale, input values, keep mode
++    for (int nb : { 128, 344 }) for (const auto & f : CF) {
++        const bool plain = &f == &CF[0]; const int M = GR; std::vector<bq4> w((size_t) M * nb); z86::fill_w(w.data(), w.size(), f[0], f[1]);
++        std::vector<uint8_t> ws(w.size() * 18), wg(ws.size()); z86::to_strip(w.data(), M, nb, ws.data());
++        Inp I; for (auto & x : I.x) { x.resize(nb); z86::fill_x(x.data(), nb, f[2], f[3], f[4]); } I.done();
++        std::vector<float> one(GR);
++        for (int k = 0; k < NK; k++) {
++            const uint8_t * a = k <= B1S || k == B1S2 ? (const uint8_t *) w.data() : ws.data(); if (k == S16 || k == S64 || k == KRD) { relay(ws.data(), GT, nb, k == S64 ? 64 : 16, wg.data()); a = wg.data(); }
++            std::vector<float> r(n_out(k)), y(r.size(), NAN); refer(k, I, a, r.data()); run(k, I, a, y.data(), kbad92(KN[k])); mis[k] += diff(r, y); cells++;
++            if (k == K1) one = r; else if (k == S16 || k == S64) lay += diff(one, r);   // the same matrix through three layouts
++            if (plain && k != RD) { std::fill(y.begin(), y.end(), NAN); run(k, I, a, y.data(), true); ctl++; bad[k] += diff(r, y) > 0; caught += diff(r, y) > 0; }
++        }
++        std::vector<uint8_t> w4(w.size() * 18); z86::to_4x4(w.data(), M, nb, w4.data()); std::vector<float> r(2 * M), y(2 * M, NAN); const bq8 * q[2] = { I.x[0].data(), I.x[1].data() }; float * const d[2] = { y.data(), y.data() + M };
++        for (int j = 0; j < 2; j++) z86::stock(w4.data(), nb, q[j], r.data() + j * M, 0, M); r42(w4.data(), nb, q, d, M); r42m += diff(r, y);
++    }
++    long all = r42m + lay; std::string s; for (int k = 0; k < NK; k++) { all += mis[k]; idk[k] = !mis[k] && (k == RD || bad[k] == 2) && !((k == S16 || k == S64) && lay); s += std::string(" mis_") + KN[k] + "=" + std::to_string(mis[k]); }
++    idk[NK] = !r42m; const int ok = !all && caught == ctl;
++    o.line("r92 p id eng=cpu cells=%ld%s mis_r42=%ld mis_layout=%ld bad_caught=%ld/%ld ok=%d secs=%.1f", cells, s.c_str(), r42m, lay, caught, ctl, ok, secs(t0, clk::now()));
++}
++
++// ---- the GPU side of one shape: copies, the row kernel, the two-column kernel (r88w's w2), each column checked against the row kernel
++struct Shp { const char * id; int M, Kd; double keep, uni; };
++struct Gp { std::vector<GMat> rg; XIn x1[2]; H xb = nullptr, xi = nullptr, dst = nullptr, kw[3] = { nullptr, nullptr, nullptr }; P46 p; PF pf[3]; int nbat[3] = { 1, 1, 1 }, ok = 0, idw2 = 0, hang = 0; cl_int ge = 0; double gtb = 0; int M = 0, Kd = 0;
++    cl_int launch1(Gpu & g, int w, int i, int kin, H * ev) {
++        if (w == 1) return lrow(g, kw[1], rg[i % rg.size()], x1[0], dst, kin, nullptr, ev);
++        const int xsx = Kd / 4; const cl_int r = g.cl.SetKernelArg(kw[2], 15, 4, &xsx); if (r) return r; XIn t; t.img = xi; return lrow(g, kw[2], rg[i % rg.size()], t, dst, kin, nullptr, ev); }
++    void make(Gpu & g, Out & o, const std::string & dir, H krow, const Shp & S) {
++        const auto ts = clk::now(); M = S.M; Kd = S.Kd; gtb = (double) M * Kd / 2 + (double) M * (Kd / 32) * 2; kw[1] = krow;
++        QM m; make_qm(m, M, Kd, 9200 + M, true, false); rg.resize(6); for (auto & r : rg) if (!ge && krow) ge = up(g, r, m.row);
++        std::vector<float> xs[2], all; for (int c = 0; c < 2; c++) { xs[c] = xin(Kd, 21 + c); if (!ge) ge = xin_img(g, x1[c], xs[c]); all.insert(all.end(), xs[c].begin(), xs[c].end()); }
++        if (!ge) xb = buf(g, all.size() * 4, all.data(), ge);
++        if (!ge) { ImgFmt f{ 0x10B5, 0x10DE }; ImgDesc ds{}; ds.type = 0x10F6; ds.w = all.size() / 4; ds.buffer = xb; xi = g.cl.CreateImage(g.ctx, 1 << 2, &f, &ds, nullptr, &ge); }
++        if (!ge) dst = buf(g, (size_t) 2 * M * 4, nullptr, ge);
++#if defined(VOLLIE_R46_HOST_TEST)
++        const std::string om = "-cl-std=CL1.2 -DHOST_SHIM -cl-mad-enable -DSIMDGROUP_WIDTH=64";
++#else
++        const std::string om = kopts(g, KERNS[0]);
++#endif
++        if (!ge) { p = build(g, o, dir, "w2", SRC_W88, (om + " -DNC=2" + (kbad92("w2") ? " -DW88_BROKEN" : "")).c_str()); kw[2] = kern(g, p, "kernel_gemv_w88_q4_0_f32"); }
++        bool hung = false; std::vector<float> ref[2], y; long mis = -1;
++        if (!ge && krow) for (int c = 0; c < 2 && !hung; c++) {
++            const PF f = preflight(g, [&](const GL & l, H * ev) { return lrow(g, krow, rg[0], x1[c], dst, (int) l.n, nullptr, ev); }, kept(xs[c], 1.0)); hung |= f.hang != 0; if (!c) pf[1] = f;
++            if (!f.trip && !hung) ref[c] = once(g, [&](H * ev) { return lrow(g, krow, rg[0], x1[c], dst, Kd, nullptr, ev); }, dst, M, hung); }
++        if (!ge && kw[2] && !hung && !ref[1].empty()) {
++            pf[2] = preflight(g, [&](const GL & l, H * ev) { return launch1(g, 2, 0, (int) l.n, ev); }, kept(xs[0], 1.0)); hung |= pf[2].hang != 0;
++            if (!pf[2].trip && !hung) y = once(g, [&](H * ev) { return launch1(g, 2, 0, Kd, ev); }, dst, (size_t) 2 * M, hung);
++            if (!y.empty()) { mis = 0; for (int c = 0; c < 2; c++) mis += ndiff(std::vector<float>(y.begin() + (size_t) c * M, y.begin() + (size_t)(c + 1) * M), ref[c]); } }
++        idw2 = mis == 0; hang = hung; for (int w = 1; w <= 2; w++) nbat[w] = std::max(1, std::min(8, (int)(cap_us() / std::max(pf[w].proj, 1.0))));
++        ok = !ge && krow && !hung && !ref[0].empty();
++        o.line("r92 p gpu shape=%s m=%d k=%d setup_s=%.1f copies=%zu err=%d hang=%d w2_mismatching=%ld w2_id=%d proj_us=%.1f/%.1f trip=%d/%d batch=%d/%d cap_us=%.0f", S.id, M, Kd, secs(ts, clk::now()), rg.size(), ge, hang, mis, idw2,
++               pf[1].proj, pf[2].proj, pf[1].trip, pf[2].trip, nbat[1], nbat[2], cap_us()); }
++    void drop(Gpu & g) { for (auto & r : rg) release(g, r); for (auto & x : x1) { rel(g, x.img); rel(g, x.b); } rel(g, xi); rel(g, xb); rel(g, dst); if (kw[2]) g.cl.ReleaseKernel(kw[2]); if (p.prg) g.cl.ReleaseProgram(p.prg); } };
++
++struct Mean { double s = 0; long n = 0, lo = LONG_MAX, hi = 0; void add(long v) { if (v > 0) { s += v; n++; lo = std::min(lo, v); hi = std::max(hi, v); } } double m() const { return n ? s / n : -1; } };
++struct Clk92 {   // cpu 4, cpu 7 and GPU clocks every 50 ms from a thread on cpus 0-3
++    Mean c4, c7, g; std::atomic<int> stop{0}; std::thread t;
++    void start() { t = std::thread([this] { pin_cpus({ 0, 1, 2, 3 }); while (!stop.load()) { c4.add(d84::mhz_of(4)); c7.add(d84::mhz_of(7)); long v = gpu_mhz("devfreq/cur_freq"); if (v <= 0) v = gpu_mhz("gpuclk"); g.add(v); sleep_s(0.05); } }); }
++    void end() { stop = 1; if (t.joinable()) t.join(); }
++    std::string str() const { char b[200]; snprintf(b, sizeof b, "mhz4_mean=%.0f mhz7_mean=%.0f gmhz_mean=%.1f gmhz_lo=%ld gmhz_hi=%ld gmhz_n=%ld cap4=%ld cap7=%ld", c4.m(), c7.m(), g.m(), g.n ? g.lo : -1L, g.n ? g.hi : -1L, g.n, d84::cap_of(4), d84::cap_of(7)); return b; } };
++
++void hot(Out & o, int cpu, const int * idk) {   // part d
++    enum { H_B1S, H_B1S2, H_R41, H_R42, H_K1, NH }; static const char * const HN[NH] = { "b1s", "b1s2", "r41", "r42", "k1" }; const int nb = 128, N = 4096, R = TR; const size_t rb = nb * 18;
++    d84::G g; z86::rs = 0x92d07ull; std::vector<bq4> w((size_t) R * nb); z86::fill_w(w.data(), w.size(), 0, 0); for (auto & b : w) b.d = z86::real_h(g);
++    std::vector<uint8_t> ws(w.size() * 18), w4(ws.size()); z86::to_strip(w.data(), R, nb, ws.data()); z86::to_4x4(w.data(), R, nb, w4.data()); Inp I; I.masks(nb, 0.6012, 0.8261, g);
++    const bq8 * q[2] = { I.x[0].data(), I.x[1].data() }; const d84::block_q8_0 * y[2] = { (const d84::block_q8_0 *) q[0], (const d84::block_q8_0 *) q[1] }; const int32_t * c[2] = { I.c[0].data(), I.c[1].data() }; const float * d[2] = { I.d[0].data(), I.d[1].data() };
++    std::vector<float> out(2 * R), ref[2]; ref[0].assign(2 * R, 0); ref[1] = ref[0];   // [0] row dot, [1] 4x4
++    for (int j = 0; j < 2; j++) { for (int r = 0; r < R; r++) d84::dot_stock(N, &ref[0][j * R + r], (const uint8_t *) w.data() + r * rb, y[j]); z86::stock(w4.data(), nb, q[j], &ref[1][j * R], 0, R); }
++    float * const o2[2] = { out.data(), out.data() + R };
++    auto pass = [&](int k) { switch (k) { case H_B1S: d84::rows_k(2, N, (const uint8_t *) w.data(), rb, 0, R, y[0], c[0], d[0], o2[0]); break; case H_B1S2: for (int r = 0; r < R; r++) b1s2<0>(N, o2[0] + r, o2[1] + r, (const uint8_t *) w.data() + r * rb, y, c, d); break;
++        case H_R41: z86::stock(w4.data(), nb, q[0], o2[0], 0, R); break; case H_R42: r42(w4.data(), nb, q, o2, R); break; default: k1s<0,0,0>(ws.data(), nb, q[0], I.l, o2[0], 0, 1, 1); } };
++    Aff aff; const Pin pn = pin_hold(cpu); ramp({ cpu }, 0.5, RAMP_CAP, [&] { pass(H_B1S); });
++    for (int pos = 0; pos < 2 * NH; pos++) {
++        const int k = pos < NH ? pos : 2 * NH - 1 - pos, cols = k == H_B1S2 || k == H_R42 ? 2 : 1; const double S = l31f("VOLLIE_C3_R92P_SECS", 2.5) * 0.4;
++        std::fill(out.begin(), out.end(), NAN); const auto t0 = clk::now(); while (secs(t0, clk::now()) < 0.2 * S) pass(k);
++        Clk92 ck; ck.start(); const auto a = clk::now(); long n = 0; double s; while ((s = secs(a, clk::now())) < S) { for (int i = 0; i < 20; i++) pass(k); n += 20; } ck.end();
++        const std::vector<float> & r = ref[k >= H_R41]; const int id = !memcmp(out.data(), r.data(), (size_t) cols * R * 4) && idk[k == H_B1S ? B1S : k == H_B1S2 ? B1S2 : k == H_K1 ? K1 : NK], pl = pn.st != 0 && !off(cpu, where()); const double ns = s * 1e9 / ((double) n * R * nb);
++        o.line("r92 p hot cpu=%d pos=%d kern=%s width=%d ns_blk=%.4f ns_blk_col=%.4f cyc_blk_col=%.3f passes=%ld secs=%.2f keep=%.4f id_ok=%d pin=%s void=%s %s", cpu, pos, HN[k], cols, ns, ns / cols,
++               (cpu == 7 ? ck.c7 : ck.c4).n ? ns / cols * (cpu == 7 ? ck.c7 : ck.c4).m() / 1000 : -1, n, s, I.keep, id, pstr(pn).c_str(), !id ? "identity" : !pl ? "placement" : "0", ck.str().c_str());
++    }
++}
++
++void r92p(Gpu * gp, Out & o, const std::string & dir) {
++    const auto t0 = clk::now(); const double S1 = l31f("VOLLIE_C3_R92P_SECS", 2.5); int idk[NK + 1] = {}; { Aff aff; pin_cpus({ 4 }); ident(o, idk); }
++    const Shp SH[2] = { { "tall", 11008, 4096, 0.6012, 0.8261 }, { "wide", 4096, 11008, 0.5937, 0.8109 } };
++    // the image, as r87g's: file-backed, page cache dropped, the name unlinked once mapped
++    constexpr long copies = 22; const size_t piece = (size_t) 11008 * 128 * 18, img_b = copies * piece; const std::string path = dir + "/r92p-image.bin"; struct statvfs sv;
++    const double free_gb = statvfs(dir.c_str(), &sv) == 0 ? (double) sv.f_bavail * sv.f_frsize / 1e9 : -1;
++    if (free_gb >= 0 && free_gb < img_b / 1e9 + 0.5) { o.line("r92 p error=free_storage free_gb=%.2f", free_gb); return; }
++    int fd = open(path.c_str(), O_RDWR | O_CREAT | O_TRUNC, 0600); if (fd < 0) { o.line("r92 p error=open errno=%d", errno); return; }
++    { d84::G g; std::vector<uint8_t> m(piece); bool ok = true;
++      for (long cp = 0; cp < copies && ok; cp++) {
++        z86::fill_both(m.data(), m.size(), g);
++        for (int G : { 16, 64 }) for (size_t i = 0; i + (size_t) G * KB <= m.size(); i += (size_t) G * KB) for (int r = 0; r < G * TR; r++) { const uint16_t h = z86::real_h(g); memcpy(&m[i + 2 * r], &h, 2); }
++        const uint8_t * p = m.data(); size_t left = m.size(); while (left && ok) { const ssize_t k = write(fd, p, left); if (k <= 0) ok = false; else { p += k; left -= (size_t) k; } } }
++      if (!ok) { o.line("r92 p error=write errno=%d", errno); close(fd); unlink(path.c_str()); return; } }
++    const int fs = fsync(fd); int fa = -1;
++#if defined(__linux__)
++    fa = posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED);
++#endif
++    void * mp = mmap(nullptr, img_b, PROT_READ, MAP_SHARED, fd, 0); const int me = errno; close(fd); unlink(path.c_str());
++    if (mp == MAP_FAILED) { o.line("r92 p error=mmap errno=%d", me); return; }
++    const uint8_t * img = (const uint8_t *) mp; o.line("r92 p image bytes=%zu write_s=%.1f fsync=%d fadvise_dontneed=%d free_gb=%.2f cell_s=%.1f", img_b, secs(t0, clk::now()), fs, fa, free_gb, S1);
++    GpuK GK; Gp gs[2]; bool hung = false; if (gp) { GK.make(*gp, o, dir, false); for (int s = 0; s < 2 && !hung; s++) { gs[s].make(*gp, o, dir, GK.row(), SH[s]); hung |= gs[s].hang != 0; } }
++    // inputs and references (four threads, the caller's class mask); K1PF shares K1's
++    Inp in[2]; std::vector<float> ref[2][NK]; long nch[2]; d84::G mg; const auto tr = clk::now();
++    for (int s = 0; s < 2; s++) {
++        const int nb = SH[s].Kd / 32; in[s].masks(nb, SH[s].keep, SH[s].uni, mg); const size_t cb = (size_t) GT * nb * KB; nch[s] = (long)(img_b / cb);
++        for (int k = 0; k < NK; k++) if (k != K1PF) ref[s][k].resize((size_t) nch[s] * n_out(k));
++        std::atomic<long> nx{0}; const long tot = nch[s] * NK; std::vector<std::thread> th;
++        for (int i = 0; i < 4; i++) th.emplace_back([&] { pin_cpus({ 4, 5, 6, 7 }); for (long j; (j = nx.fetch_add(1)) < tot;) { const int k = (int)(j % NK); const long c = j / NK; if (k != K1PF) refer(k, in[s], img + c * cb, &ref[s][k][(size_t) c * n_out(k)]); } });
++        for (auto & t : th) t.join();
++        o.line("r92 p shape id=%s k=%d chunks=%ld rows=%ld bytes=%.0f keep=%.4f union=%.4f frac_k1=%.4f frac_zm2=%.4f mask_src=memo-34-work/overlap34-out.txt:llama2:%s refs_s=%.1f", SH[s].id, SH[s].Kd, nch[s], nch[s] * GR,
++               (double) nch[s] * cb, in[s].keep, in[s].uni, in[s].frac(K1), in[s].frac(ZM2), s ? "ffn_down" : "ffn_gate_up", secs(tr, clk::now()));
++    }
++    double sum[2][3][NK][2] = {}; int cnt[2][3][NK][2] = {};   // shape, round, kernel (parts b, c), forward / reverse: dense-equivalent GB/s
++    auto cell = [&](char part, int s, int rnd_, int pos, int half, int k, int gw) {   // one cell: kernel k on cpus 4-7 beside the GPU at width gw
++        const Shp & S = SH[s]; Gp & G = gs[s]; const Inp & I = in[s]; const size_t cb = (size_t) GT * I.nb * KB; const std::vector<float> & rf = ref[s][k == K1PF ? K1 : k]; const int no = n_out(k); const bool bad = kbad92((std::string("t") + KN[k]).c_str());
++        const char * pre = !gp || !G.ok ? "nogpu" : gw == 2 && !G.idw2 ? "gpu_identity" : G.pf[gw].trip ? "cap" : nullptr;
++        if (pre) { o.line("r92 p cell part=%c shape=%s round=%d pos=%d half=%d kern=%s gwidth=%d void=%s", part, S.id, rnd_, pos, half, KN[k], gw, pre); return; }
++        for (int att = 0; att < 2 && !hung; att++) {
++            std::atomic<long> nx{0}; double dur = 0.2 * S1, el[4] = {}; long done[4] = {}, wrong[4] = {}; std::vector<float> scr[4]; for (auto & v : scr) v.assign(no, NAN);
++            Pool P({ 4, 5, 6, 7 }, [&](int i) { const auto a = clk::now(); long n = 0, w = 0; float * o1 = scr[i].data();
++                do { const long c = nx.fetch_add(1) % nch[s]; o1[0] = o1[no - 1] = NAN; run(k, I, img + c * cb, o1, bad); w += memcmp(o1, &rf[(size_t) c * no], (size_t) no * 4) != 0; n++; el[i] = secs(a, clk::now()); } while (el[i] < dur);
++                done[i] = n; wrong[i] = w; });
++            Gpu & g = *gp; Feed88 F(g, [&](int i, H * ev) { return G.launch1(g, gw, i, S.Kd, ev); }, (int) G.rg.size(), G.nbat[gw]); F.start(); Aff aff; pin_cpus({ 0, 1, 2, 3 });
++            P.pass(); std::fill(P.offp.begin(), P.offp.end(), 0L); dur = S1; Samp sm; Therm th; Clk92 ck; rusage r0, r1; getrusage(RUSAGE_SELF, &r0); sm.start(); ck.start(); F.ph = 1; const auto a = clk::now(); P.pass(); const double tot = secs(a, clk::now());
++            F.stop(); ck.end(); sm.end(); getrusage(RUSAGE_SELF, &r1); hung |= F.hang != 0;
++            double rate = 0; long n = 0, w = 0; std::string per; for (int i = 0; i < 4; i++) { const double v = done[i] * (double) cb / el[i] / 1e9; rate += v; n += done[i]; w += wrong[i]; char b[24]; snprintf(b, sizeof b, "%s%.2f", i ? "/" : "", v); per += b; }
++            const bool pl = P.placed(); const char * vd = F.hang ? "hang" : F.trip ? "cap" : F.ge ? "err" : w || !idk[k] ? "identity" : !pl ? "placement" : "0"; const double g50 = p_of(F.dev, 0.5), fr = I.frac(k);
++            o.line("r92 p cell part=%c shape=%s round=%d pos=%d half=%d kern=%s width=%d gwidth=%d attempt=%d deq_gbs=%.3f gbs=%.3f frac=%.4f thr_deq_gbs=%s chunks=%ld wrong_chunks=%ld secs=%.3f gpu_us_p50=%.1f gpu_us_mean=%.1f gpu_n=%zu gpu_max_us=%.1f "
++                   "gpu_gbs=%.2f batch=%d %s majflt=%ld pins=%s d_thr=%s off_passes=%s id_ok=%d trip=%d hang=%d err=%d void=%s %s", part, S.id, rnd_, pos, half, KN[k], k == B1S2 || k == ZM2 ? 2 : 1, gw, att, rate, rate * fr, fr, per.c_str(), n, w, tot,
++                   g50, mean87(F.dev), F.dev.size(), F.gmax, g50 > 0 ? G.gtb / g50 / 1e3 : -1, G.nbat[gw], ck.str().c_str(), (long)(r1.ru_majflt - r0.ru_majflt), P.pinstr().c_str(), P.thrstr().c_str(), P.offstr().c_str(), !w && idk[k], F.trip, F.hang, F.ge, vd, clk46(sm, th).c_str());
++            if (!strcmp(vd, "0") && part != 'a') { sum[s][rnd_][k][half] += rate; cnt[s][rnd_][k][half]++; }
++            if (pl) break;
++        }
++    };
++    for (int s = 0; s < 2; s++) for (int pos = 0; pos < 4 && !hung; pos++) { const int w = pos == 1 || pos == 2 ? 2 : 1; cell('a', s, 0, pos, pos / 2, w == 2 ? B1S2 : B1S, w); }
++    static const int KB_[7] = { RD, B1S, K1, S16, S64, K1PF, KRD };
++    for (int r = 0; r < 3; r++) for (int s = 0; s < 2; s++) for (int pos = 0; pos < 14 && !hung; pos++) cell('b', s, r, pos, pos / 7, KB_[pos < 7 ? pos : 13 - pos], 1);
++    for (int r = 0; r < 3; r++) for (int s = 0; s < 2; s++) for (int pos = 0; pos < 4 && !hung; pos++) cell('c', s, r, pos, pos / 2, pos == 1 || pos == 2 ? ZM2 : B1S2, 2);
++    if (hung) o.line("r92 p hang block_stopped=1");
++    // ratio per round (mean of the forward and the reverse cell of each kernel), median over the rounds; -1: a pair is missing
++    auto ratio = [&](int s, int a, int b, std::string & t) { std::vector<double> v; for (int r = 0; r < 3; r++) { const auto & c = cnt[s][r]; if (c[a][0] && c[a][1] && c[b][0] && c[b][1]) v.push_back((sum[s][r][a][0] + sum[s][r][a][1]) / (sum[s][r][b][0] + sum[s][r][b][1])); }
++        t = v.empty() ? "none" : ""; for (double x : v) { char bb[16]; snprintf(bb, sizeof bb, "%s%.3f", t.empty() ? "" : "/", x); t += bb; } return d84::med(v); };
++    for (int s = 0; s < 2; s++) { std::string a, b, c, d, e; const double v16 = ratio(s, S16, K1, a), v64 = ratio(s, S64, K1, b), vp = ratio(s, K1PF, K1, c), vk = ratio(s, KRD, K1, d), vz = ratio(s, ZM2, B1S2, e);
++        o.line("r92 p sum shape=%s k1s16_over_k1=%.3f pairs=%s k1s64_over_k1=%.3f pairs64=%s k1pf4_over_k1=%.3f pairspf=%s kread16_over_k1=%.3f pairsrd=%s k1zm2_over_b1s2=%.3f pairs2=%s", SH[s].id, v16, a.c_str(), v64, b.c_str(), vp, c.c_str(), vk, d.c_str(), vz, e.c_str()); }
++    if (gp && !hung) for (auto & G : gs) G.drop(*gp);
++    if (gp) GK.release(*gp);
++    munmap(mp, img_b);
++    if (!hung) for (int cpu : { 4, 7 }) hot(o, cpu, idk);
++}
++void block(Out & o, const char * dir) {   // as r88(): the lines also go to <dir>/x4-live-r92p.txt while the block runs
++    FILE * live = nullptr; if (!o.tee && (live = fopen((std::string(dir) + "/x4-live-r92p.txt").c_str(), "w"))) o.tee = live;
++    therm(o, "r92p", "before"); cond(o);
++    Gpu g; const bool ok = g.init(); if (!ok) o.line("r92 p error=%s", g.err.c_str()); else { XC.load(g); info(g, o, "r92"); }
++    r92p(ok ? &g : nullptr, o, dir); therm(o, "r92p", "after");
++    if (live) { o.tee = nullptr; fclose(live); }
++}
++} // namespace p92

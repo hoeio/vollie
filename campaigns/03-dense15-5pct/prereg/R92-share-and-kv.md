@@ -73,3 +73,29 @@ Basis: moving rows until both engines end together saves about 0.6 of the wait, 
 - **K's kill:** the lock stays off; the next candidate must not hold pages by force.
 - **U passes:** skipping on the CPU's rows is priced on the lane, and memo-34's test 3b (skipping rule and 3-bit copy together) is opened. **U kills:** closed for good.
 - **In every case** the distance to 12 is restated from the new numbers.
+
+## 5a. Settled before the kit (lead, 2026-12-27)
+
+Code: patches 0044 ([tom-moving-share.md](../reports/r92-work/tom-moving-share.md)) and 0045 with app patch 0028 ([tom-probe-app.md](../reports/r92-work/tom-probe-app.md)). No R92 device data exists. No line of section 3 moves; where section 3 could be read in two ways, the reading is fixed here.
+
+**The moving share (section 2)**
+
+- **Steps are 128 rows, not 64**: one work group of the GPU kernel computes 128 rows. At most two steps per kind and token.
+- **The band lies at the end of each product**, so `gate+up` gives up rows of `up` first. Its size is as registered: 312 / 350 / 328 MB.
+- The first decode token after a prompt uses the upper share.
+- **Load check on the phone:** every copy is also run once at the lower limit and compared bit for bit, besides the full-size check.
+
+**Lines**
+
+- **S, class:** a GPU-slow class that counts is scored before a GPU-fast one, because S can pass or kill only there. Among several, the rule of section 3.
+- **S, value:** each run's median token (2 to 32), then the arm's median.
+- **K:** the lane counts the sampled check's faults per run, so the run's total is taken off token 1. The raw count is printed, and a note if it would change the verdict.
+- **L, pass:** at least two gated G runs in the scored class.
+- **U and U2:** three pairs per kernel and shape, each the mean of the forward and the reverse cell; median of the pairs; at least two valid pairs. Rate means whole matrices per second. K1s has memo-34's prefetch of the next block. The masks are Llama-2's measured values (kept 0.601 / 0.594, union 0.826 / 0.811, tall / wide), placed at random.
+- **A pass of U by G 64 alone** is a pass, but that form cannot be used in decode as it is: one group is larger than the CPU's part of a tensor.
+- **Void:** as written. A charger or power saving seen once voids that report. Probe and decode are separate reports.
+- **F runs with different tokens** void F on that subject, as in R90.
+
+**Pre-screen (section 2), *host*, 40 chunks at `-b 512`, shares at the lower limit, emulation / stock:** 0.99967 / 0.99989 / 0.99965. Below the 1.01 stop line, so the kit may be built.
+
+**Simulation, *estimated*:** the moving share saves 9.7 / 10.6 / 6.7 ms per token at GPU 443 MHz and settles within four tokens. The predictions of section 4 stay as written.

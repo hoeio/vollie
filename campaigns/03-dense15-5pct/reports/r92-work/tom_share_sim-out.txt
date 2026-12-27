@@ -1,0 +1,126 @@
+
+== CPU lateness read: steps cut (of 128 rows) at decode token 1.. ; ms per token in the four products (the later engine of each, stalls cut at 3 ms), fixed > moving, last 10 tokens
+Yi        443         qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443         out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        443         gu    max 18 settled after 2 swing 0  0 2 3 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+Yi        443         down  max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        443         all   119.8 > 110.1 ms per token,  9.7 saved
+Yi        840         qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         out   max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         gu    max 18 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         down  max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         all    80.2 >  80.2 ms per token,  0.0 saved
+Yi        443>840@11  qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+Yi        443>840@11  gu    max 18 settled after 2 swing 1  0 2 3 3 3 3 3 3 4 4 4 4 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  down  max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  all    80.2 >  80.0 ms per token,  0.2 saved
+Yi        840>443@11  qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840>443@11  out   max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        840>443@11  gu    max 18 settled after 3 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 1 2 3 3 3 3 3 3 3 3 3 4 4 4 4 4 4 4 4
+Yi        840>443@11  down  max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        840>443@11  all   119.8 > 110.1 ms per token,  9.7 saved
+Llama-2   443         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443         out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   443         gu    max 17 settled after 3 swing 0  0 2 3 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5
+Llama-2   443         down  max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   443         all   140.1 > 129.6 ms per token, 10.6 saved
+Llama-2   840         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840         out   max  3 settled after 0 swing 0  0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+Llama-2   840         gu    max 17 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840         down  max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840         all    94.4 >  94.1 ms per token,  0.3 saved
+Llama-2   443>840@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443>840@11  out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+Llama-2   443>840@11  gu    max 17 settled after 2 swing 1  0 2 3 4 4 4 4 4 5 5 5 5 3 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443>840@11  down  max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443>840@11  all    94.4 >  94.1 ms per token,  0.3 saved
+Llama-2   840>443@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840>443@11  out   max  3 settled after 1 swing 0  0 0 0 1 1 1 1 1 1 1 1 1 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   840>443@11  gu    max 17 settled after 4 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 4 4 4 4 4 4 4 4 4 4 4 5 5 5 5 5
+Llama-2   840>443@11  down  max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   840>443@11  all   140.1 > 129.7 ms per token, 10.5 saved
+DeepSeek  443         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443         out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+DeepSeek  443         gu    max 17 settled after 0 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+DeepSeek  443         down  max  3 settled after 1 swing 0  0 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+DeepSeek  443         all   126.9 > 120.3 ms per token,  6.7 saved
+DeepSeek  840         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840         out   max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+DeepSeek  840         gu    max 17 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840         down  max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840         all    89.0 >  88.8 ms per token,  0.2 saved
+DeepSeek  443>840@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443>840@11  out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+DeepSeek  443>840@11  gu    max 17 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443>840@11  down  max  3 settled after 1 swing 0  0 2 2 2 2 2 2 2 2 2 2 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443>840@11  all    89.0 >  88.8 ms per token,  0.2 saved
+DeepSeek  840>443@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840>443@11  out   max  3 settled after 1 swing 1  0 0 0 0 0 0 0 0 1 1 1 1 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+DeepSeek  840>443@11  gu    max 17 settled after 0 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+DeepSeek  840>443@11  down  max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+DeepSeek  840>443@11  all   126.9 > 120.3 ms per token,  6.7 saved
+
+== CPU lateness NOT readable (count rule): steps cut (of 128 rows) at decode token 1.. ; ms per token in the four products (the later engine of each, stalls cut at 3 ms), fixed > moving, last 10 tokens
+Yi        443         qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443         out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        443         gu    max 18 settled after 3 swing 0  0 1 2 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+Yi        443         down  max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        443         all   119.8 > 110.1 ms per token,  9.7 saved
+Yi        840         qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         out   max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         gu    max 18 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         down  max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840         all    80.2 >  80.2 ms per token,  0.0 saved
+Yi        443>840@11  qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  out   max  3 settled after 2 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 2 1 1 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  gu    max 18 settled after 3 swing 1  0 1 2 3 3 3 3 3 4 4 4 4 3 2 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  down  max  3 settled after 2 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 2 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        443>840@11  all    80.2 >  80.2 ms per token,  0.0 saved
+Yi        840>443@11  qkv   max  4 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Yi        840>443@11  out   max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        840>443@11  gu    max 18 settled after 3 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 1 2 3 3 3 3 3 3 3 3 3 3 3 3 4 4 4 4 4
+Yi        840>443@11  down  max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Yi        840>443@11  all   119.8 > 110.2 ms per token,  9.6 saved
+Llama-2   443         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443         out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   443         gu    max 17 settled after 3 swing 0  0 2 3 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5
+Llama-2   443         down  max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   443         all   140.1 > 129.6 ms per token, 10.6 saved
+Llama-2   840         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840         out   max  3 settled after 0 swing 0  0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+Llama-2   840         gu    max 17 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840         down  max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840         all    94.4 >  94.1 ms per token,  0.3 saved
+Llama-2   443>840@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443>840@11  out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+Llama-2   443>840@11  gu    max 17 settled after 4 swing 1  0 2 3 4 4 4 4 4 5 5 5 5 4 3 2 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443>840@11  down  max  3 settled after 2 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 2 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   443>840@11  all    94.4 >  94.1 ms per token,  0.3 saved
+Llama-2   840>443@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+Llama-2   840>443@11  out   max  3 settled after 1 swing 0  0 0 0 1 1 1 1 1 1 1 1 1 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   840>443@11  gu    max 17 settled after 4 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 4 4 4 4 4 4 4 4 4 4 4 5 5 5 5 5
+Llama-2   840>443@11  down  max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+Llama-2   840>443@11  all   140.1 > 129.7 ms per token, 10.5 saved
+DeepSeek  443         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443         out   max  3 settled after 1 swing 0  0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+DeepSeek  443         gu    max 17 settled after 0 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+DeepSeek  443         down  max  3 settled after 1 swing 0  0 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+DeepSeek  443         all   126.9 > 120.3 ms per token,  6.7 saved
+DeepSeek  840         qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840         out   max  3 settled after 0 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0
+DeepSeek  840         gu    max 17 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840         down  max  3 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840         all    89.0 >  89.0 ms per token,  0.0 saved
+DeepSeek  443>840@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443>840@11  out   max  3 settled after 2 swing 1  0 2 3 3 3 3 3 3 3 3 3 3 2 1 1 1 1 1 1 0 0 0 0 0 0 0 0 0 1 0 0
+DeepSeek  443>840@11  gu    max 17 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443>840@11  down  max  3 settled after 1 swing 0  0 2 2 2 2 2 2 2 2 2 2 2 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  443>840@11  all    89.0 >  89.0 ms per token,  0.0 saved
+DeepSeek  840>443@11  qkv   max  9 settled after 0 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+DeepSeek  840>443@11  out   max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+DeepSeek  840>443@11  gu    max 17 settled after 0 swing 1  0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1
+DeepSeek  840>443@11  down  max  3 settled after 1 swing 0  0 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+DeepSeek  840>443@11  all   126.9 > 120.3 ms per token,  6.7 saved
+
+largest swing after settling: 1 step(s)

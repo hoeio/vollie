@@ -1,0 +1,452 @@
+diff --git a/ggml/src/ggml-cpu/vollie-lane.h b/ggml/src/ggml-cpu/vollie-lane.h
+index 882f870..2715668 100644
+--- a/ggml/src/ggml-cpu/vollie-lane.h
++++ b/ggml/src/ggml-cpu/vollie-lane.h
+@@ -76,6 +76,18 @@
+ // 1 first, 2 second, 4 third, 8 fourth), canary (a product's shared output is filled with a marker when it is queued; a skipped
+ // product must leave it), bfail:<n> (the n-th batch join counts as a fault), bwrong (row 0 of the last column of every GPU batch
+ // product is made wrong after the read; the batch check must see it).
++//
++// 0044 (moving share; prereg/R92-share-and-kv.md, r92-work/tom-moving-share.md): in decode graphs a product may run only its first
++// Mr <= M rows on the GPU, from the same copy (the kernel's M stays the row stride, only the global size shrinks); the CPU does the
++// rest. One share per product kind, set between decode graphs from the last token's lateness (vl_share_set); batches and the first
++// decode graph after a batch or a new run tag use the whole copy. Rows come off the end of the product: the last member's first.
++// VOLLIE_C3_LANE_BAND    (read with SPLIT) the lower share limit is SPLIT minus this (0: none). The served pages of the rows between the
++//                        two limits are the CPU's: not dropped, in the CPU's ranges and residency, with or without ADAPT
++// VOLLIE_C3_LANE_ADAPT   read at every graph start: 1 = the shares move inside the band (0)
++// VOLLIE_C3_LANE_ADAPT_MAX most rows moved per kind and token, in units of 64 rows (4; the kernel's work-group is two units)
++// VOLLIE_C3_LANE_ADAPT_DEAD dead zone in percent of what one work-group of rows (128) moves the lateness by (75)
++// Test hook share:<seed>: with ADAPT=1 a fixed schedule instead of the control: other steps every decode graph, limits included.
++// noprof:<1|2>: the profile is never ready at a join (1), nor at the next graph's start (2).
+ #include <dlfcn.h>
+ #include <time.h>
+ #include <unistd.h>
+@@ -126,17 +138,21 @@ static struct {
+ enum { VL_OFF = 0, VL_GPU = 1, VL_EMU = 2 };
+ enum { VL_NONE = 0, VL_QUEUED, VL_LIVE, VL_DONE, VL_PEMU }; // a product's state in the current graph
+ #define VL_UNIT 64        // GPU rows per tensor: a multiple of this (the kernel's two rows per fiber, 64 fibers)
++#define VL_WG 128         // rows of one work-group of the gemv: 0044's step (fewer rows would not shorten the kernel)
+ #define VL_NU 1024        // enqueue ids in the ring (seen, spin, flag slots)
+ #define VL_MAXW 1024      // lane weights
+ #define VL_MAXP 512       // products per graph (4 per layer)
+ #define VL_MAXR 4096      // served ranges
+ struct vl_split_ent { char name[48]; float f; };
+-struct vl_wt { const void * data; const struct ggml_tensor * t; int64_t n, K, g; size_t nb1; int sub; uint8_t fp[64]; };
++struct vl_wt { const void * data; const struct ggml_tensor * t; int64_t n, K, g, lo; size_t nb1; int sub; uint8_t fp[64]; }; // 0044: rows [lo, g) may go back to the CPU
+ struct vl_copy { const void * key[3]; int nm; int64_t M, K; vl_h q, d, img; double proj_us, proj2_us; size_t bytes; float * ref; int fresh; }; // proj2: two-column launch (0043) // img NULL: freed (key, ref kept)
+ struct vl_prod {
+     // 0043: last = node of the last member; kind = 0 q+k+v, 1 output, 2 gate+up, 3 down, 4 other
+     int nm, layer, st, id, node, last, kind; struct ggml_tensor * dst[3]; const struct ggml_tensor * w[3]; int64_t g[3];
+     int64_t M, K; size_t ob; struct vl_copy * c; vl_int seq, val; vl_h ev, evc; double t_pub; float * stage[3]; // ev: flag kernel, evc: copy kernel
++    // 0044: Mr = rows the GPU runs in this graph (g[] then adds up to Mr; the copy has M), n = all rows of the members; late: the
++    // CPU ended last and the profile was not ready at the join (read at the next graph's start)
++    int64_t Mr, n; double t_arr; int late;
+ };
+ 
+ // knobs (parsed once, except mode, join and run tag: every graph)
+@@ -212,6 +228,12 @@ static int64_t vl_b_gseq; // batch lane graphs of the process (the sampled batch
+ // 0043: GPU clock (kgsl), sampled every 4th lane graph
+ static long  vl_gclk_last = -1, vl_gclk_min = -1, vl_gclk_max = -1; static double vl_gclk_sum; static int64_t vl_gclk_n; static const char * vl_gclk_src = "none";
+ 
++// 0044: moving share, per kind. st: work-groups cut; x, k, u: the last token's lateness samples (sum in steps, + = GPU last; known; CPU last but unread)
++static float vl_band; static int vl_ad_max = 4, vl_ad_dead = 75, vl_t_share = -1, vl_t_prof, vl_s_on;
++static int   vl_s_st[4], vl_s_k[5], vl_s_u[5]; static double vl_s_x[5];
++static int64_t vl_s_dg, vl_c_moves[4], vl_c_shn, vl_c_late_ok, vl_c_late_no; static double vl_c_shsum[4], vl_c_shlast[4];
++
++#define VL_CANARY 0x7fc0dead
+ static double vl_now_us(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
+ static int vl_t_hit(int pct) {
+     if (pct <= 0) { return 0; }
+@@ -231,6 +253,7 @@ static int vl_env_int(const char * k, int def) { const char * e = getenv(k); ret
+ 
+ static void vl_parse_split(void) { // at every build of the weight table: one process serves several models, each with its own share
+     const char * s = getenv("VOLLIE_C3_LANE_SPLIT");
++    const char * b = getenv("VOLLIE_C3_LANE_BAND"); vl_band = b && atof(b) > 0 ? (float) atof(b) : 0; // 0044
+     vl_split_def = 0.34f; vl_nsplit = 0;
+     if (s && *s) {
+         char tmp[512]; snprintf(tmp, sizeof tmp, "%s", s);
+@@ -253,6 +276,7 @@ static void vl_parse_once(void) {
+     vl_check_n = vl_env_int("VOLLIE_C3_LANE_CHECK", 4096) >= 0 ? vl_env_int("VOLLIE_C3_LANE_CHECK", 4096) : 4096;
+     vl_res_every = vl_env_int("VOLLIE_C3_LANE_RES_EVERY", 32);
+     vl_minavail_mb = vl_env_int("VOLLIE_C3_LANE_MINAVAIL_MB", 400);
++    vl_ad_max = vl_env_int("VOLLIE_C3_LANE_ADAPT_MAX", 4); vl_ad_dead = vl_env_int("VOLLIE_C3_LANE_ADAPT_DEAD", 75); // 0044
+     const char * k = getenv("VOLLIE_C3_LANE_KOPT"); vl_kopt_nm = k && !strcmp(k, "nm");
+     vl_emu_mode = vl_env_int("VOLLIE_C3_LANE_EMU_MODE", 2) == 1 ? 1 : 2;
+     const char * d = getenv("VOLLIE_C3_LANE_DROP"); vl_drop = !d || !*d || !strcmp(d, "cold") ? 1 : !strcmp(d, "pageout") ? 2 : 0;
+@@ -277,6 +301,8 @@ static void vl_parse_once(void) {
+             else if (!strcmp(a, "canary")) { vl_t_canary = 1; }
+             else if (!strcmp(a, "bwrong")) { vl_t_bwrong = 1; }
+             else if (!strncmp(a, "bfail:", 6)) { vl_t_bfail = atoi(a + 6); }
++            else if (!strncmp(a, "share:", 6)) { vl_t_share = atoi(a + 6); }
++            else if (!strncmp(a, "noprof:", 7)) { vl_t_prof = atoi(a + 7); }
+         }
+     }
+     fprintf(stderr, "vollie lane: knobs split=%.3f (+%d overrides) cap_us=%d spin_us=%d deadline_ms=%d check=%d drop=%d res_every=%d kopt=%s emu_mode=%d clc=%s tmp=%s test=%s\n",
+@@ -313,12 +339,15 @@ static int vl_cand(const struct ggml_tensor * dst) {
+     const struct ggml_tensor * src1 = dst->src[1];
+     return vl_wcand(dst) && src1->ne[2] == 1 && src1->ne[3] == 1 && ggml_is_contiguous(src1) && dst->nb[0] == sizeof(float) && ggml_is_contiguous(dst);
+ }
++static int vl_pm_get(const struct ggml_tensor * d);
+ // GPU rows of this op (0: not a lane op). Every thread computes the same value (the table is fixed while a graph runs).
+ static int64_t vollie_lane_rows(const struct ggml_tensor * src0, const struct ggml_tensor * src1, const struct ggml_tensor * dst) {
+     (void) src1;
+     if (!vl_graph_on || !vl_cand(dst)) { return 0; }
+     const struct vl_wt * w = vl_find(src0->data);
+-    return w && w->t == src0 ? w->g : 0;
++    if (!w || w->t != src0) { return 0; }
++    const int v = vl_np ? vl_pm_get(dst) : -1;
++    return v < 0 || (v & 3) ? w->g : vl_p[v >> 2].g[0]; // 0044: the rows this graph's product runs (> 0); a later member only has to be a lane op
+ }
+ static int vl_subnormal(const struct ggml_tensor * t, int64_t rows) { // a subnormal fp16 scale in rows [0, rows)
+     const int64_t nb = t->ne[0] / 32;
+@@ -329,9 +358,10 @@ static int vl_subnormal(const struct ggml_tensor * t, int64_t rows) { // a subno
+     return 0;
+ }
+ static const uint8_t * vl_fp_at(const struct vl_wt * w) { return (const uint8_t *) w->data + (w->g < w->n ? w->g : 0) * w->nb1; }
+-static int64_t vl_share(const struct ggml_tensor * t) {
++static int64_t vl_share(const struct ggml_tensor * t, float less) { // less: 0, or 0044's band for the lower limit
+     float f = vl_split_def;
+     for (int i = 0; i < vl_nsplit; i++) { if (strstr(t->name, vl_split[i].name)) { f = vl_split[i].f; break; } }
++    f -= less;
+     const int64_t n = t->ne[1];
+     if (f <= 0.0f) { return 0; }
+     if (f >= 1.0f) { return n / VL_UNIT * VL_UNIT == n ? n : n / VL_UNIT * VL_UNIT; }
+@@ -347,8 +377,9 @@ static int vl_weights_build(const struct ggml_cgraph * cg) {
+         if (vl_nwt == VL_MAXW) { fprintf(stderr, "vollie lane: more than %d lane weights, the rest stay on the CPU\n", VL_MAXW); break; }
+         const struct ggml_tensor * t = d->src[0];
+         struct vl_wt * w = &vl_wts[vl_nwt];
+-        w->data = t->data; w->t = t; w->n = t->ne[1]; w->K = t->ne[0]; w->nb1 = t->nb[1]; w->g = vl_share(t); w->sub = 0;
++        w->data = t->data; w->t = t; w->n = t->ne[1]; w->K = t->ne[0]; w->nb1 = t->nb[1]; w->g = vl_share(t, 0); w->sub = 0;
+         if (w->g && vl_subnormal(t, w->g)) { w->sub = 1; w->g = 0; nsub++; }
++        w->lo = w->g;
+         memcpy(w->fp, vl_fp_at(w), sizeof w->fp);
+         int h = vl_hslot(t->data); while (vl_hash[h]) { h = (h + 1) % (2 * VL_MAXW); }
+         vl_hash[h] = ++vl_nwt;
+@@ -408,7 +439,7 @@ static void vl_ranges_build(const struct ggml_cgraph * cg) {
+             for (int k = 0; k < vl_nrg && !seen; k++) { seen = vl_rg[k].a == (const char *) t->data; } // a tensor's first range starts at its data
+             if (seen || vl_nrg + 2 > VL_MAXR) { continue; }
+             const struct vl_wt * w = vl_find(t->data);
+-            const size_t gb = w && w->t == t ? (size_t) w->g * w->nb1 : 0, nb = ggml_nbytes(t);
++            const size_t gb = w && w->t == t ? (size_t) w->lo * w->nb1 : 0, nb = ggml_nbytes(t); // 0044: the band's rows are the CPU's
+             if (gb) { vl_rg[vl_nrg++] = (struct vl_rng) { (const char *) t->data, gb, 1 }; }
+             if (nb > gb) { vl_rg[vl_nrg++] = (struct vl_rng) { (const char *) t->data + gb, nb - gb, 0 }; }
+         }
+@@ -519,12 +550,18 @@ static void vl_counters_line(const char * why) {
+                       (long long) vl_k_prod[k], kn[k], (long long) vl_k_miss[k], kn[k], (long long) vl_k_glast[k], kn[k], (long long) vl_k_clast[k], kn[k],
+                       vl_k_glast[k] ? vl_k_glate[k] / vl_k_glast[k] : -1.0, kn[k], vl_k_clast_n[k] ? vl_k_clate[k] / vl_k_clast_n[k] : -1.0);
+     }
++    char s[700]; int ns = 0; // 0044: GPU rows run / all rows of the kind, over the decode graphs; moves between two of them
++    for (int k = 0; k < 4; k++) {
++        ns += snprintf(s + ns, sizeof s - ns, " %s_share_mean=%.4f %s_share_last=%.4f %s_moves=%lld", kn[k], vl_c_shn ? vl_c_shsum[k] / vl_c_shn : -1.0,
++                       kn[k], vl_c_shn ? vl_c_shlast[k] : -1.0, kn[k], (long long) vl_c_moves[k]);
++    }
+     fprintf(stderr, "vollie lane kinds run=%s end=%s%s skipped=%lld skip_wrote=%lld discarded=%lld b_graphs=%lld b_prod=%lld b_emu=%lld b_cols=%lld b_launches=%lld "
+             "b_subs=%lld b_gpu_us=%.0f b_wait_us=%.0f b_faults=%lld b_checked=%lld b_check_mis=%lld b_check_us=%.0f gpu_mhz=%ld gpu_mhz_min=%ld gpu_mhz_max=%ld "
+-            "gpu_mhz_mean=%.0f gpu_mhz_n=%lld gpu_mhz_src=%s\n", vl_run[0] ? vl_run : "-", why, b, (long long) vl_c_skipped, (long long) vl_c_skipwrote,
++            "gpu_mhz_mean=%.0f gpu_mhz_n=%lld gpu_mhz_src=%s adapt=%d%s late_read=%lld late_unread=%lld\n", vl_run[0] ? vl_run : "-", why, b, (long long) vl_c_skipped, (long long) vl_c_skipwrote,
+             (long long) vl_c_discard, (long long) vl_b_graphs, (long long) vl_b_prod, (long long) vl_b_emu, (long long) vl_b_cols, (long long) vl_b_launch,
+             (long long) vl_b_subs, vl_b_gpu_us, vl_b_wait_us, (long long) vl_b_faults, (long long) vl_b_check, (long long) vl_b_check_mis, vl_b_check_us,
+-            vl_gclk_last, vl_gclk_min, vl_gclk_max, vl_gclk_n ? vl_gclk_sum / vl_gclk_n : -1.0, (long long) vl_gclk_n, vl_gclk_src);
++            vl_gclk_last, vl_gclk_min, vl_gclk_max, vl_gclk_n ? vl_gclk_sum / vl_gclk_n : -1.0, (long long) vl_gclk_n, vl_gclk_src,
++            vl_s_on, s, (long long) vl_c_late_ok, (long long) vl_c_late_no);
+ }
+ static void vl_gclk_sample(void) { // the probe's fallback (r35): the first readable of kgsl gpuclk (Hz), devfreq/cur_freq (Hz), clock_mhz (MHz)
+     static const struct { const char * f; long div; } N[3] = { { "/sys/class/kgsl/kgsl-3d0/gpuclk", 1000000 },
+@@ -549,6 +586,7 @@ static void vl_counters_reset(void) {
+     memset(vl_k_prod, 0, sizeof vl_k_prod); memset(vl_k_miss, 0, sizeof vl_k_miss); memset(vl_k_glast, 0, sizeof vl_k_glast); memset(vl_k_clast, 0, sizeof vl_k_clast);
+     memset(vl_k_clast_n, 0, sizeof vl_k_clast_n); memset(vl_k_glate, 0, sizeof vl_k_glate); memset(vl_k_clate, 0, sizeof vl_k_clate);
+     vl_c_skipped = vl_c_skipwrote = vl_c_discard = 0;
++    memset(vl_c_moves, 0, sizeof vl_c_moves); memset(vl_c_shsum, 0, sizeof vl_c_shsum); vl_c_shn = vl_c_late_ok = vl_c_late_no = 0;
+     vl_b_graphs = vl_b_prod = vl_b_emu = vl_b_launch = vl_b_subs = vl_b_cols = vl_b_check = vl_b_check_mis = vl_b_faults = 0; vl_b_gpu_us = vl_b_wait_us = vl_b_check_us = 0;
+     vl_gclk_last = vl_gclk_min = vl_gclk_max = -1; vl_gclk_sum = 0; vl_gclk_n = 0;
+ }
+@@ -774,7 +812,8 @@ static vl_int vl_enq_flag(int M, int ob, int slot, int val, int bad, vl_h * ev)
+ }
+ // upstream's arguments and sizes (ggml_cl_mul_mat_q4_0_f32_adreno, ne1 == 1), output at int offset ob of shared memory;
+ // 0043: the work items return at once unless shared int skip_slot holds want (skip_slot < 0: no test)
+-static vl_int vl_enq_gemv(const struct vl_copy * c, size_t ob, int skip_slot, vl_int want, vl_h * ev) {
++// 0044: Mr <= M rows (M, or a multiple of VL_WG): M stays the kernel's row stride (and its bound, never reached), the global size is the count
++static vl_int vl_enq_gemv(const struct vl_copy * c, int64_t Mr, size_t ob, int skip_slot, vl_int want, vl_h * ev) {
+     const uint64_t z = 0, od = (uint64_t) ob * 4; const int kk = (int) c->K, mm = (int) c->M, one = 1; vl_int e = 0;
+     e |= vl_cl.SetKernelArg(vl_kgemv, 0, sizeof(vl_h), &c->img); e |= vl_cl.SetKernelArg(vl_kgemv, 1, sizeof(vl_h), &c->d);
+     e |= vl_cl.SetKernelArg(vl_kgemv, 2, sizeof(vl_h), &vl_ximg); e |= vl_cl.SetKernelArg(vl_kgemv, 3, 8, &z); e |= vl_shm_arg(vl_kgemv, 4);
+@@ -783,7 +822,7 @@ static vl_int vl_enq_gemv(const struct vl_copy * c, size_t ob, int skip_slot, vl
+     e |= vl_cl.SetKernelArg(vl_kgemv, 11, 4, &mm); e |= vl_cl.SetKernelArg(vl_kgemv, 12, 4, &one); e |= vl_cl.SetKernelArg(vl_kgemv, 13, 4, &one);
+     e |= vl_cl.SetKernelArg(vl_kgemv, 14, 4, &one); e |= vl_cl.SetKernelArg(vl_kgemv, 15, 4, &skip_slot); e |= vl_cl.SetKernelArg(vl_kgemv, 16, 4, &want);
+     if (e) { return e; }
+-    const size_t gws[3] = { (size_t) ((mm / 2 + 63) / 64) * 64, 4, 1 }, lws[3] = { 64, 4, 1 };
++    const size_t gws[3] = { (size_t) ((Mr / 2 + 63) / 64) * 64, 4, 1 }, lws[3] = { 64, 4, 1 };
+     return vl_cl.EnqueueNDRangeKernel(vl_q, vl_kgemv, 3, NULL, gws, lws, 0, NULL, ev);
+ }
+ // 0043, batches: the two- (k = vl_kw2) or one-column (vl_kw1) kernel on copy c, input columns from texel x0 of vl_bximg (XS texels
+@@ -1007,11 +1046,107 @@ static void vl_plan(const struct ggml_cgraph * cg) {
+     }
+     for (int p = 0; p < vl_np; p++) {
+         struct vl_prod * Q = &vl_p[p];
++        Q->Mr = Q->M; for (int m = 0; m < Q->nm; m++) { Q->n += Q->w[m]->ne[1]; } // 0044: the whole copy unless vl_share_set cuts it
+         Q->c = vl_gpu == 1 ? vl_copy_find(Q) : NULL;
+         if (Q->c && vl_OUT + Q->ob + Q->M > vl_shn) { Q->c = NULL; } // no room in shared memory: emulated
+     }
+     vl_cur = 0; vl_qend = 0;
+ }
++// ---- 0044: the band and the moving share
++// Lower limits: a product's band (the sum of its members' shares between SPLIT - BAND and SPLIT) lies at the end of its rows, so it
++// is taken from the last member first, as a cut of the product is. Before the ranges are built.
++static void vl_band_set(const struct ggml_cgraph * cg) {
++    if (vl_band <= 0) { return; }
++    vl_plan(cg);
++    int64_t rows = 0; double mb = 0;
++    for (int p = 0; p < vl_np; p++) {
++        const struct vl_prod * P = &vl_p[p]; int64_t cut = 0;
++        for (int m = 0; m < P->nm; m++) { cut += P->g[m] - vl_share(P->w[m], vl_band); }
++        for (int m = P->nm - 1; m >= 0; m--) {
++            struct vl_wt * w = vl_find(P->w[m]->data); const int64_t c = cut < P->g[m] ? cut : P->g[m];
++            w->lo = P->g[m] - c; cut -= c; rows += c; mb += (double) c * w->nb1 / 1e6;
++        }
++    }
++    fprintf(stderr, "vollie lane: band=%.3f: %lld rows (%.1f MB) of the GPU's share keep their served pages for the CPU; adapt_max=%d adapt_dead=%d\n",
++            (double) vl_band, (long long) rows, mb, vl_ad_max, vl_ad_dead);
++}
++// One lateness sample of a product that did not miss: late us (+ the GPU ended last, - the CPU), gpu_us its time on the GPU. In steps:
++// one work-group of rows moved to the CPU changes the lateness by its time on the GPU plus its time on the CPU.
++static void vl_sample(const struct vl_prod * P, double late, double gpu_us) {
++    const double e = P->n > P->Mr ? VL_WG * (gpu_us / P->Mr + (P->t_arr - P->t_pub) / (P->n - P->Mr)) : 0, mx = vl_ad_max / 2.0;
++    if (e <= 0) { return; }
++    const double x = late / e;
++    vl_s_x[P->kind] += x > mx ? mx : x < -mx ? -mx : x; vl_s_k[P->kind]++; // clamped: one descheduled join does not move a kind
++}
++static double vl_prod_us(const struct vl_prod * P) { // copy start to flag end on the GPU's clock; -1: not (yet) known. Never waits
++    uint64_t a = 0, b = 0;
++    if (!P->evc || !P->ev || vl_cl.GetEventProfilingInfo(P->evc, 0x1282, 8, &a, NULL) || vl_cl.GetEventProfilingInfo(P->ev, 0x1283, 8, &b, NULL) || b <= a) { return -1; }
++    return (b - a) * 1e-3;
++}
++static void vl_cpu_last(const struct vl_prod * P, double gpu_us) { // by how much: thread 0's arrival minus (publish + the GPU's time)
++    double l = P->t_arr - (P->t_pub + gpu_us); if (l < 0) { l = 0; }
++    vl_k_clate[P->kind] += l; vl_k_clast_n[P->kind]++; vl_sample(P, -l, gpu_us);
++}
++static void vl_late_read(void) { // between graphs: the profiles that were not ready at their joins (at most two calls per product)
++    for (int p = 0; p < vl_np; p++) {
++        struct vl_prod * P = &vl_p[p];
++        if (!P->late) { continue; }
++        P->late = 0;
++        const double us = vl_gpu == 1 && vl_t_prof < 2 ? vl_prod_us(P) : -1;
++        if (us >= 0) { vl_cpu_last(P, us); vl_c_late_ok++; } else { vl_s_u[P->kind]++; vl_c_late_no++; }
++        vl_rel_ev(P);
++    }
++}
++static int64_t vl_rows_at(const struct vl_prod * P, int st, int * mx) { // rows after st steps; *mx: the steps this product has
++    int64_t cut = 0; // the rows at its end whose served pages the CPU keeps
++    for (int m = P->nm - 1; m >= 0; m--) { const struct vl_wt * w = vl_find(P->w[m]->data); cut += P->g[m] - w->lo; if (w->lo) { break; } }
++    int64_t lo = (P->M - cut + VL_WG - 1) / VL_WG * VL_WG; if (lo < VL_WG) { lo = VL_WG; }
++    const int64_t top = (P->M - 1) / VL_WG * VL_WG; // step 1: the largest multiple below M
++    *mx = top < lo ? 0 : (int) ((top - lo) / VL_WG) + 1;
++    if (st > *mx) { st = *mx; }
++    return st ? top - (int64_t) (st - 1) * VL_WG : P->M;
++}
++// At the end of every graph's start (all copies built, nothing queued yet): the steps of each kind, then the rows of each product.
++// start: first decode graph of a run or after a batch.
++static void vl_share_set(int decode, int start) {
++    const char * e = getenv("VOLLIE_C3_LANE_ADAPT");
++    vl_s_on = e && atoi(e) > 0;
++    int mx[4] = { 0 }; int64_t rn[4] = { 0 }, rr[4] = { 0 };
++    for (int p = 0; p < vl_np; p++) { int m; if (vl_p[p].kind < 4) { vl_rows_at(&vl_p[p], 0, &m); if (m > mx[vl_p[p].kind]) { mx[vl_p[p].kind] = m; } } }
++    if (!decode || start) { vl_s_dg = 0; }
++    const int cap = vl_ad_max / 2 > 1 ? vl_ad_max / 2 : 1;
++    for (int k = 0; k < 4; k++) {
++        int st = decode && vl_s_on && !start ? vl_s_st[k] : 0;
++        if (decode && vl_s_on && vl_t_share >= 0) { // test hook: a fixed schedule, the same in the GPU and the emulation arm
++            const uint32_t h = (uint32_t) (vl_s_dg * 4 + k + 1 + vl_t_share * 7919) * 2654435761u; // Knuth's hash
++            st = (h >> 30) == 0 ? 0 : (h >> 30) == 1 ? mx[k] : (int) ((h >> 8) % (uint32_t) (mx[k] + 1));
++        } else if (decode && vl_s_on && !start) {
++            const int n = vl_s_k[k], u = vl_s_u[k];
++            if (u > 3 * n) { st--; } // the CPU ended last on most products, by an unknown time: one step back
++            else if (n) { // an unread sample counts as the mean of the read ones with the other sign (the read ones alone are the GPU's)
++                const double x = vl_s_x[k] / n * (n - u) / (n + u); const int d = (int) lround(x);
++                if (fabs(x) * 100 >= vl_ad_dead) { st += d > cap ? cap : d < -cap ? -cap : d; }
++            }
++        }
++        st = st < 0 ? 0 : st > mx[k] ? mx[k] : st;
++        if (decode && !start && st != vl_s_st[k]) { vl_c_moves[k]++; }
++        vl_s_st[k] = st;
++    }
++    memset(vl_s_x, 0, sizeof vl_s_x); memset(vl_s_k, 0, sizeof vl_s_k); memset(vl_s_u, 0, sizeof vl_s_u);
++    if (!decode) { return; }
++    vl_s_dg++;
++    for (int p = 0; p < vl_np; p++) {
++        struct vl_prod * P = &vl_p[p]; int m;
++        if (P->kind > 3) { continue; }
++        P->Mr = vl_rows_at(P, vl_s_st[P->kind], &m);
++        int64_t cut = P->M - P->Mr;
++        for (m = P->nm - 1; m >= 0 && cut; m--) { const int64_t c = cut < P->g[m] ? cut : P->g[m]; P->g[m] -= c; cut -= c; }
++        rn[P->kind] += P->n; rr[P->kind] += P->Mr;
++    }
++    vl_c_shn++;
++    for (int k = 0; k < 4; k++) { vl_c_shlast[k] = rn[k] ? (double) rr[k] / rn[k] : 0; vl_c_shsum[k] += vl_c_shlast[k]; }
++}
++
+ // Every thread at a lane op: the planned product this op starts (NULL: a single op outside any plan), or VL_SKIP for a later
+ // member (its rows were made at the product's first op; thread 0 copies them from the stage, vollie_lane_unstage).
+ #define VL_SKIP ((const struct vl_prod *) 1)
+@@ -1140,7 +1275,7 @@ static int vl_copies_add(long * mis_out, long * rows_out) {
+         P->c = c;
+     }
+     const double tv = vl_now_us();
+-    float * x = (float *) malloc((size_t) vl_kmax * 4), * y = NULL; long mis = 0, rows = 0;
++    float * x = (float *) malloc((size_t) vl_kmax * 4), * y = NULL; long mis = 0, rows = 0, srows = 0;
+     for (int64_t i = 0; i < vl_kmax; i++) { x[i] = (float) (((i * 2654435761u) >> 8) % 2001) / 1000.0f - 1.0f; }
+     for (int p = 0; p < vl_np && !code; p++) {
+         struct vl_prod * P = &vl_p[p]; struct vl_copy * c = vl_copy_find(P);
+@@ -1149,7 +1284,7 @@ static int vl_copies_add(long * mis_out, long * rows_out) {
+         vl_publish_input(x, c->K, ++vl_seq);
+         const int id = vl_newid(); vl_h ev = NULL, evg = NULL;
+         e = vl_enq_copy((int) c->K, (int) (vl_SEEN + id), vl_seq, -1, NULL);
+-        if (!e) { e = vl_enq_gemv(c, vl_OUT + P->ob, (int) (vl_SEEN + id), vl_seq, &evg); }
++        if (!e) { e = vl_enq_gemv(c, c->M, vl_OUT + P->ob, (int) (vl_SEEN + id), vl_seq, &evg); }
+         if (!e) { e = vl_enq_flag((int) c->M, (int) (vl_OUT + P->ob), (int) (vl_FLAG + id), ++vl_gen, 0, &ev); }
+         if (!e) { e = vl_cl.Flush(vl_q); }
+         if (e || !ev || vl_ev_wait(ev, 2000)) { fprintf(stderr, "vollie lane: identity run of %s failed (%d)\n", P->w[0]->name, e); code = 3; break; }
+@@ -1169,6 +1304,20 @@ static int vl_copies_add(long * mis_out, long * rows_out) {
+             memcpy(c->ref, vl_shp(vl_OUT + P->ob), (size_t) c->M * 4);
+             for (int64_t r = 0; r < c->M; r++) { bad += memcmp(&y[r], &c->ref[r], 4) != 0; }
+         }
++        int mx; const int64_t Mr = vl_rows_at(P, 1 << 20, &mx);
++        if (!bad && mx) { // 0044: the shortened kernel at the lower limit: the same rows bit for bit, nothing written after them
++            volatile vl_int * o = &vl_sh[vl_OUT + P->ob]; for (int64_t i = 0; i < c->M; i++) { o[i] = VL_CANARY; }
++            vl_publish_input(x, c->K, ++vl_seq); const int is = vl_newid(); vl_h es = NULL;
++            e = vl_enq_copy((int) c->K, (int) (vl_SEEN + is), vl_seq, -1, NULL);
++            if (!e) { e = vl_enq_gemv(c, Mr, vl_OUT + P->ob, (int) (vl_SEEN + is), vl_seq, NULL); }
++            if (!e) { e = vl_enq_flag((int) Mr, (int) (vl_OUT + P->ob), (int) (vl_FLAG + is), ++vl_gen, 0, &es); }
++            if (!e) { e = vl_cl.Flush(vl_q); }
++            if (e || !es || vl_ev_wait(es, 2000)) { fprintf(stderr, "vollie lane: short identity run of %s failed (%d)\n", P->w[0]->name, e); code = 3; break; }
++            vl_cl.ReleaseEvent(es);
++            const float * q = (const float *) vl_shp(vl_OUT + P->ob);
++            for (int64_t i = 0; i < c->M; i++) { bad += i < Mr ? memcmp(&q[i], &c->ref[i], 4) != 0 : o[i] != VL_CANARY; }
++            srows += Mr;
++        }
+         mis += bad; rows += c->M;
+         if (c->proj_us * 1.5 + 60 > vl_cap_us) { fprintf(stderr, "vollie lane: %s projects %.0f us, over the cap\n", P->w[0]->name, c->proj_us); code = 4; }
+         if (bad) { code = 5; }
+@@ -1179,6 +1328,7 @@ static int vl_copies_add(long * mis_out, long * rows_out) {
+     if (nb || rows) {
+         fprintf(stderr, "vollie lane: copies built: %d (%.1f MB live) in %.1f ms; verified %ld rows (%d against the stored reference, %d against the emulation) in %.1f ms: %ld differ, code %d\n",
+                 nb, vl_copy_mb, (tv - t0) / 1e3, rows, nref, nb - nref, (vl_now_us() - tv) / 1e3, mis, code);
++        if (srows) { fprintf(stderr, "vollie lane: shortened runs at the lower share limit: %ld rows verified (their misses are in the line above)\n", srows); }
+         fprintf(stderr, "vollie lane: batch kernels %s: %ld rows checked in all copies so far (two columns and one column), %ld differ\n",
+                 vl_bgpu == 1 ? "on" : "off", vl_b_id_rows, vl_b_id_mis);
+     }
+@@ -1242,6 +1392,7 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+     const char * j = getenv("VOLLIE_C3_LANE_JOIN"), * rt = getenv("VOLLIE_C3_LANE_RUN");
+     char run[128]; snprintf(run, sizeof run, "%s", rt ? rt : "");
+     const int on = m != VL_OFF && !vl_broken;
++    vl_late_read(); // 0044: the last graph's profiles, before its run's counters are printed
+     if (vl_prev_on && (!on || strcmp(run, vl_run))) { // the previous run ends here
+         vl_counters_line(on ? "tag" : "off"); if (vl_nrg) { vl_res_line("end"); }
+         vl_counters_reset();
+@@ -1271,6 +1422,7 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+         if (vl_nwt) { fprintf(stderr, "vollie lane: lane weights changed (model reloaded): rebuilding\n"); }
+         if (vl_gpu == 1 && vl_ncopy) { vl_copies_release("model changed", 0); }
+         vl_weights_build(cg);
++        vl_band_set(cg);
+         vl_ranges_build(cg);
+         if (m == VL_GPU && vl_gpu >= 0) {
+             if (vl_gpu_build(cg) < 0) { vl_prev_on = 0; return; }
+@@ -1300,7 +1452,7 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+     if (vl_sh && vl_np && vl_qend > vl_cur) { __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); } // left over from an aborted graph
+     for (int p = 0; p < vl_np; p++) { if (vl_p[p].ev || vl_p[p].evc) { vl_rel_ev(&vl_p[p]); } }
+     vl_plan(cg); // every mode: the emulation arm runs the same products, their GPU rows through 0006
+-    if (m != VL_GPU || vl_gpu != 1) { vl_dec_mark(dec_start); return; }
++    if (m != VL_GPU || vl_gpu != 1) { vl_share_set(decode, dec_start); vl_dec_mark(dec_start); return; }
+     int miss = 0;
+     for (int p = 0; p < vl_np; p++) { miss += !vl_p[p].c && vl_p[p].K <= vl_kmax && vl_p[p].ob + vl_p[p].M <= vl_out_cap && vl_ncopy < VL_MAXP && !vl_copy_find(&vl_p[p]); }
+     if (miss) { // products first met in this graph: their copies now (between tokens; no worker runs)
+@@ -1314,12 +1466,14 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+         vl_plan(cg);
+     }
+     if (drop_now && vl_gpu == 1) { vl_drop_gpu_pages(); } // after any copy build (it read the GPU's served rows); 0043: not after a batch
++    vl_share_set(decode, dec_start);
+     vl_dec_mark(dec_start);
+ }
+ 
+ // The CPU backend is freed (llama_free): the copies go (bounded wait for the queue), and the weight table and served ranges are
+ // forgotten, so that nothing reads or advises the old model's pages later. The next lane graph builds everything again.
+ static void vollie_lane_ctx_free(void) {
++    vl_late_read();
+     if (vl_prev_on) { vl_counters_line("free"); if (vl_nrg) { vl_res_line("end"); } vl_counters_reset(); vl_prev_on = 0; } // the run ends here
+     if (!vl_nwt && !vl_ncopy) { return; }
+     if (vl_gpu == 1 && vl_ncopy) { vl_copies_release("context freed", 0); }
+@@ -1331,7 +1485,6 @@ static int vl_gpu_dead(const char * why, const struct vl_prod * P, int code) {
+     fprintf(stderr, "vollie lane: %s (%d) on %s: GPU off for this process, rows emulated\n", why, code, P ? P->w[0]->name : "-");
+     return -1;
+ }
+-#define VL_CANARY 0x7fc0dead
+ static int vl_queue_layer(int p) {
+     const int L = vl_p[p].layer;
+     while (p < vl_np && vl_p[p].layer == L && vl_p[p].c) {
+@@ -1347,8 +1500,8 @@ static int vl_queue_layer(int p) {
+             if (vl_t_canary) { for (int64_t i = 0; i < P->M; i++) { vl_sh[vl_OUT + P->ob + i] = VL_CANARY; } __atomic_thread_fence(__ATOMIC_SEQ_CST); }
+             r = vl_enq_spin(P->seq, vl_epoch, vl_spin_polls, (int) (vl_SPIN + P->id));
+             if (!r) { r = vl_enq_copy((int) P->K, (int) (vl_SEEN + P->id), P->seq, (int) (vl_SPIN + P->id), &P->evc); }
+-            if (!r) { r = vl_enq_gemv(P->c, vl_OUT + P->ob, (int) (vl_SEEN + P->id), P->seq, NULL); }
+-            if (!r) { r = vl_enq_flag((int) P->M, (int) (vl_OUT + P->ob), (int) (vl_FLAG + P->id), P->val, vl_t_hit(vl_t_wrong), &P->ev); }
++            if (!r) { r = vl_enq_gemv(P->c, P->Mr, vl_OUT + P->ob, (int) (vl_SEEN + P->id), P->seq, NULL); }
++            if (!r) { r = vl_enq_flag((int) P->Mr, (int) (vl_OUT + P->ob), (int) (vl_FLAG + P->id), P->val, vl_t_hit(vl_t_wrong), &P->ev); }
+             if (!r) { P->st = VL_QUEUED; }
+         }
+         if (!r) { r = vl_cl.Flush(vl_q); vl_c_subs++; }
+@@ -1361,8 +1514,8 @@ static int vl_queue_layer(int p) {
+ static int vl_launch_one(struct vl_prod * P) { // a launched join: [copy gemv flag], its own submission (the input is published)
+     P->id = vl_newid(); P->val = ++vl_gen; P->ev = P->evc = NULL;
+     vl_int r = vl_enq_copy((int) P->K, (int) (vl_SEEN + P->id), P->seq, -1, &P->evc);
+-    if (!r) { r = vl_enq_gemv(P->c, vl_OUT + P->ob, (int) (vl_SEEN + P->id), P->seq, NULL); }
+-    if (!r) { r = vl_enq_flag((int) P->M, (int) (vl_OUT + P->ob), (int) (vl_FLAG + P->id), P->val, vl_t_hit(vl_t_wrong), &P->ev); }
++    if (!r) { r = vl_enq_gemv(P->c, P->Mr, vl_OUT + P->ob, (int) (vl_SEEN + P->id), P->seq, NULL); }
++    if (!r) { r = vl_enq_flag((int) P->Mr, (int) (vl_OUT + P->ob), (int) (vl_FLAG + P->id), P->val, vl_t_hit(vl_t_wrong), &P->ev); }
+     if (!r) { r = vl_cl.Flush(vl_q); vl_c_subs++; }
+     if (r) { vl_c_err++; return vl_gpu_dead("enqueue error", P, r); }
+     P->st = VL_LIVE;
+@@ -1564,7 +1717,7 @@ static void vollie_lane_join(const struct ggml_tensor * dst) {
+     if (P->st != VL_LIVE) { return; } // emulated: every thread did its share
+     if (vl_graph_batch) { vl_batch_join(P); return; } // 0043
+     if (vl_gpu != 1) { vl_emu_product(P); P->st = VL_DONE; return; } // the GPU died while this product was in flight
+-    const double t_arr = vl_now_us(); const int64_t tail0 = vl_c_tail; int missed = 0; // 0043: which engine ended last, and by how much
++    const double t_arr = P->t_arr = vl_now_us(); const int64_t tail0 = vl_c_tail; int missed = 0; // 0043: which engine ended last, and by how much
+     int hit = vl_poll(P);
+     if (hit && vl_flag_ok == 1 && vl_graph_join_flag) {
+         const int sp = __atomic_load_n(&vl_sh[vl_SPIN + P->id], __ATOMIC_ACQUIRE), seen = __atomic_load_n(&vl_sh[vl_SEEN + P->id], __ATOMIC_ACQUIRE);
+@@ -1589,24 +1742,26 @@ static void vollie_lane_join(const struct ggml_tensor * dst) {
+     }
+     double gpu_us = -1;
+     if (hit && P->evc && P->ev) { // the cap after the fact: copy start to flag end of this product, on the GPU's clock
+-        uint64_t a = 0, b = 0;
+-        const int ok = !vl_cl.GetEventProfilingInfo(P->evc, 0x1282, 8, &a, NULL) && !vl_cl.GetEventProfilingInfo(P->ev, 0x1283, 8, &b, NULL) && b > a;
+-        if (ok) { gpu_us = (b - a) * 1e-3; }
+-        if ((ok && (b - a) * 1e-3 > vl_cap_us) || (vl_t_cap >= 0 && vl_c_gpu - 1 == vl_t_cap)) {
+-            vl_c_trip++; hit = vl_gpu_dead("a product ran over the cap", P, (int) ((b - a) / 1000)) + 1; // its rows emulated too
++        gpu_us = vl_t_prof ? -1 : vl_prod_us(P);
++        if (gpu_us > vl_cap_us || (vl_t_cap >= 0 && vl_c_gpu - 1 == vl_t_cap)) {
++            vl_c_trip++; hit = vl_gpu_dead("a product ran over the cap", P, (int) gpu_us) + 1; // its rows emulated too
+         }
+     }
+     if (hit) { // 0043: per kind. Flag up when thread 0 came (no miss): the CPU ended last, by its arrival minus (publish + the
+-               // product's copy-to-flag time on the GPU's clock); else the GPU ended last, by the host's wait
++               // product's copy-to-flag time on the GPU's clock; 0044: read at the next graph's start if not ready here); else the GPU ended last, by the host's wait
+         const int k = P->kind; const double now = vl_now_us();
+         vl_k_prod[k]++; vl_k_miss[k] += missed;
+         if (!missed && vl_c_tail > tail0) {
+             vl_k_clast[k]++;
+-            if (gpu_us >= 0) { const double l = t_arr - (P->t_pub + gpu_us); vl_k_clate[k] += l > 0 ? l : 0; vl_k_clast_n[k]++; }
+-        } else { vl_k_glast[k]++; vl_k_glate[k] += now - t_arr; }
++            if (gpu_us >= 0) { vl_cpu_last(P, gpu_us); } else { P->late = 1; }
++        } else { vl_k_glast[k]++; vl_k_glate[k] += now - t_arr; if (!missed) { vl_sample(P, now - t_arr, now - P->t_pub); } }
++        if (vl_t_canary) { // test (0044): the rows after Mr were not written
++            int w = 0; for (int64_t i = P->Mr; i < P->M && !w && vl_flag_ok == 1 && vl_graph_join_flag; i++) { w = vl_sh[vl_OUT + P->ob + i] != VL_CANARY; }
++            vl_c_skipwrote += w;
++        }
+     }
+-    if (hit) { vl_rel_ev(P); }
+-    P->ev = P->evc = NULL; // after a fault the events are leaked with everything else the GPU may still touch
++    if (hit && !P->late) { vl_rel_ev(P); }
++    if (!P->late) { P->ev = P->evc = NULL; } // after a fault the events are leaked with everything else the GPU may still touch
+     if (!hit) { vl_emu_product(P); P->st = VL_DONE; return; }
+     const float * out = (const float *) vl_shp(vl_OUT + P->ob);
+     for (int m = 0, off = 0; m < P->nm; off += (int) P->g[m], m++) { memcpy(vl_out_of(P, m), out + off, (size_t) P->g[m] * 4); }
