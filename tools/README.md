@@ -113,6 +113,7 @@ mix. Its own [README](q3k_kernel/README.md) explains it; `bench.out` is the outp
 | `c3_probe_parse.py <report.json>` | tabulates a c3 probe report (kits r29 onward: D2/D3, R72 rows, R74 x3, R75 x4 blocks) | [R76 result](../campaigns/03-dense15-5pct/reports/R76-result.md) |
 | `c3_decode_parse.py <report.json>` | tabulates a kit r39/r42 decode report (R73 onward): conditions, load path, runs, residency, clocks, per-token split | [R73](../campaigns/03-dense15-5pct/prereg/R73-choice-a-stock-decode-device.md) |
 | `c3_residency_parse.py <report.json>` | tabulates a kit r41 residency report (R78: rest curves, touch on/off, recovery arms, mlock probe); `--selftest` | [R78 result](../campaigns/03-dense15-5pct/reports/R78-result.md) |
+| `c3_r89_parse.py`, `c3_r90_parse.py`, `c3_r92_parse.py` `<report.json>` | score rounds R89, R90 and R92 against their pre-registered lines (CPU + GPU lane against today's decode); `--selftest` | [prereg/](../campaigns/03-dense15-5pct/prereg/) |
 
 ## App build
 

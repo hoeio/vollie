@@ -1634,3 +1634,4 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 - **Still open for the owner:** tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`).
 
 | 2026-12-27 | 174 (lead) | R92 pre-registered (`75e9f3e`), code pushed (`a878670`), kit r58 built and checked; waiting for the upload and the phone run. |
+| 2026-12-27 | 175 (lead) | Kit r58 uploaded, tags `prereg-R90` to `prereg-R92` on origin; root, campaigns and tools READMEs brought to R90, memo-34 and R92 (waiting for the phone run). |
