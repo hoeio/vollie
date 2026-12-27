@@ -1620,3 +1620,8 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Waiting for the owner:** go-ahead for R92 (share round, with memo-34's skipping probe in the same kit); tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`); delivery and phone run of R91.
 
 | 2026-12-27 | 172 (lead) | R90 scored: lane repaired and faster on all three, L no pass and no kill, M fail, P pass; R92 proposed, not started. |
+
+**Update 2026-12-27 (lead, log row 173): R91 is scored** ([R91 result](reports/R91-result.md)). Campaign 1's Vollie against stock in one session: 22.89 against 17.21 tok/s, R = 1.331 (*device*), all 24 runs valid. Faster is confirmed; the factor of about 2.2 does not hold, and README and docs/campaign-1.md carry a dated correction.
+**Waiting for the owner:** go-ahead for R92; tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`).
+
+| 2026-12-27 | 173 (lead) | R91 scored: Vollie 1 is 1.33 times stock in one session; README corrected. |

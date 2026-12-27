@@ -16,7 +16,7 @@ and never rewritten.
 
 | # | goal | result |
 |---|---|---|
-| 1 | 20 tok/s on one 7B mixture-of-experts file (Granite-4.0-H-Tiny), perplexity budget +2 % | **Met.** Median **20.51 tok/s** against 9.4 for stock llama.cpp, measured on a different day (*device*, R49 and R25). Not reproduced on a later day (11.46 on 2026-11-14, R57), see [Honest limits](#honest-limits). [Full write-up](docs/campaign-1.md) |
+| 1 | 20 tok/s on one 7B mixture-of-experts file (Granite-4.0-H-Tiny), perplexity budget +2 % | **Met.** Median **20.51 tok/s** (*device*, R49). *Correction 2026-12-27:* the 9.4 for stock llama.cpp once shown beside it came from another day (R25), so the factor of about 2.2 does not hold. Measured in one session, interleaved: Vollie **22.89** against stock **17.21** tok/s, **1.33 times** (*device*, [R91](campaigns/03-dense15-5pct/reports/R91-result.md)). Speed depends on the phone's state (11.46 on 2026-11-14, R57), see [Honest limits](#honest-limits). [Full write-up](docs/campaign-1.md) |
 | 2 | 25 tok/s on a 7B-class model, budget +5 % | **Met on OLMoE-1B-7B, not on Granite.** OLMoE median **27.21 tok/s** (*device*, R70) against 23.68 for stock under the same conditions (R71); Granite 23.21. Closed 2026-11-21. [CAMPAIGN.md](campaigns/02-25toks-5pct/CAMPAIGN.md) |
 | 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research; the goal is not met.** Best measured decode 7.55 / 6.44 / 6.53 tok/s (*device*, R86). No known combination of methods reaches 12 on all three (*estimated*). [Where it stands](#campaign-3-in-brief) |
 

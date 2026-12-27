@@ -4,6 +4,10 @@ This page keeps campaign 1's full write-up, moved here from the repository's fro
 unchanged apart from link paths. Campaign 1 is done and frozen at commit `686f17d`; for campaigns 2 and 3 see
 [campaigns/](../campaigns/README.md).
 
+> **Correction 2026-12-27:** the comparison with stock on this page (9.4 against 20.51 tok/s) uses numbers from
+> different days. In one session, interleaved, Vollie 1 measured 22.89 and stock 17.21 tok/s, a factor of **1.33**
+> (*device*, [R91](../campaigns/03-dense15-5pct/reports/R91-result.md)). The text and chart below are left as written.
+
 - **Device:** Samsung Galaxy Z Flip 3 (Snapdragon 888: 1x Cortex-X1 + 3x A78 + 4x A55, 8 GB).
 - **Model:** Granite-4.0-H-Tiny abliterated (7B mixture-of-experts, 64 experts, Mamba-2 hybrid), one frozen
   GGUF ([recipe and sha256](../models/granite-4.0-h-tiny-d6-e6.md); weights on Hugging Face in
