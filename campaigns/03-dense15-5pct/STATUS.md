@@ -1625,3 +1625,12 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 **Waiting for the owner:** go-ahead for R92; tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`).
 
 | 2026-12-27 | 173 (lead) | R91 scored: Vollie 1 is 1.33 times stock in one session; README corrected. |
+
+**Update 2026-12-27 (lead, log row 174): R92 is pre-registered and its kit r58 is built** ([prereg](prereg/R92-share-and-kv.md), hashes and run steps in section 6). No device data yet.
+- **Arms:** T (today), F (R90's lane), G (F + a GPU share that follows the GPU's speed + the KV kept in memory). The repaired skipping kernel is timed first (memo-34 tests 2 and 2b).
+- **Cause of the slow first token (R90 data):** 11 of 24 Llama-2 and DeepSeek runs had more than 5,000 major faults there. Ten are most likely swap-ins of the prompt's KV; one T run read 935 MB of the model file back.
+- **Not a road to 12 by itself:** about 7.9 / 7.2 / 6.9 tok/s in the slow clock state (*estimated*).
+- **Next:** upload r58 to the kit repository (needs the owner's write token), owner tags `prereg-R92` on the commit that adds section 6, owner runs it (about 2 to 2.5 h, battery 90 % or more, charger out throughout), then `tools/c3_r92_parse.py`.
+- **Still open for the owner:** tags `prereg-R90` (`4137ca7`) and `prereg-R91` (`c78f5ae`).
+
+| 2026-12-27 | 174 (lead) | R92 pre-registered (`75e9f3e`), code pushed (`a878670`), kit r58 built and checked; waiting for the upload and the phone run. |

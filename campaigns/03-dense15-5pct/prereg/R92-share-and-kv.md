@@ -99,3 +99,35 @@ Code: patches 0044 ([tom-moving-share.md](../reports/r92-work/tom-moving-share.m
 **Pre-screen (section 2), *host*, 40 chunks at `-b 512`, shares at the lower limit, emulation / stock:** 0.99967 / 0.99989 / 0.99965. Below the 1.01 stop line, so the kit may be built.
 
 **Simulation, *estimated*:** the moving share saves 9.7 / 10.6 / 6.7 ms per token at GPU 443 MHz and settles within four tokens. The predictions of section 4 stay as written.
+
+## 6. Build under test
+
+Built by the lead on 2026-12-27 with `tools/c2_build_kit.sh`; the script checked the tree against the patch series file by file. Sections 1 to 5a were pushed before the build (commit `a878670`).
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r58.apk` (1.58.0+58, 17,158,870 B) | `3558dd132aba59f1d451b709d68c405d404aef23123f9c5dc777a3d22e178b88` |
+| `BUILD-r58.txt` | `a0c8c78ef45be52e2bba2d1984864e47cca646c79e01fb9a35d3df517ab3e752` |
+| `libggml-cpu-android_armv8.2_2.so` (r57's series + 0044) | `e61ddab08f578650f741d87d318b1e6c21788ff0ec14e7f5c009f6faa9127d2b` |
+| `libllama.so` (r57's series + 0045) | `743c6565530977fe462dac0a7816c4c6c7dcc10ca05989d019855990ff3bcaf5` |
+| patch 0044 | `ec943b3731c192ffe2238ee79df5cc8984d03f5dc249900d5f8cb8780c62b280` |
+| patch 0045 | `91b05b9672ef158d80dc3b2a04dad5c95a14e734257bbaa9ee860d2a03bfb99d` |
+| app patch 0028 | `a36abced68310d3e653221d0fc3b762cf63bae2d50343ad03f6b7e8f9273f6e0` |
+
+**Checked (*host*), on the final patches:**
+
+- Lane off: per-chunk perplexity of all three subjects at `-b 512`, `-ub 32` and `-ub 1` is unchanged (9 of 9, 2 chunks each).
+- Band 0 and share fixed, and band 0.10 and share fixed: same logits as r57's lane.
+- Moving share by a fixed schedule: GPU = emulation per chunk at `-ub 1` on all three. By the real control: 45,120 products checked against the emulation, 0 mismatches.
+- T F G G F T in one process: T and F repeat bit for bit.
+- The load check of the shortened kernel: 0 of about 1.36 million rows differ; three errors put in on purpose were all caught.
+- Probe: 136 of 136 cells valid with short cells; a broken kernel voids only its own cells.
+- Finished APK: only the manifest, `kit_build.json`, `libapp.so` and the two libraries above differ from r57. Same signing certificate, so it installs over r57. One run button and one save button, both R92. No token inside.
+
+**Not checked, only the phone can show it:** the shortened kernel on the Adreno, the control on real lateness, whether the CPU's lateness can be read, the KV lock's effect, residency with 0.3 GB more, heat, clocks and speed. The kit has never run on a phone.
+
+**Run steps for the owner:**
+
+1. Install the APK over r57 (do not uninstall; the models stay). Charge to 90 % or more, **then unplug the charger and keep it out until the round has ended**: plugging it in once, even between two runs, voids the report. Power saving off, phone cool, other apps closed.
+2. Research page, choose the session label, press **Run R92**. Keep the screen on and do not touch the phone: about 2 to 2.5 hours (*estimated*). The kernel probe runs first, then a cooling wait of up to 10 minutes, then the decode.
+3. Press **Save R92 results** and send **both** JSON files (`vollie-c3probe-r58-…` and `vollie-research-r58-…`), also from a stopped round.
