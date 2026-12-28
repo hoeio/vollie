@@ -1644,3 +1644,11 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 - **Waiting for the owner:** go-ahead for that repeat.
 
 | 2026-12-28 | 176 (lead) | R92 scored: CPU column skipping closed for good (U, U2 kill); share, KV lock and lane lines not measured (GPU switched off, copies not freed); repeat with a repaired kit proposed. |
+
+**Update 2026-12-28 (lead, log row 177): R93 is pre-registered and its kit r59 is built** ([prereg](prereg/R93-lane-decode-repeat.md), hashes and run steps in section 7). No device data yet.
+- **What it is:** R92's decode part again (T, F, G on all three subjects), without the kernel probe. F no longer holds the band, so S asks whether G's whole package pays.
+- **Repairs:** up to three slow GPU submissions per run no longer end the lane; a dead GPU's copies are freed; the kit waits for a cool phone and stops itself on a collapse.
+- **Found while building:** the band was read once per model load, so with F first G's share could not have moved. Fixed in patch 0046 before the build.
+- **Next:** upload r59 to the kit repository (needs the owner's write token), owner tags `prereg-R93` on the commit that adds section 7, owner runs it (about 2 h after cooling, battery 80 % or more, charger out throughout), then `tools/c3_r93_parse.py`.
+
+| 2026-12-28 | 177 (lead) | R93 pre-registered (`bffc475`), code pushed (`d7d0b51`), kit r59 built and checked; waiting for the upload and the phone run. |

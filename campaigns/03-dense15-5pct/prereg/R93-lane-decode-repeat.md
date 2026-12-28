@@ -84,3 +84,34 @@ No line, prediction or kill rule moves here.
 6. **Classes:** hot runs count for no speed line (S, LF, LG); they still count for K. LF and LG each choose their CPU class on their own.
 7. **K** is read as in R92: at least four usable G runs per subject, at most one of them over 200 faults.
 8. The scorer is `tools/c3_r93_parse.py`, with a self-test on made-up reports. Run on R92's report it reads the same runs and finds nothing to score, as R92-result says.
+
+## 7. Build under test
+
+Built by the lead on 2026-12-28 with `tools/c2_build_kit.sh`; the script checked the tree against the patch series file by file. Sections 1 to 6 were pushed before the build (commit `d7d0b51`).
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r59.apk` (1.59.0+59, 17,146,086 B) | `ff76cdab317e066f98852d11b1e94f72317e861879c0b2db052b54eace995b86` |
+| `BUILD-r59.txt` | `d3221270d135aa61f679f630ddfcbfc221d1023588335345faf3ce609dee4e9d` |
+| `libggml-cpu-android_armv8.2_2.so` (r58's series + 0046) | `22422ed48bd8bd9e037bfc145bad36605e8b71c5887ae3c677ac5359e8ad64e7` |
+| `libllama.so` (same source and section sizes as r58; the bytes differ because the build folder's name is in its messages) | `ee3ca478e2e8fa18fe01073ba214dcb9486f753aefce21bce4a5ea7ea33be08c` |
+| patch 0046 | `ebfac853dc993c2591714a567bfad03bc588cd052599d6380758f8eeebf33627` |
+| app patch 0029 | `edd9cf3f6f7b4c3c866eae61e1f91ad4424187ce73de7cfcab12f925bae2f964` |
+
+**Checked (*host*), on the final patches:**
+
+- Lane off: per-chunk perplexity of all three subjects at `-b 512`, `-ub 32` and `-ub 1` is unchanged from r58 (9 of 9, 2 chunks each).
+- T F G G F T in one process, F without the band, on all three subjects: every run's logits equal r58's lane. G's share moves.
+- Two slow submissions, put in on purpose: the GPU stays on, both are counted, the output is unchanged. A fourth one switches it off (small test model).
+- GPU switched off in the first F run, as in R92: all copies freed (1,415 / 1,721 / 1,510 MB), and every later run still equals r58's.
+- The load check of the shortened kernel runs at the first G primer of each subject: 0 rows differ.
+- App: 53 unit tests pass, among them the start rule, the stop rule on the very line R92 printed, and the run list.
+- Finished APK: only the manifest, `kit_build.json`, `libapp.so` and the two libraries above differ from r58. Same signing certificate, so it installs over r58. One run button and one save button, both R93. No token inside.
+
+**Not checked, only the phone can show it:** the cooling wait, the stop rule in a real run, how often slow submissions happen, heat, clocks and speed. The kit has never run on a phone.
+
+**Run steps for the owner:**
+
+1. Install the APK over r58 (do not uninstall; the models stay). Charge to 85 % or more, **then unplug the charger and keep it out until the round has ended**. Power saving off, other apps closed, phone in a cool place and out of its case.
+2. Research page, choose the session label, press **Run R93**. The kit waits until the battery is at 30 °C or less, up to 60 minutes; then it runs for about 2 hours (*estimated*). Keep the app in front and do not touch the phone.
+3. Press **Save R93 results** and send the one JSON file (`vollie-research-r59-…`), also from a round the kit stopped. If the kit says that the phone was not cool in time, nothing ran: let it cool and press again.
