@@ -530,3 +530,9 @@ with the stored reference, with a canary after its rows; a difference turns the 
 On 0042; applies with or without 0044. Adds `src/llama-vollie-r92p.h` and five lines in `src/llama-vollie-probe.cpp`. sha256 `91b05b9672ef158d80dc3b2a04dad5c95a14e734257bbaa9ee860d2a03bfb99d` (2026-12-27).
 `VOLLIE_C3_R92P=1` with `VOLLIE_PROBE`: R92's kernel probe (memo-34 tests 2 and 2b), K1s and the union kernel beside the GPU. *Host* checks only. Details:
 `campaigns/03-dense15-5pct/reports/r92-work/tom-probe-app.md`.
+
+## 0046-lane-slow-submission.patch: one slow GPU submission does not end the lane (off unless `VOLLIE_C3_LANE_SLOW` is set)
+
+On 0044. Changes only `vollie-lane.h`. sha256 `ebfac853dc993c2591714a567bfad03bc588cd052599d6380758f8eeebf33627` (2026-12-28). `VOLLIE_C3_LANE_SLOW=<n>`: up to n submissions or products per run may run over
+the cap if they completed; their rows are kept and counted (`slow=`, `slow_max_us=`). Two repairs without a knob, both only with the lane on: with the GPU off for the process its copies are freed at the next graph's start
+(R92 kept 1.4 GB until the end), and `VOLLIE_C3_LANE_BAND` is read at every lane graph instead of once per load; the first band of a load rebuilds the copies, so that 0044's check of the shortened runs is made. Numerics: none changed. *Host* checks only.

@@ -1,0 +1,181 @@
+diff --git a/ggml/src/ggml-cpu/vollie-lane.h b/ggml/src/ggml-cpu/vollie-lane.h
+index 2715668f80a9af4795d7866474f8b8816b9bbcb6..495b7c6e53beea81669a7319d91d7e3eeb80aa81 100644
+--- a/ggml/src/ggml-cpu/vollie-lane.h
++++ b/ggml/src/ggml-cpu/vollie-lane.h
+@@ -81,13 +81,22 @@
+ // Mr <= M rows on the GPU, from the same copy (the kernel's M stays the row stride, only the global size shrinks); the CPU does the
+ // rest. One share per product kind, set between decode graphs from the last token's lateness (vl_share_set); batches and the first
+ // decode graph after a batch or a new run tag use the whole copy. Rows come off the end of the product: the last member's first.
+-// VOLLIE_C3_LANE_BAND    (read with SPLIT) the lower share limit is SPLIT minus this (0: none). The served pages of the rows between the
++// VOLLIE_C3_LANE_BAND    (read with SPLIT; 0046: at every lane graph) the lower share limit is SPLIT minus this (0: none). The served pages of the rows between the
+ //                        two limits are the CPU's: not dropped, in the CPU's ranges and residency, with or without ADAPT
+ // VOLLIE_C3_LANE_ADAPT   read at every graph start: 1 = the shares move inside the band (0)
+ // VOLLIE_C3_LANE_ADAPT_MAX most rows moved per kind and token, in units of 64 rows (4; the kernel's work-group is two units)
+ // VOLLIE_C3_LANE_ADAPT_DEAD dead zone in percent of what one work-group of rows (128) moves the lateness by (75)
+ // Test hook share:<seed>: with ADAPT=1 a fixed schedule instead of the control: other steps every decode graph, limits included.
+ // noprof:<1|2>: the profile is never ready at a join (1), nor at the next graph's start (2).
++//
++// 0046 (R93; prereg/R93-lane-decode-repeat.md): VOLLIE_C3_LANE_SLOW (read once, 0 = as before): so many submissions or products per run
++// may run over the cap when their events completed without an error; their rows are kept and counted (slow=, slow_max_us=). The next one
++// turns the GPU off. With the GPU off for the process, its copies are freed at the next graph's start or when the lane ends, once the
++// queue is idle (at most three tries); before, they stayed until the process ended (R92: 1.4 GB).
++// VOLLIE_C3_LANE_BAND is now read at every lane graph: when it changes within one load (R93: F without, G with the band), the limits, the
++// ranges file and the drop of the GPU's served pages are renewed; the weights stay. 0044 read it once per load. The first band of a load
++// also rebuilds the copies, because 0044's check of the shortened runs (every copy at its lower limit) belongs to the build.
++// Test hook slow:<n>: the first n submissions or products of the process count as over the cap.
+ #include <dlfcn.h>
+ #include <time.h>
+ #include <unistd.h>
+@@ -233,6 +242,10 @@ static float vl_band; static int vl_ad_max = 4, vl_ad_dead = 75, vl_t_share = -1
+ static int   vl_s_st[4], vl_s_k[5], vl_s_u[5]; static double vl_s_x[5];
+ static int64_t vl_s_dg, vl_c_moves[4], vl_c_shn, vl_c_late_ok, vl_c_late_no; static double vl_c_shsum[4], vl_c_shlast[4];
+ 
++// 0046: submissions over the cap that are kept, per run
++static int   vl_slow_ok, vl_t_slow, vl_lo_seen; // vl_lo_seen: this load's copies were rebuilt once for the band's check
++static int64_t vl_c_slow; static double vl_c_slow_us;
++
+ #define VL_CANARY 0x7fc0dead
+ static double vl_now_us(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e6 + t.tv_nsec / 1e3; }
+ static int vl_t_hit(int pct) {
+@@ -251,9 +264,10 @@ static long vl_kv(const char * file, const char * key) { // Linux /proc fields i
+ static void vl_faults(long * maj, long * mnr) { struct rusage u; getrusage(RUSAGE_SELF, &u); *maj = u.ru_majflt; *mnr = u.ru_minflt; }
+ static int vl_env_int(const char * k, int def) { const char * e = getenv(k); return e && *e ? atoi(e) : def; }
+ 
++static float vl_band_env(void) { const char * b = getenv("VOLLIE_C3_LANE_BAND"); return b && atof(b) > 0 ? (float) atof(b) : 0; }
+ static void vl_parse_split(void) { // at every build of the weight table: one process serves several models, each with its own share
+     const char * s = getenv("VOLLIE_C3_LANE_SPLIT");
+-    const char * b = getenv("VOLLIE_C3_LANE_BAND"); vl_band = b && atof(b) > 0 ? (float) atof(b) : 0; // 0044
++    vl_band = vl_band_env(); // 0044
+     vl_split_def = 0.34f; vl_nsplit = 0;
+     if (s && *s) {
+         char tmp[512]; snprintf(tmp, sizeof tmp, "%s", s);
+@@ -276,6 +290,7 @@ static void vl_parse_once(void) {
+     vl_check_n = vl_env_int("VOLLIE_C3_LANE_CHECK", 4096) >= 0 ? vl_env_int("VOLLIE_C3_LANE_CHECK", 4096) : 4096;
+     vl_res_every = vl_env_int("VOLLIE_C3_LANE_RES_EVERY", 32);
+     vl_minavail_mb = vl_env_int("VOLLIE_C3_LANE_MINAVAIL_MB", 400);
++    vl_slow_ok = vl_env_int("VOLLIE_C3_LANE_SLOW", 0); // 0046
+     vl_ad_max = vl_env_int("VOLLIE_C3_LANE_ADAPT_MAX", 4); vl_ad_dead = vl_env_int("VOLLIE_C3_LANE_ADAPT_DEAD", 75); // 0044
+     const char * k = getenv("VOLLIE_C3_LANE_KOPT"); vl_kopt_nm = k && !strcmp(k, "nm");
+     vl_emu_mode = vl_env_int("VOLLIE_C3_LANE_EMU_MODE", 2) == 1 ? 1 : 2;
+@@ -303,6 +318,7 @@ static void vl_parse_once(void) {
+             else if (!strncmp(a, "bfail:", 6)) { vl_t_bfail = atoi(a + 6); }
+             else if (!strncmp(a, "share:", 6)) { vl_t_share = atoi(a + 6); }
+             else if (!strncmp(a, "noprof:", 7)) { vl_t_prof = atoi(a + 7); }
++            else if (!strncmp(a, "slow:", 5)) { vl_t_slow = atoi(a + 5); }
+         }
+     }
+     fprintf(stderr, "vollie lane: knobs split=%.3f (+%d overrides) cap_us=%d spin_us=%d deadline_ms=%d check=%d drop=%d res_every=%d kopt=%s emu_mode=%d clc=%s tmp=%s test=%s\n",
+@@ -368,7 +384,7 @@ static int64_t vl_share(const struct ggml_tensor * t, float less) { // less: 0,
+     return ((int64_t) (f * (float) n)) / VL_UNIT * VL_UNIT;
+ }
+ static int vl_weights_build(const struct ggml_cgraph * cg) {
+-    vl_nwt = 0; memset(vl_hash, 0, sizeof vl_hash); vl_parse_split();
++    vl_nwt = 0; memset(vl_hash, 0, sizeof vl_hash); vl_parse_split(); vl_lo_seen = 0;
+     int nsub = 0, nrep = 0;
+     for (int i = 0; i < cg->n_nodes; i++) {
+         const struct ggml_tensor * d = cg->nodes[i];
+@@ -557,11 +573,11 @@ static void vl_counters_line(const char * why) {
+     }
+     fprintf(stderr, "vollie lane kinds run=%s end=%s%s skipped=%lld skip_wrote=%lld discarded=%lld b_graphs=%lld b_prod=%lld b_emu=%lld b_cols=%lld b_launches=%lld "
+             "b_subs=%lld b_gpu_us=%.0f b_wait_us=%.0f b_faults=%lld b_checked=%lld b_check_mis=%lld b_check_us=%.0f gpu_mhz=%ld gpu_mhz_min=%ld gpu_mhz_max=%ld "
+-            "gpu_mhz_mean=%.0f gpu_mhz_n=%lld gpu_mhz_src=%s adapt=%d%s late_read=%lld late_unread=%lld\n", vl_run[0] ? vl_run : "-", why, b, (long long) vl_c_skipped, (long long) vl_c_skipwrote,
++            "gpu_mhz_mean=%.0f gpu_mhz_n=%lld gpu_mhz_src=%s adapt=%d%s late_read=%lld late_unread=%lld slow=%lld slow_max_us=%.0f\n", vl_run[0] ? vl_run : "-", why, b, (long long) vl_c_skipped, (long long) vl_c_skipwrote,
+             (long long) vl_c_discard, (long long) vl_b_graphs, (long long) vl_b_prod, (long long) vl_b_emu, (long long) vl_b_cols, (long long) vl_b_launch,
+             (long long) vl_b_subs, vl_b_gpu_us, vl_b_wait_us, (long long) vl_b_faults, (long long) vl_b_check, (long long) vl_b_check_mis, vl_b_check_us,
+             vl_gclk_last, vl_gclk_min, vl_gclk_max, vl_gclk_n ? vl_gclk_sum / vl_gclk_n : -1.0, (long long) vl_gclk_n, vl_gclk_src,
+-            vl_s_on, s, (long long) vl_c_late_ok, (long long) vl_c_late_no);
++            vl_s_on, s, (long long) vl_c_late_ok, (long long) vl_c_late_no, (long long) vl_c_slow, vl_c_slow_us);
+ }
+ static void vl_gclk_sample(void) { // the probe's fallback (r35): the first readable of kgsl gpuclk (Hz), devfreq/cur_freq (Hz), clock_mhz (MHz)
+     static const struct { const char * f; long div; } N[3] = { { "/sys/class/kgsl/kgsl-3d0/gpuclk", 1000000 },
+@@ -586,7 +602,7 @@ static void vl_counters_reset(void) {
+     memset(vl_k_prod, 0, sizeof vl_k_prod); memset(vl_k_miss, 0, sizeof vl_k_miss); memset(vl_k_glast, 0, sizeof vl_k_glast); memset(vl_k_clast, 0, sizeof vl_k_clast);
+     memset(vl_k_clast_n, 0, sizeof vl_k_clast_n); memset(vl_k_glate, 0, sizeof vl_k_glate); memset(vl_k_clate, 0, sizeof vl_k_clate);
+     vl_c_skipped = vl_c_skipwrote = vl_c_discard = 0;
+-    memset(vl_c_moves, 0, sizeof vl_c_moves); memset(vl_c_shsum, 0, sizeof vl_c_shsum); vl_c_shn = vl_c_late_ok = vl_c_late_no = 0;
++    memset(vl_c_moves, 0, sizeof vl_c_moves); memset(vl_c_shsum, 0, sizeof vl_c_shsum); vl_c_shn = vl_c_late_ok = vl_c_late_no = 0; vl_c_slow = 0; vl_c_slow_us = 0;
+     vl_b_graphs = vl_b_prod = vl_b_emu = vl_b_launch = vl_b_subs = vl_b_cols = vl_b_check = vl_b_check_mis = vl_b_faults = 0; vl_b_gpu_us = vl_b_wait_us = vl_b_check_us = 0;
+     vl_gclk_last = vl_gclk_min = vl_gclk_max = -1; vl_gclk_sum = 0; vl_gclk_n = 0;
+ }
+@@ -974,6 +990,12 @@ static int vl_copies_release(const char * why, int keep_refs) {
+     return 0;
+ }
+ 
++// 0046: the GPU was turned off for the process with copies still live. Between graphs, thread 0.
++static void vl_copies_release_dead(void) {
++    static int tries;
++    if (vl_gpu < 0 && vl_copy_mb > 0 && tries < 3) { tries++; vl_copies_release("GPU off", 1); }
++}
++
+ // ---- plan of one graph: products in node order
+ static int vl_overlap(const struct ggml_tensor * a, const struct ggml_tensor * b) {
+     if (!a || !b || !a->data || !b->data) { return 0; }
+@@ -1399,6 +1421,7 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+     }
+     if (!on) { // arm T (or the lane broke): no copies may stay while a stock run is timed (R89 settled)
+         if (vl_gpu == 1 && vl_copy_mb > 0) { vl_copies_release("lane off", 1); }
++        vl_copies_release_dead();
+         if (vl_prev_on) { vl_touch_gpu_pages(); }
+         vl_prev_on = 0; return;
+     }
+@@ -1449,8 +1472,16 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+     if ((vl_lane_graphs & 3) == 0) { vl_gclk_sample(); }
+     if (vl_res_every > 0 && vl_lane_graphs % vl_res_every == 0 && vl_nrg) { vl_res_line("every"); }
+     if (m != VL_GPU && vl_gpu == 1 && vl_copy_mb > 0) { vl_copies_release("lane emulated", 1); }
++    vl_copies_release_dead();
+     if (vl_sh && vl_np && vl_qend > vl_cur) { __atomic_store_n(&vl_sh[16], ++vl_epoch, __ATOMIC_RELEASE); } // left over from an aborted graph
+     for (int p = 0; p < vl_np; p++) { if (vl_p[p].ev || vl_p[p].evc) { vl_rel_ev(&vl_p[p]); } }
++    if (vl_band != vl_band_env()) { // 0046: another arm of the same load
++        fprintf(stderr, "vollie lane: band %.3f -> %.3f: limits and ranges renewed\n", (double) vl_band, (double) vl_band_env());
++        vl_band = vl_band_env();
++        if (vl_band > 0 && !vl_lo_seen++ && vl_gpu == 1 && vl_copy_mb > 0) { vl_copies_release("band", 1); } // rebuilt below, with the check
++        for (int i = 0; i < vl_nwt; i++) { vl_wts[i].lo = vl_wts[i].g; }
++        vl_band_set(cg); vl_ranges_build(cg); vl_export_ranges(); drop_now = 1;
++    }
+     vl_plan(cg); // every mode: the emulation arm runs the same products, their GPU rows through 0006
+     if (m != VL_GPU || vl_gpu != 1) { vl_share_set(decode, dec_start); vl_dec_mark(dec_start); return; }
+     int miss = 0;
+@@ -1477,6 +1508,7 @@ static void vollie_lane_ctx_free(void) {
+     if (vl_prev_on) { vl_counters_line("free"); if (vl_nrg) { vl_res_line("end"); } vl_counters_reset(); vl_prev_on = 0; } // the run ends here
+     if (!vl_nwt && !vl_ncopy) { return; }
+     if (vl_gpu == 1 && vl_ncopy) { vl_copies_release("context freed", 0); }
++    vl_copies_release_dead();
+     vl_nrg = 0; vl_nwt = 0; memset(vl_hash, 0, sizeof vl_hash); vl_np = 0; memset(vl_pm_key, 0, sizeof vl_pm_key);
+ }
+ // ---- submissions (flag joins): products [p, end of p's layer) packed under the cap, then the next layer; two layers ahead
+@@ -1485,6 +1517,14 @@ static int vl_gpu_dead(const char * why, const struct vl_prod * P, int code) {
+     fprintf(stderr, "vollie lane: %s (%d) on %s: GPU off for this process, rows emulated\n", why, code, P ? P->w[0]->name : "-");
+     return -1;
+ }
++// 0046: a submission or product that completed, us on the GPU's clock: 1 = over the cap and one too many (the GPU goes off)
++static int vl_over_cap(double us) {
++    if (vl_t_slow > 0) { vl_t_slow--; } else if (us <= vl_cap_us) { return 0; }
++    vl_c_trip++;
++    if (vl_c_slow >= vl_slow_ok) { return 1; }
++    vl_c_slow++; if (us > vl_c_slow_us) { vl_c_slow_us = us; }
++    return 0;
++}
+ static int vl_queue_layer(int p) {
+     const int L = vl_p[p].layer;
+     while (p < vl_np && vl_p[p].layer == L && vl_p[p].c) {
+@@ -1576,7 +1616,7 @@ static void vl_batch_join(struct vl_prod * P) {
+         uint64_t a = 0, b = 0; vl_h l = vl_bev[s + 1] ? vl_bev[s + 1] : vl_bev[s];
+         if (!vl_cl.GetEventProfilingInfo(vl_bev[s], 0x1282, 8, &a, NULL) && !vl_cl.GetEventProfilingInfo(l, 0x1283, 8, &b, NULL) && b > a) {
+             vl_b_gpu_us += (b - a) * 1e-3;
+-            if ((b - a) * 1e-3 > vl_cap_us) { why = "a batch submission ran over the cap"; code = (int) ((b - a) / 1000); vl_c_trip++; }
++            if (vl_over_cap((b - a) * 1e-3)) { why = "a batch submission ran over the cap"; code = (int) ((b - a) / 1000); }
+         }
+     }
+     if (why) { // the events and the read target are kept with everything else the GPU may still touch
+@@ -1743,9 +1783,8 @@ static void vollie_lane_join(const struct ggml_tensor * dst) {
+     double gpu_us = -1;
+     if (hit && P->evc && P->ev) { // the cap after the fact: copy start to flag end of this product, on the GPU's clock
+         gpu_us = vl_t_prof ? -1 : vl_prod_us(P);
+-        if (gpu_us > vl_cap_us || (vl_t_cap >= 0 && vl_c_gpu - 1 == vl_t_cap)) {
+-            vl_c_trip++; hit = vl_gpu_dead("a product ran over the cap", P, (int) gpu_us) + 1; // its rows emulated too
+-        }
++        const int trip_test = vl_t_cap >= 0 && vl_c_gpu - 1 == vl_t_cap; vl_c_trip += trip_test;
++        if (trip_test || (gpu_us >= 0 && vl_over_cap(gpu_us))) { hit = vl_gpu_dead("a product ran over the cap", P, (int) gpu_us) + 1; } // its rows emulated too
+     }
+     if (hit) { // 0043: per kind. Flag up when thread 0 came (no miss): the CPU ended last, by its arrival minus (publish + the
+                // product's copy-to-flag time on the GPU's clock; 0044: read at the next graph's start if not ready here); else the GPU ended last, by the host's wait

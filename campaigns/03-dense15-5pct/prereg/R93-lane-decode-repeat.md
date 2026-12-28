@@ -70,3 +70,17 @@ Basis: R90's equal-clock T ÷ F of 1.09 / 1.13 / 1.16; R92's Yi values; R90's Ll
 - **K's kill:** the lock stays off; the next candidate must not hold pages by force. **K passes while S kills:** the lock goes to F without the band.
 - **The kit stops the round:** the subjects finished before the stop are scored; the cause goes into the result. There is no second repeat without a new decision of the owner.
 - **In every case** the distance to 12 is restated.
+
+## 6. Settled 2026-12-28, after the code and before the kit was built (no R93 data exists)
+
+No line, prediction or kill rule moves here.
+
+1. **Correction to section 2, item 1:** a wrong row does not switch the GPU off. As in R92 it voids that run, and by section 3 the arm on that subject. A missed deadline, an error and a lost flag do switch it off at once.
+2. **The band is now read at every lane graph.** Until now the runtime read it once per model load. With F first and without a band, G would have kept "no band" and its share could not have moved. The change renews the row limits, the page ranges and the page drop in the unscored primer; the weights stay (patch 0046).
+   The first G primer of each model also rebuilds the GPU copies once (about 6 s in R92, *device*). That runs the load check of the shortened kernel, which Llama-2 and DeepSeek have never had on the phone.
+3. **A slow submission** is one prompt submission or one decode product whose GPU time is over 16 ms. The limit of three is per run; primers count for themselves. The counter is `slow=`, with the longest time in `slow_max_us=`.
+4. **Stop rule:** "the GPU went off" is checked after every run, primers and warm-ups included. "Below 1 tok/s" is checked on gated runs only. All three model files are hashed after a stop.
+5. **Start rule:** read every 10 seconds. An unreadable battery temperature is not cool. Charger and battery level are checked again when the wait ends.
+6. **Classes:** hot runs count for no speed line (S, LF, LG); they still count for K. LF and LG each choose their CPU class on their own.
+7. **K** is read as in R92: at least four usable G runs per subject, at most one of them over 200 faults.
+8. The scorer is `tools/c3_r93_parse.py`, with a self-test on made-up reports. Run on R92's report it reads the same runs and finds nothing to score, as R92-result says.
