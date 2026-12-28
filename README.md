@@ -72,8 +72,8 @@ Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and th
   1.103 / 1.083 / 1.231, because the phone's clock changed between runs). It did not pass its line, and its quality gate has not run, so it is not a campaign result ([R90](campaigns/03-dense15-5pct/reports/R90-result.md)).
 - **What limits that split now:** the phone switches between a slow and a fast clock state. With the GPU at 443 MHz its share of the rows is too large and the CPU
   waits 14 to 28 ms per token; at 676 MHz and above it waits 1 to 4 ms (*device*, R90). At equal CPU clock (1,555 MHz) the split is 1.09 / 1.13 / 1.16 times today's decode.
-- **R92, built and waiting for the phone:** the GPU's share follows its speed, the prompt's KV cache is kept out of swap, and a repaired column-skipping kernel is timed one last
-  time. Expected about 7.9 / 7.2 / 6.9 tok/s in the slow clock state (*estimated*), so it does not reach 12 ([pre-registration](campaigns/03-dense15-5pct/prereg/R92-share-and-kv.md)).
+- **R92 (2026-12-27):** skipping columns on the CPU is closed for good; the repaired kernel is slower than the plain one (*device*). The decode part (a GPU share that follows the GPU's
+  speed, KV cache kept out of swap) was not measured: a fault in our code broke the round after the first model ([result](campaigns/03-dense15-5pct/reports/R92-result.md)).
 - **Odds:** the latest joint round found no combination that reaches 12 on all three; the best one has P = 0.005 (judgement, [memo-34](campaigns/03-dense15-5pct/reports/memo-34-road-to-12.md)).
   The owner keeps the goal at 12.
 

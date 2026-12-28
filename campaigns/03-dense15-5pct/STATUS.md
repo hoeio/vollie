@@ -1635,3 +1635,12 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 
 | 2026-12-27 | 174 (lead) | R92 pre-registered (`75e9f3e`), code pushed (`a878670`), kit r58 built and checked; waiting for the upload and the phone run. |
 | 2026-12-27 | 175 (lead) | Kit r58 uploaded, tags `prereg-R90` to `prereg-R92` on origin; root, campaigns and tools READMEs brought to R90, memo-34 and R92 (waiting for the phone run). |
+
+**Update 2026-12-28 (lead, log row 176): R92 is scored** ([R92 result](reports/R92-result.md)).
+- **U and U2 KILL (*device*):** the repaired skipping kernel reaches 0.86 / 0.85 of K1 (needed 1.20), the two-position kernel 1.145 / 1.506. CPU column skipping is closed for good; memo-34's test 3b is not opened.
+- **S, K and L not measured.** In Yi's last block one GPU submission took 21.6 ms (cap 16 ms), which switched the GPU off for the process; its 1.4 GB of copies were never freed, and every later run fell to about 0.1 tok/s until the battery was at 5 %. DeepSeek did not run. The phone was also hot (34 °C, thermal status "severe"), because the probe ran first.
+- **Yi before that (reported, no line):** at equal clock T / F 1.14, but F / G 0.96 and 0.90: the moving share looks worse than the fixed one. All 11 lane runs lost about a tenth of the CPU's pages.
+- **Kit r58 is not run again.** Proposed: repeat the decode part with a repaired kit (one slow submission does not switch the GPU off; copies are freed when it is; the round stops itself on a collapse; no probe first, cool start; one arm without the band), with its own pre-registration.
+- **Waiting for the owner:** go-ahead for that repeat.
+
+| 2026-12-28 | 176 (lead) | R92 scored: CPU column skipping closed for good (U, U2 kill); share, KV lock and lane lines not measured (GPU switched off, copies not freed); repeat with a repaired kit proposed. |

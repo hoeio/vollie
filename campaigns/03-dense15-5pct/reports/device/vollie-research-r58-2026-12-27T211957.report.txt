@@ -1,0 +1,75 @@
+c3_probe kit r58 started 2026-12-27T21:00:02.695999 stopped early False libs null
+c3_decode_r92 kit r58 started 2026-12-27T21:19:57.962233 stopped early None libs {"libggml-cpu-android_armv8.2_2.so": "e61ddab08f578650f741d87d318b1e6c21788ff0ec14e7f5c009f6faa9127d2b", "libllama.so": "743c6565530977fe462dac0a7816c4c6c7dcc10ca05989d019855990ff3bcaf5"}
+
+# R92 part 1, kernel probe (kit r58, started 2026-12-27T21:00:02.695999)
+block: 403707 ms, gate timeout True
+  r92 p id eng=cpu cells=90 mis_read=0 mis_b1s=0 mis_k1=0 mis_k1pf4=0 mis_k1s16=0 mis_k1s64=0 mis_kread16=0 mis_b1s2=0 mis_k1zm2=0 mis_r42=0 mis_layout=0 bad_caught=16/16 ok=1 secs=7.9
+  r92 p image bytes=557973504 write_s=9.7 fsync=0 fadvise_dontneed=0 free_gb=24.15 cell_s=2.5
+  r92 p gpu shape=tall m=11008 k=4096 setup_s=0.6 copies=6 err=0 hang=0 w2_mismatching=0 w2_id=1 proj_us=3702.8/4882.4 trip=0/0 batch=4/3 cap_us=16000
+  r92 p gpu shape=wide m=4096 k=11008 setup_s=0.7 copies=6 err=0 hang=0 w2_mismatching=0 w2_id=1 proj_us=5460.0/5900.3 trip=0/0 batch=2/2 cap_us=16000
+  r92 p shape id=tall k=4096 chunks=29 rows=237568 bytes=547356672 keep=0.6011 union=0.8259 frac_k1=0.6454 frac_zm2=0.8453 mask_src=memo-34-work/overlap34-out.txt:llama2:ffn_gate_up refs_s=2.1
+  r92 p shape id=wide k=11008 chunks=11 rows=90112 bytes=557973504 keep=0.5938 union=0.8110 frac_k1=0.6389 frac_zm2=0.8320 mask_src=memo-34-work/overlap34-out.txt:llama2:ffn_down refs_s=3.8
+cells: 116, valid 116
+| part | shape | kernel | cells | matrix GB/s | touched GB/s | GPU GB/s | A78 MHz | X1 MHz | GPU MHz |
+|---|---|---|---|---|---|---|---|---|---|
+| a | tall | b1s | 2 | 21.95 | 21.95 | 23.86 | 2186 | 2682 | 758 |
+| a | tall | b1s2 | 2 | 17.80 | 17.80 | 18.78 | 1878 | 2445 | 676 |
+| a | wide | b1s | 2 | 19.89 | 19.89 | 19.80 | 1592 | 2087 | 638 |
+| a | wide | b1s2 | 2 | 11.71 | 11.71 | 17.30 | 1655 | 2233 | 676 |
+| b | tall | b1s | 6 | 15.60 | 15.60 | 15.03 | 1024 | 1284 | 379 |
+| b | tall | k1 | 6 | 18.18 | 11.73 | 14.98 | 1228 | 1289 | 379 |
+| b | tall | k1pf4 | 6 | 14.92 | 9.63 | 14.98 | 1064 | 1302 | 379 |
+| b | tall | k1s16 | 6 | 14.55 | 9.39 | 15.00 | 1259 | 1302 | 379 |
+| b | tall | k1s64 | 6 | 15.59 | 10.06 | 15.00 | 1280 | 1305 | 379 |
+| b | tall | kread16 | 6 | 21.04 | 13.58 | 14.96 | 1242 | 1296 | 379 |
+| b | tall | read | 6 | 20.26 | 20.26 | 14.91 | 1198 | 1277 | 379 |
+| b | wide | b1s | 6 | 13.63 | 13.63 | 13.65 | 998 | 1246 | 379 |
+| b | wide | k1 | 6 | 16.49 | 10.53 | 13.53 | 1106 | 1288 | 379 |
+| b | wide | k1pf4 | 6 | 13.09 | 8.37 | 13.54 | 1089 | 1243 | 379 |
+| b | wide | k1s16 | 6 | 13.19 | 8.43 | 13.57 | 1152 | 1300 | 379 |
+| b | wide | k1s64 | 6 | 14.07 | 8.99 | 13.55 | 1184 | 1302 | 379 |
+| b | wide | kread16 | 6 | 19.79 | 12.64 | 13.52 | 1130 | 1192 | 379 |
+| b | wide | read | 6 | 18.71 | 18.71 | 13.53 | 1106 | 1259 | 379 |
+| c | tall | b1s2 | 6 | 8.74 | 8.74 | 11.16 | 960 | 1075 | 379 |
+| c | tall | k1zm2 | 6 | 9.98 | 8.44 | 11.19 | 964 | 1088 | 379 |
+| c | wide | b1s2 | 6 | 6.77 | 6.77 | 9.93 | 1010 | 1288 | 379 |
+| c | wide | k1zm2 | 6 | 10.29 | 8.56 | 10.08 | 1012 | 1286 | 379 |
+  hot cpu 4 b1s: 2.5483 ns per block and column, 1.809 cycles, void=placement
+  hot cpu 4 b1s2: 1.9974 ns per block and column, 1.418 cycles, void=placement
+  hot cpu 4 r41: 1.7386 ns per block and column, 1.234 cycles, void=placement
+  hot cpu 4 r42: 1.4101 ns per block and column, 1.001 cycles, void=placement
+  hot cpu 4 k1: 2.1933 ns per block and column, 1.557 cycles, void=placement
+  hot cpu 4 k1: 3.8666 ns per block and column, 2.745 cycles, void=placement
+  hot cpu 4 r42: 1.4876 ns per block and column, 1.056 cycles, void=placement
+  hot cpu 4 r41: 1.7392 ns per block and column, 1.235 cycles, void=placement
+  hot cpu 4 b1s2: 1.9657 ns per block and column, 1.396 cycles, void=placement
+  hot cpu 4 b1s: 2.8726 ns per block and column, 2.376 cycles, void=placement
+  hot cpu 7 b1s: 2.6563 ns per block and column, 3.466 cycles, void=0
+  hot cpu 7 b1s2: 2.0270 ns per block and column, 2.645 cycles, void=0
+  hot cpu 7 r41: 1.9373 ns per block and column, 2.528 cycles, void=0
+  hot cpu 7 r42: 1.4533 ns per block and column, 1.897 cycles, void=0
+  hot cpu 7 k1: 2.4474 ns per block and column, 3.194 cycles, void=0
+  hot cpu 7 k1: 2.2462 ns per block and column, 2.931 cycles, void=0
+  hot cpu 7 r42: 1.5136 ns per block and column, 1.975 cycles, void=0
+  hot cpu 7 r41: 1.8044 ns per block and column, 2.355 cycles, void=0
+  hot cpu 7 b1s2: 2.2218 ns per block and column, 2.900 cycles, void=0
+  hot cpu 7 b1s: 2.5403 ns per block and column, 3.315 cycles, void=0
+reported: b1s / k1 0.927 / 0.827
+reported: k1pf4 / k1 0.843 / 0.802
+reported: kread16 / k1 1.157 / 1.200
+reported: read / k1 1.114 / 1.135
+**U, k1s16 / k1: 0.800 / 0.800; k1s64 / k1: 0.858 / 0.853 -> KILL** (pass: >= 1.20 in both shapes, tall / wide)
+**U2, k1zm2 / b1s2: 1.145 / 1.506 -> KILL** (pass: >= 1.20 in both shapes, tall / wide)
+
+# R92 part 2, decode
+
+## yi15-6b (report started 2026-12-27T21:19:57.962233)
+**not measured: the file hash at the end is missing or differs**
+
+## llama2-7b (report started 2026-12-27T21:19:57.962233)
+**not measured: the file hash at the end is missing or differs**
+deepseek7b: no runs
+
+**S, F / G in ms per token: - / - / - -> not measured on 3 subject(s)** (pass >= 1.04 on all three in a GPU-slow class; kill < 1.01 on two or more)
+**K, G runs over 200 faults in token 1: - / - / -; runs with token 1 above 600 ms: G 0, F 0 -> not measured on 3 subject(s) (fewer than 4 usable G runs)** (pass: at most 1 per subject; kill: G >= 2 and more than F)
+**L, G / T in tok/s: usable - / - / -; gated - / - / - -> not measured on 3 subject(s)** (pass: gated >= 1.10 on all three; kill: usable < 1.00 on two or more)
