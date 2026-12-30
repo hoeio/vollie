@@ -1652,3 +1652,4 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 - **Next:** upload r59 to the kit repository (needs the owner's write token), owner tags `prereg-R93` on the commit that adds section 7, owner runs it (about 2 h after cooling, battery 80 % or more, charger out throughout), then `tools/c3_r93_parse.py`.
 
 | 2026-12-28 | 177 (lead) | R93 pre-registered (`bffc475`), code pushed (`d7d0b51`), kit r59 built and checked; waiting for the upload and the phone run. |
+| 2026-12-30 | 178 (lead) | Kit r59 uploaded to `HoeioUser/vollie-kits/r59/` (Hugging Face commit `f5228388`; re-downloaded, all three files match); tag `prereg-R93` on origin at `15c9020`. Waiting for the owner: the R93 phone run. |
