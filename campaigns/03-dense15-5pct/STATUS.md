@@ -1670,3 +1670,4 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 - **Next:** upload r60 to the kit repository (needs the owner's write token), owner tags `prereg-R94` on the commit that adds section 7, owner runs it (about 1.6 h after cooling, battery 80 % or more, charger out throughout), then `tools/c3_r94_parse.py`.
 
 | 2027-01-01 | 180 (lead) | R94 pre-registered (`cab8470`), code pushed (`e29286a`), kit r60 built and checked; waiting for the upload and the phone run. |
+| 2027-01-01 | 181 (lead) | Kit r60 uploaded to `HoeioUser/vollie-kits/r60/` (Hugging Face commit `1530701d`; re-downloaded, all three files match). Waiting for the owner: tag `prereg-R94` at `683606b`, then the R94 phone run. |
