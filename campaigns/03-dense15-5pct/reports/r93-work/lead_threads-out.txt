@@ -1,0 +1,11 @@
+model arm | process, cores | pool, cores | difference | process: voluntary switches/s | involuntary/s | pool: involuntary/s | w0 waits, share of time
+yi15-6b | T | 3.979 | 3.916 | 0.061 | 34 | 89 | 88 | 0.001
+yi15-6b | F | 3.957 | 3.834 | 0.107 | 1341 | 1252 | 1257 | 0.021
+yi15-6b | G | 3.935 | 3.807 | 0.119 | 1489 | 1443 | 1446 | 0.049
+llama2-7b | T | 3.976 | 3.909 | 0.064 | 30 | 11 | 7 | 0.004
+llama2-7b | F | 3.933 | 3.787 | 0.146 | 1138 | 1059 | 1025 | 0.081
+llama2-7b | G | 3.875 | 3.703 | 0.146 | 1026 | 918 | 901 | 0.106
+deepseek7b | T | 3.952 | 3.908 | 0.049 | 589 | 16 | 15 | 0.006
+deepseek7b | F | 3.893 | 3.790 | 0.103 | 1150 | 943 | 946 | 0.083
+deepseek7b | G | 3.836 | 3.735 | 0.097 | 1046 | 879 | 880 | 0.089
+not the pool, in 10 runs or more: none

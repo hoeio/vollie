@@ -75,3 +75,9 @@ Same state in both rounds (A78 at 1,555 MHz, GPU at most 500 MHz), medians of ru
   3. An arm with the KV lock but **without** the band: the lock worked, the band is what leaves memory.
 - **Worth, if the wait went away completely:** about 7.5 and 7.3 tok/s on Llama-2 and DeepSeek in the slow clock state (*estimated*).
 - **Distance to 12:** not reached in any state; the best single runs are 9.49 / 6.31 / 6.61.
+
+## 6. Note 2027-01-01, after the scoring (no verdict moves)
+
+- **"Our own threads or the kernel's" has a first answer in the same report** ([lead_threads.py](r93-work/lead_threads.py), [output](r93-work/lead_threads-out.txt)). In lane runs the threads of our process that are not the four compute threads use about 0.05 to 0.08 of a core more than in today's decode.
+  The process wakes up 1,030 to 1,490 times a second, close to the 880 to 1,450 times a second that compute threads are pushed off. So a thread of our own process, most likely the OpenCL driver's, is now the first suspect. Its name and core were not recorded.
+- The two CPU counts cover slightly different windows, so the difference is rough. [R94](../prereg/R94-helper-threads.md) records it and tests the fix.
