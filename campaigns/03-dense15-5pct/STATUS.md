@@ -1662,3 +1662,11 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 - **Waiting for the owner:** go-ahead for R94.
 
 | 2027-01-01 | 179 (lead) | R93 scored: lane faster than today on all three but under the line; S not measured, K, LF, LG no pass and no kill; main thread's wait for its core found as the likely loss; R94 proposed. |
+
+**Update 2027-01-01 (lead, log row 180): R94 is pre-registered and its kit r60 is built** ([prereg](prereg/R94-helper-threads.md), hashes and run steps in section 7; the owner gave the go-ahead the same day). No device data yet.
+- **Question:** do helper threads of the phone's OpenCL driver take core 4 from the main thread? Suspected from R93's report, not shown.
+- **Arms:** T = today, K = R93's lane + KV lock without the band, H = K with the driver's threads on cores 0 to 3. Every arm also records which thread ran where and for how long.
+- **Goal:** the round does not reach 12. If H passes, the lane gains about 5 % on Llama-2 and DeepSeek (*estimated*).
+- **Next:** upload r60 to the kit repository (needs the owner's write token), owner tags `prereg-R94` on the commit that adds section 7, owner runs it (about 1.6 h after cooling, battery 80 % or more, charger out throughout), then `tools/c3_r94_parse.py`.
+
+| 2027-01-01 | 180 (lead) | R94 pre-registered (`cab8470`), code pushed (`e29286a`), kit r60 built and checked; waiting for the upload and the phone run. |

@@ -89,3 +89,33 @@ No line, prediction or kill rule moves here.
 7. **Different tokens:** if only K's or only H's runs differ among themselves, that arm is void. If each arm agrees with itself but K and H differ, both are void.
 8. **Line H** is read as R93's S was, without S's demand for a GPU-slow class.
 9. The scorer is `tools/c3_r94_parse.py`, with a self-test on made-up reports. Fed with R93's report (F read as K, G as H) it gives R93's numbers again.
+
+## 7. Build under test
+
+Built by the lead on 2027-01-01 with `tools/c2_build_kit.sh`; the script checked the tree against the patch series file by file. Sections 1 to 6 were pushed before the build (commit `e29286a`).
+
+| file | sha256 |
+|---|---|
+| `vollie-c3-probe-r60.apk` (1.60.0+60, 17,151,194 B) | `941defb5cdb93a84283d5d18d391069495a5a156e30af3695a7df65fdb74c176` |
+| `BUILD-r60.txt` | `68c75bf50b873b1cef9defd03caf571654385c70cc3f013776ceb909f18f4ccb` |
+| `libggml-cpu-android_armv8.2_2.so` (r59's series + 0047) | `84d1923cbd291f4f1c19fe577cda180bb04992688b590e674694e728c95178cf` |
+| `libllama.so` (same source and section sizes as r59) | `192843d14f9be03778c5fdb04271e5f051436e27fd5709c9a841f74d59afe380` |
+| patch 0047 | `9e38edb3b3238f0c2e630fe50b1ac4aac07c4846c3cd3712566aa204f1fedf11` |
+| app patch 0030 | `c6e9414c18a19982ed0f0cf95c088950a05c5a2e7e0c0ff5668d12a496650b59` |
+
+**Checked (*host*), on the final patches:**
+
+- Lane off: per-chunk perplexity of all three subjects at `-b 512`, `-ub 32` and `-ub 1` is unchanged from r59 (9 of 9, 2 chunks each).
+- T K H H K T in one process on all three subjects: every K and H run's logits equal R93's F, every T run's equal R93's T. The same holds with two slow submissions put in on purpose, and with the GPU switched off in the first K run.
+- Small test model: 19 runs with forced faults give r59's output and r59's fault counts.
+- **Android emulator, small model, with a stand-in for the OpenCL driver that starts two threads:** both are noted; H moves the living one to cores 0 to 3 and counts the ended one as gone; the next K gives its cores back. The record names the compute threads and the driver's thread in every arm. For the move itself a test build was used that goes on without a GPU, because the emulator has none.
+- App: 53 unit tests pass, among them the run list with each arm's knobs.
+- Finished APK: only the manifest, `kit_build.json`, `libapp.so` and the two libraries above differ from r59. Same signing certificate, so it installs over r59. One run button and one save button, both R94. No token inside.
+
+**Not checked, only the phone can show it:** whether the real driver starts threads of its own, which cores they have, whether Android lets us move them, and every speed, heat and clock. The kit has never run on a phone.
+
+**Run steps for the owner:**
+
+1. Install the APK over r59 (do not uninstall; the models stay). Charge to 85 % or more, **then unplug the charger and keep it out until the round has ended**. Power saving off, other apps closed, phone in a cool place and out of its case.
+2. Research page, choose the session label, press **Run R94**. The kit waits until the battery is at 30 °C or less, up to 60 minutes; then it runs for about 1.6 hours (*estimated* from R93). Keep the app in front and do not touch the phone.
+3. Press **Save R94 results** and send the one JSON file (`vollie-research-r60-…`), also from a round the kit stopped. If the kit says that the phone was not cool in time, nothing ran: let it cool and press again.

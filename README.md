@@ -77,6 +77,7 @@ Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and th
 - **R93 (2027-01-01), that decode part again with a repaired kit:** the split is faster than today's decode on all three, 1.098 / 1.053 / 1.064 times at equal CPU clock (*device*), but under the
   line of 1.10, and its quality gate has not run. Nothing passed and nothing was dropped. On Llama-2 and DeepSeek the main thread waits about 13 ms per token for its own core, twice as long as in
   R90; who takes the core is not known yet ([result](campaigns/03-dense15-5pct/reports/R93-result.md)).
+  R94 tests one suspect, helper threads of the phone's graphics driver, and waits for the phone ([pre-registration](campaigns/03-dense15-5pct/prereg/R94-helper-threads.md)).
 - **Odds:** the latest joint round found no combination that reaches 12 on all three; the best one has P = 0.005 (judgement, [memo-34](campaigns/03-dense15-5pct/reports/memo-34-road-to-12.md)).
   The owner keeps the goal at 12.
 
