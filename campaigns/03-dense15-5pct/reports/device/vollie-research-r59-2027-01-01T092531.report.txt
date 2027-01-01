@@ -1,0 +1,95 @@
+# R93, decode
+c3_decode_r93 kit r59 started 2027-01-01T09:25:31.430323 stopped early False libs {"libggml-cpu-android_armv8.2_2.so": "22422ed48bd8bd9e037bfc145bad36605e8b71c5887ae3c677ac5359e8ad64e7", "libllama.so": "ee3ca478e2e8fa18fe01073ba214dcb9486f753aefce21bce4a5ea7ea33be08c"}
+  start: waited 0 min, battery 17.9 C, thermal status 0
+
+## yi15-6b (report started 2027-01-01T09:25:31.430323)
+| run | tok/s | usable | resident | class | A78 / GPU MHz | tok 1: faults / ms | ms/token 2-32 | faults | slow (max us) | share last qkv out gu down | KV lock |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| yi15-6b_r93_T.0 | 7.55 | yes | - | CPU-fast | 2419 / - | 2 / 135 | 127.2 | 12 | - (-) | - - - - | - |
+| yi15-6b_r93_F.0 | 9.49 | yes | yes | CPU-fast GPU-fast | 2419 / 840 | 0 / 101 | 100.6 | 8 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | - |
+| yi15-6b_r93_G.0 | 7.82 | yes | not resident (start 1.0 end 0.96765 faults 1823) | CPU-fast GPU-slow | 2227 / 465 | 1077 / 178 | 116.1 | 1823 | 0 (0) | 0.4375 0.3750 0.4128 0.3750 | bytes 6553600 fails 0 |
+| yi15-6b_r93_G.1 | 9.28 | yes | yes | CPU-fast GPU-fast | 2227 / 840 | 23 / 102 | 102.4 | 85 | 0 (0) | 0.4375 0.4062 0.4593 0.4531 | bytes 6553600 fails 0 |
+| yi15-6b_r93_F.1 | 7.26 | yes | not resident (start 1.0 end 1.0 faults 489) | CPU-slow GPU-slow | 1555 / 443 | 406 / 151 | 129.7 | 489 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | - |
+| yi15-6b_r93_T.1 | 7.54 | yes | - | CPU-fast | 2227 / - | 4 / 130 | 127.6 | 10 | - (-) | - - - - | - |
+| yi15-6b_r93_T.2 | 7.51 | yes | - | CPU-fast | 2227 / - | 0 / 130 | 128.1 | 0 | - (-) | - - - - | - |
+| yi15-6b_r93_F.2 | 7.34 | yes | yes | CPU-slow GPU-slow | 1555 / 443 | 8 / 138 | 129.6 | 20 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | - |
+| yi15-6b_r93_G.2 | 8.77 | yes | yes | CPU-fast GPU-fast | 2227 / 840 | 18 / 102 | 111.5 | 25 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | bytes 6553600 fails 0 |
+| yi15-6b_r93_G.3 | 8.41 | yes | yes | CPU-slow GPU-mixed | 1555 / 636 | 10 / 124 | 113.2 | 15 | 1 (23106) | 0.4375 0.4062 0.4593 0.4062 | bytes 6553600 fails 0 |
+| yi15-6b_r93_F.3 | 7.08 | yes | yes | CPU-slow GPU-slow | 1555 / 443 | 12 / 145 | 134.2 | 17 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | - |
+| yi15-6b_r93_T.3 | 6.78 | yes | - | CPU-slow | 1555 / - | 0 / 151 | 141.4 | 3 | - (-) | - - - - | - |
+| yi15-6b_r93_T.4 | 7.49 | yes | - | CPU-fast | 2227 / - | 4 / 135 | 128.2 | 50 | - (-) | - - - - | - |
+| yi15-6b_r93_F.4 | 7.56 | yes | not resident (start 1.0 end 1.0 faults 301) | CPU-fast GPU-slow | 2227 / 465 | 271 / 125 | 128.2 | 301 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | - |
+| yi15-6b_r93_G.4 | 7.92 | yes | yes | CPU-slow GPU-slow | 1555 / 443 | 5 / 137 | 121.5 | 20 | 0 (0) | 0.4375 0.3750 0.4244 0.4062 | bytes 6553600 fails 0 |
+| yi15-6b_r93_G.5 | 8.97 | yes | yes | CPU-fast GPU-fast | 2419 / 840 | 9 / 101 | 102.3 | 36 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | bytes 6553600 fails 0 |
+| yi15-6b_r93_F.5 | 8.04 | yes | yes | CPU-slow GPU-mixed | 1555 / 540 | 10 / 133 | 117.7 | 22 | 0 (0) | 0.4375 0.4531 0.4593 0.4531 | - |
+| yi15-6b_r93_T.5 | 6.52 | yes | - | CPU-slow | 1555 / - | 0 / 157 | 147.3 | 3 | - (-) | - - - - | - |
+
+S class CPU-fast GPU-fast: F 1, G 3 runs, F / G 0.982
+S class CPU-fast GPU-slow: F 1, G 1 runs, F / G 1.104
+S class CPU-slow GPU-slow: F 3, G 1 runs, F / G 1.068
+K: 6 usable G runs, 1 with more than 200 faults in token 1
+LF class CPU-fast: F 2 (gated 1), T 4 runs, 8.53 / 7.52 = 1.133
+LF class CPU-slow: F 4 (gated 3), T 2 runs, 7.30 / 6.65 = 1.098 <- scored
+LG class CPU-fast: G 4 (gated 3), T 4 runs, 8.87 / 7.52 = 1.179 <- scored
+LG class CPU-slow: G 2 (gated 2), T 2 runs, 8.16 / 6.65 = 1.227
+
+## llama2-7b (report started 2027-01-01T09:25:31.430323)
+| run | tok/s | usable | resident | class | A78 / GPU MHz | tok 1: faults / ms | ms/token 2-32 | faults | slow (max us) | share last qkv out gu down | KV lock |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| llama2-7b_r93_T.0 | 5.83 | yes | - | CPU-slow | 1555 / - | 17640 / 308 | 159.7 | 17931 | - (-) | - - - - | - |
+| llama2-7b_r93_F.0 | 6.15 | yes | not resident (start 1.0 end 1.0 faults 18184) | CPU-slow GPU-slow | 1555 / 443 | 17403 / 352 | 143.8 | 18184 | 0 (0) | 0.4688 0.4688 0.4767 0.4688 | - |
+| llama2-7b_r93_G.0 | 4.51 | yes | not resident (start 1.0 end 0.91743 faults 2157) | CPU-slow GPU-slow | 1555 / 443 | 215 / 191 | 176.4 | 2157 | 0 (0) | 0.4688 0.3750 0.4477 0.3750 | bytes 60817408 fails 0 |
+| llama2-7b_r93_G.1 | 6.31 | yes | not resident (start 0.88584 end 0.92679 faults 1870) | CPU-slow GPU-slow | 1555 / 443 | 132 / 171 | 149.4 | 1870 | 0 (0) | 0.4688 0.3750 0.4360 0.3750 | bytes 60817408 fails 0 |
+| llama2-7b_r93_F.1 | 6.31 | yes | not resident (start 1.0 end 1.0 faults 19569) | CPU-slow GPU-slow | 1555 / 429 | 19207 / 385 | 141.1 | 19569 | 0 (0) | 0.4688 0.4688 0.4767 0.4688 | - |
+| llama2-7b_r93_T.1 | 5.86 | yes | - | CPU-slow | 1555 / - | 13504 / 266 | 160.4 | 13918 | - (-) | - - - - | - |
+| llama2-7b_r93_T.2 | 5.77 | yes | - | CPU-slow | 1555 / - | 11808 / 256 | 161.6 | 12167 | - (-) | - - - - | - |
+| llama2-7b_r93_F.2 | 6.08 | yes | not resident (start 1.0 end 1.0 faults 14841) | CPU-slow GPU-slow | 1555 / 443 | 14522 / 307 | 151.4 | 14841 | 0 (0) | 0.4688 0.4688 0.4767 0.4688 | - |
+| llama2-7b_r93_G.2 | 5.75 | yes | not resident (start 0.8606 end 0.92162 faults 2076) | CPU-slow GPU-slow | 1555 / 429 | 975 / 310 | 155.0 | 2076 | 0 (0) | 0.4688 0.3750 0.4535 0.3750 | bytes 60817408 fails 0 |
+| llama2-7b_r93_G.3 | 6.07 | yes | not resident (start 0.8627 end 0.92154 faults 1436) | CPU-slow GPU-slow | 1555 / 443 | 370 / 210 | 153.3 | 1436 | 0 (0) | 0.4688 0.3750 0.4419 0.3750 | bytes 60817408 fails 0 |
+| llama2-7b_r93_F.3 | 5.71 | yes | not resident (start 1.0 end 1.0 faults 21467) | CPU-slow GPU-slow | 1555 / 443 | 20890 / 437 | 159.4 | 21467 | 0 (0) | 0.4688 0.4688 0.4767 0.4688 | - |
+| llama2-7b_r93_T.3 | 5.75 | yes | - | CPU-slow | 1555 / - | 15527 / 285 | 162.1 | 15776 | - (-) | - - - - | - |
+| llama2-7b_r93_T.4 | 5.79 | yes | - | CPU-slow | 1555 / - | 15772 / 287 | 161.3 | 16015 | - (-) | - - - - | - |
+| llama2-7b_r93_F.4 | 6.19 | yes | not resident (start 1.0 end 1.0 faults 14120) | CPU-slow GPU-slow | 1555 / 443 | 13309 / 274 | 149.9 | 14120 | 0 (0) | 0.4688 0.4688 0.4767 0.4688 | - |
+| llama2-7b_r93_G.4 | 6.01 | yes | not resident (start 0.87352 end 0.92161 faults 1758) | CPU-slow GPU-slow | 1555 / 443 | 659 / 248 | 149.8 | 1758 | 0 (0) | 0.4688 0.4062 0.4419 0.4062 | bytes 60817408 fails 0 |
+| llama2-7b_r93_G.5 | 6.23 | yes | not resident (start 0.91251 end 0.92954 faults 1244) | CPU-slow GPU-slow | 1555 / 429 | 143 / 166 | 149.1 | 1244 | 0 (0) | 0.4688 0.3750 0.4419 0.3750 | bytes 60817408 fails 0 |
+| llama2-7b_r93_F.5 | 6.02 | yes | not resident (start 1.0 end 1.0 faults 984) | CPU-slow GPU-slow | 1555 / 443 | 27 / 196 | 156.5 | 984 | 0 (0) | 0.4688 0.4688 0.4767 0.4688 | - |
+| llama2-7b_r93_T.5 | 5.83 | yes | - | CPU-slow | 1555 / - | 15395 / 284 | 160.4 | 16238 | - (-) | - - - - | - |
+
+S class CPU-slow GPU-slow: F 6, G 6 runs, F / G 0.994 <- scored
+K: 6 usable G runs, 4 with more than 200 faults in token 1
+LF class CPU-slow: F 6 (gated 0), T 6 runs, 6.12 / 5.81 = 1.053 <- scored
+LG class CPU-slow: G 6 (gated 0), T 6 runs, 6.04 / 5.81 = 1.040 <- scored
+
+## deepseek7b (report started 2027-01-01T09:25:31.430323)
+| run | tok/s | usable | resident | class | A78 / GPU MHz | tok 1: faults / ms | ms/token 2-32 | faults | slow (max us) | share last qkv out gu down | KV lock |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| deepseek7b_r93_T.0 | 5.64 | yes | - | CPU-slow | 1555 / - | 7267 / 230 | 168.0 | 7399 | - (-) | - - - - | - |
+| deepseek7b_r93_F.0 | 6.10 | yes | yes | CPU-slow GPU-slow | 1555 / 429 | 33 / 170 | 156.3 | 199 | 0 (0) | 0.4375 0.4375 0.4477 0.4375 | - |
+| deepseek7b_r93_G.0 | 6.11 | yes | not resident (start 0.87663 end 0.92171 faults 1422) | CPU-slow GPU-slow | 1555 / 443 | 223 / 168 | 151.3 | 1422 | 0 (0) | 0.4375 0.3750 0.4302 0.3438 | bytes 49152000 fails 0 |
+| deepseek7b_r93_G.1 | 6.11 | yes | not resident (start 0.86638 end 0.91828 faults 531) | CPU-slow GPU-slow | 1555 / 443 | 150 / 188 | 152.4 | 531 | 0 (0) | 0.4375 0.3438 0.4419 0.3438 | bytes 49152000 fails 0 |
+| deepseek7b_r93_F.1 | 6.61 | yes | yes | CPU-slow GPU-slow | 1555 / 443 | 26 / 155 | 142.7 | 39 | 0 (0) | 0.4375 0.4375 0.4477 0.4375 | - |
+| deepseek7b_r93_T.1 | 5.66 | yes | - | CPU-slow | 1555 / - | 12385 / 276 | 164.7 | 12937 | - (-) | - - - - | - |
+| deepseek7b_r93_T.2 | 6.32 | yes | - | CPU-slow | 1881 / - | 8 / 170 | 151.3 | 40 | - (-) | - - - - | - |
+| deepseek7b_r93_F.2 | 6.10 | yes | not resident (start 1.0 end 1.0 faults 801) | CPU-slow GPU-slow | 1555 / 443 | 731 / 177 | 155.6 | 801 | 0 (0) | 0.4375 0.4375 0.4477 0.4375 | - |
+| deepseek7b_r93_G.2 | 5.60 | yes | not resident (start 0.86488 end 0.92789 faults 679) | CPU-slow GPU-slow | 1555 / 443 | 186 / 201 | 160.5 | 679 | 0 (0) | 0.4375 0.4062 0.4419 0.3438 | bytes 49152000 fails 0 |
+| deepseek7b_r93_G.3 | 6.06 | yes | not resident (start 0.90054 end 0.92108 faults 1498) | CPU-slow GPU-slow | 1555 / 443 | 253 / 181 | 152.6 | 1498 | 0 (0) | 0.4375 0.3750 0.4360 0.3438 | bytes 49152000 fails 0 |
+| deepseek7b_r93_F.3 | 5.80 | yes | not resident (start 1.0 end 1.0 faults 12624) | CPU-slow GPU-slow | 1555 / 429 | 12029 / 334 | 158.6 | 12624 | 0 (0) | 0.4375 0.4375 0.4477 0.4375 | - |
+| deepseek7b_r93_T.3 | 6.14 | yes | - | CPU-slow | 1881 / - | 672 / 171 | 152.0 | 791 | - (-) | - - - - | - |
+| deepseek7b_r93_T.4 | 6.33 | yes | - | CPU-fast | 2227 / - | 4 / 156 | 149.9 | 50 | - (-) | - - - - | - |
+| deepseek7b_r93_F.4 | 5.99 | yes | not resident (start 1.0 end 1.0 faults 293) | CPU-slow GPU-slow | 1555 / 443 | 28 / 171 | 159.0 | 293 | 0 (0) | 0.4375 0.4375 0.4477 0.4375 | - |
+| deepseek7b_r93_G.4 | 5.99 | yes | not resident (start 0.92178 end 0.92187 faults 456) | CPU-slow GPU-slow | 1555 / 429 | 32 / 184 | 155.5 | 456 | 0 (0) | 0.4375 0.3438 0.4302 0.3438 | bytes 49152000 fails 0 |
+| deepseek7b_r93_G.5 | 6.22 | yes | not resident (start 0.90172 end 0.91837 faults 418) | CPU-slow GPU-slow | 1555 / 443 | 79 / 168 | 151.1 | 418 | 0 (0) | 0.4375 0.3750 0.4419 0.3438 | bytes 49152000 fails 0 |
+| deepseek7b_r93_F.5 | 6.04 | yes | not resident (start 1.0 end 1.0 faults 2885) | CPU-slow GPU-slow | 1555 / 443 | 1952 / 197 | 156.3 | 2885 | 0 (0) | 0.4375 0.4375 0.4477 0.4375 | - |
+| deepseek7b_r93_T.5 | 5.70 | yes | - | CPU-slow | 1555 / - | 6639 / 242 | 165.5 | 6928 | - (-) | - - - - | - |
+
+S class CPU-slow GPU-slow: F 6, G 6 runs, F / G 1.025 <- scored
+K: 6 usable G runs, 2 with more than 200 faults in token 1
+LF class CPU-fast: F 0 (gated 0), T 1 runs
+LF class CPU-slow: F 6 (gated 2), T 5 runs, 6.07 / 5.70 = 1.064 <- scored
+LG class CPU-fast: G 0 (gated 0), T 1 runs
+LG class CPU-slow: G 6 (gated 0), T 5 runs, 6.08 / 5.70 = 1.067 <- scored
+
+**S, F / G in ms per token: - / 0.994 [CPU-slow GPU-slow] / 1.025 [CPU-slow GPU-slow] -> not measured on 1 subject(s)** (pass >= 1.04 on all three in a GPU-slow class; kill < 1.01 on two or more)
+**K, G runs over 200 faults in token 1: 1 of 6 / 4 of 6 / 2 of 6; runs with token 1 above 600 ms: G 0, F 0 -> no pass, no kill** (pass: at most 1 per subject; kill: G >= 2 and more than F)
+**LF, F / T in tok/s: usable 1.098 [CPU-slow] / 1.053 [CPU-slow] / 1.064 [CPU-slow]; gated 1.104 / - / 1.115 -> no pass (fewer than 2 gated runs in the class on 1 subject(s)), no kill** (pass: gated >= 1.10 on all three; kill: usable < 1.00 on two or more)
+**LG, G / T in tok/s: usable 1.179 [CPU-fast] / 1.040 [CPU-slow] / 1.067 [CPU-slow]; gated 1.193 / - / - -> no pass (fewer than 2 gated runs in the class on 2 subject(s)), no kill** (pass: gated >= 1.10 on all three; kill: usable < 1.00 on two or more)

@@ -1,0 +1,45 @@
+tokens 2 to 32 pooled over all runs, median ms by A78 clock (n >= 10)
+yi15-6b 1555 {'T': (144.8, 62), 'F': (129.8, 124), 'G': (114.7, 62)} T/F 1.116 T/G 1.262 F/G 1.132
+yi15-6b 2227 {'T': (128.0, 92), 'F': (130.2, 25), 'G': (111.3, 89)} T/F 0.983 T/G 1.150 F/G 1.169
+yi15-6b 2419 {'T': (127.2, 31), 'F': (101.0, 36), 'G': (105.7, 30)} T/F 1.259 T/G 1.204 F/G 0.956
+llama2-7b 1555 {'T': (160.6, 186), 'F': (151.5, 186), 'G': (154.2, 186)} T/F 1.060 T/G 1.041 F/G 0.982
+deepseek7b 1555 {'T': (166.2, 93), 'F': (155.7, 186), 'G': (153.6, 186)} T/F 1.068 T/G 1.082 F/G 1.013
+
+median of runs: tok/s (best) | token 1 ms | token 1 faults | faults tokens 2-32 | decode GB read | MemAvailable MB before | battery C | CPU wait ms/token | misses per run | CPU pages start, end | ttft ms
+yi15-6b | T | 7.50 (7.55) | 135 | 1.0 | 4.5 | 0.00 | 3941.0 | 26.3 | - | - | 1.000 1.000 | 13455
+yi15-6b | F | 7.45 (9.49) | 136 | 21.0 | 12.5 | 0.01 | 2575.5 | 26.4 | 19.3 | 1.5 | 1.000 1.000 | 10150
+yi15-6b | G | 8.59 (9.28) | 113 | 21.5 | 21.0 | 0.01 | 2734.0 | 26.4 | 1.9 | 6.5 | 1.000 1.000 | 8877
+llama2-7b | T | 5.81 (5.86) | 284 | 15461.0 | 325.0 | 0.01 | 4032.0 | 27.9 | - | - | 1.000 1.000 | 24800
+llama2-7b | F | 6.12 (6.31) | 330 | 15977.5 | 679.0 | 0.03 | 2400.0 | 28.0 | 22.1 | 78.5 | 1.000 1.000 | 18052
+llama2-7b | G | 6.04 (6.31) | 200 | 305.0 | 1101.0 | 0.18 | 2394.5 | 27.8 | 11.2 | 93.0 | 0.880 0.922 | 18638
+deepseek7b | T | 5.92 (6.33) | 201 | 3655.5 | 125.5 | 0.01 | 3945.0 | 26.6 | - | - | 1.000 1.000 | 17585
+deepseek7b | F | 6.07 (6.61) | 174 | 390.0 | 215.5 | 0.03 | 2594.0 | 26.6 | 14.8 | 77.0 | 1.000 1.000 | 12573
+deepseek7b | G | 6.08 (6.22) | 183 | 172.0 | 458.5 | 0.08 | 2570.5 | 26.8 | 8.9 | 83.5 | 0.889 0.921 | 12899
+
+battery 89 to 41 %; thermal status seen [0, 1, 2] ; battery C 18.5 to 28.9
+yi15-6b distinct outputs {'T': 1, 'F': 1, 'G': 2} F = T False G = F False hash ok True
+llama2-7b distinct outputs {'T': 1, 'F': 1, 'G': 1} F = T True G = F True hash ok True
+deepseek7b distinct outputs {'T': 1, 'F': 1, 'G': 1} F = T True G = F True hash ok True
+
+A78 at 1,555 MHz, GPU at most 500 MHz; medians of runs: n | ms/token 2-32 | w0 queue wait ms/token | w0 pushed off the core, times per run | misses | free swap MB before
+yi15-6b | r90 | T | 2 | 141.7 | 0.1 | 23.0 | - | 472
+yi15-6b | r90 | F | 3 | 129.8 | 2.9 | 1312.0 | 0 | 413
+yi15-6b | r93 | T | 2 | 144.4 | 1.8 | 28.0 | - | 378
+yi15-6b | r93 | F | 3 | 129.7 | 3.1 | 1163.0 | 4 | 142
+yi15-6b | r93 | G | 1 | 121.5 | 2.8 | 1259.0 | 1 | 126
+llama2-7b | r90 | T | 5 | 159.4 | 0.0 | 11.0 | - | 198
+llama2-7b | r90 | F | 4 | 141.2 | 6.5 | 1519.0 | 31 | 180
+llama2-7b | r93 | T | 6 | 160.9 | 0.7 | 31.0 | - | 0
+llama2-7b | r93 | F | 6 | 150.7 | 12.7 | 2034.0 | 78 | 0
+llama2-7b | r93 | G | 6 | 151.6 | 16.6 | 2056.5 | 93 | 18
+deepseek7b | r90 | T | 5 | 167.6 | 1.6 | 49.0 | - | 202
+deepseek7b | r90 | F | 4 | 143.7 | 5.9 | 1517.5 | 20 | 190
+deepseek7b | r93 | T | 3 | 165.5 | 1.1 | 46.0 | - | 0
+deepseek7b | r93 | F | 6 | 156.3 | 13.2 | 1746.5 | 77 | 0
+deepseek7b | r93 | G | 6 | 152.5 | 13.9 | 1838.0 | 84 | 24
+
+F runs of both rounds in that state: line ms = a + b x; r, n
+llama2-7b queue wait ms/token a 132.7 b 1.38 r 0.95 n 10
+llama2-7b misses per token a 137.0 b 5.49 r 0.90 n 10
+deepseek7b queue wait ms/token a 136.3 b 1.43 r 0.98 n 10
+deepseek7b misses per token a 141.2 b 5.35 r 0.93 n 10

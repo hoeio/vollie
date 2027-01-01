@@ -1653,3 +1653,12 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 
 | 2026-12-28 | 177 (lead) | R93 pre-registered (`bffc475`), code pushed (`d7d0b51`), kit r59 built and checked; waiting for the upload and the phone run. |
 | 2026-12-30 | 178 (lead) | Kit r59 uploaded to `HoeioUser/vollie-kits/r59/` (Hugging Face commit `f5228388`; re-downloaded, all three files match); tag `prereg-R93` on origin at `15c9020`. Waiting for the owner: the R93 phone run. |
+
+**Update 2027-01-01 (lead, log row 179): R93 is scored** ([R93 result](reports/R93-result.md)). The round ran to its end, all 54 scored runs usable, no void.
+- **Nothing passed, nothing killed.** LF (lane, fixed share ÷ today) 1.098 / 1.053 / 1.064, LG (moving share) 1.179 / 1.040 / 1.067, both against a line of 1.10 on gated runs (*device*, same CPU clock class). S not measured on Yi, 0.994 / 1.025 on the others. K: 1 / 4 / 2 of 6 G runs over 200 faults. The quality gate is not run.
+- **Why less than R90:** today's decode is unchanged, the lane is slower. In lane runs the main thread waits about 13 ms per token for core 4 on Llama-2 and DeepSeek, against about 6 in R90; over 10 runs this wait tracks the token time (r 0.95 and 0.98). Swap was full in R93 and not in R90. Who takes the core is not recorded.
+- **Parts of G:** the KV lock removes the swap-ins of the first token (Llama-2 330 to 200 ms); the band does not stay in memory on Llama-2 and DeepSeek (0.92 resident), so no G run there passes the gate.
+- **Proposed, not started: R94** with its own lines: record what runs on core 4, one arm that frees the main thread's core, one arm with the KV lock but without the band. Worth at most about 7.5 / 7.3 tok/s on Llama-2 / DeepSeek in the slow clock state (*estimated*); it does not reach 12.
+- **Waiting for the owner:** go-ahead for R94.
+
+| 2027-01-01 | 179 (lead) | R93 scored: lane faster than today on all three but under the line; S not measured, K, LF, LG no pass and no kill; main thread's wait for its core found as the likely loss; R94 proposed. |
