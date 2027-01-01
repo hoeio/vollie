@@ -536,3 +536,9 @@ On 0042; applies with or without 0044. Adds `src/llama-vollie-r92p.h` and five l
 On 0044. Changes only `vollie-lane.h`. sha256 `ebfac853dc993c2591714a567bfad03bc588cd052599d6380758f8eeebf33627` (2026-12-28). `VOLLIE_C3_LANE_SLOW=<n>`: up to n submissions or products per run may run over
 the cap if they completed; their rows are kept and counted (`slow=`, `slow_max_us=`). Two repairs without a knob, both only with the lane on: with the GPU off for the process its copies are freed at the next graph's start
 (R92 kept 1.4 GB until the end), and `VOLLIE_C3_LANE_BAND` is read at every lane graph instead of once per load; the first band of a load rebuilds the copies, so that 0044's check of the shortened runs is made. Numerics: none changed. *Host* checks only.
+
+## 0047-lane-helper-threads.patch: the OpenCL driver's threads, and a per-thread record (off unless a knob is set)
+
+On 0046. Changes `vollie-lane.h` and `ggml-cpu.c`. sha256 `9e38edb3b3238f0c2e630fe50b1ac4aac07c4846c3cd3712566aa204f1fedf11` (2027-01-01). The lane always notes the threads that appear while it starts the driver (name, allowed cores; log lines only).
+`VOLLIE_C3_LANE_HELPERS=<hex mask>`: those threads may run on these cores only; unset or 0 gives back the cores they were noted with, and so does a graph without the lane. `VOLLIE_THR_SCAN=<k>` (needs `GGML_C2_IO=1`):
+every thread of the process is read at decode graph 1 and again k graphs later; lines `c2-thr-t` (one thread) and `c2-thr` (sums). Linux only; placement and counters, no numerics. *Host* checks and an Android emulator only.

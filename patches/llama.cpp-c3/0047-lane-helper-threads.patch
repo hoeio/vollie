@@ -1,0 +1,231 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index e55a593..b599546 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -6528,8 +6528,82 @@ static void ggml_c2_thr_flush(const char * run) {
+     }
+ }
+ 
++// Vollie c3 (patches/llama.cpp-c3/0047-lane-helper-threads.patch, counters only; needs GGML_C2_IO=1, Linux): VOLLIE_THR_SCAN=<k>: at the
++// start of decode graph 1 and again of decode graph 1 + k every thread of the process is read: name, cpu mask, last cpu, nice, µs on the CPU,
++// µs waiting in a run queue, times run. At the second reading one "c2-thr-t run=" line per thread
++// that ran 0.5 ms or 20 times in between, then one "c2-thr run=" line with the sums (us on the CPU : waiting : times run). role: w<i> = compute thread i, d = a driver thread the lane noted, - = any other.
++// The calling thread does it between two graphs.
++struct ggml_c2_scan_t { int tid; long long ex, wq, n; };
++static struct ggml_c2_scan_t ggml_c2_scan0[512];
++static int     ggml_c2_scan_n = -1; // threads in the first reading; -1: none open
++static int64_t ggml_c2_scan_us;
++static void ggml_c2_scan(const char * run, int graph) {
++#if defined(__linux__)
++    const char * e = getenv("VOLLIE_THR_SCAN");
++    const int k = e ? atoi(e) : 0;
++    if (k <= 0 || (graph != 1 && (graph != 1 + k || ggml_c2_scan_n < 0))) {
++        return;
++    }
++    const int64_t t0 = ggml_time_us();
++    static int tids[512];
++    static struct ggml_c2_scan_t now[512];
++    const int nt = vl_tid_list(tids, 512);
++    int n = 0;
++    for (int i = 0; i < nt; i++) {
++        char f[64], b[96];
++        snprintf(f, sizeof f, "/proc/self/task/%d/schedstat", tids[i]);
++        const int fd = open(f, O_RDONLY | O_CLOEXEC);
++        if (fd < 0) {
++            continue;
++        }
++        const ssize_t r = read(fd, b, sizeof b - 1);
++        close(fd);
++        if (r > 0 && (b[r] = 0, sscanf(b, "%lld %lld %lld", &now[n].ex, &now[n].wq, &now[n].n) == 3)) {
++            now[n++].tid = tids[i];
++        }
++    }
++    if (graph == 1) {
++        memcpy(ggml_c2_scan0, now, sizeof now[0] * (size_t) n);
++        ggml_c2_scan_n = n;
++        ggml_c2_scan_us = t0;
++        return;
++    }
++    long long ex[3] = { 0, 0, 0 }, wq[3] = { 0, 0, 0 }, sl[3] = { 0, 0, 0 }; // compute, driver, other
++    for (int i = 0; i < n; i++) {
++        struct ggml_c2_scan_t d = now[i]; // a thread born in between: all of it
++        for (int j = 0; j < ggml_c2_scan_n; j++) {
++            if (ggml_c2_scan0[j].tid == d.tid && ggml_c2_scan0[j].n <= d.n) {
++                d.ex -= ggml_c2_scan0[j].ex; d.wq -= ggml_c2_scan0[j].wq; d.n -= ggml_c2_scan0[j].n;
++                break;
++            }
++        }
++        char role[8] = "-", name[20];
++        int c = 2, nc, cpu;
++        for (int w = 0; w < GGML_C2_THR && w < ggml_c2_thr_n; w++) {
++            if (ggml_c2_thr[w].tid == d.tid) { snprintf(role, sizeof role, "w%d", w); c = 0; }
++        }
++        for (int h = 0; h < vl_nhl && c == 2; h++) {
++            if (vl_hl[h].tid == d.tid) { snprintf(role, sizeof role, "d"); c = 1; }
++        }
++        ex[c] += d.ex; wq[c] += d.wq; sl[c] += d.n;
++        unsigned long long st;
++        if ((d.ex >= 500000 || d.n >= 20) && vl_tid_stat(d.tid, name, sizeof name, &st, &nc, &cpu)) {
++            fprintf(stderr, "c2-thr-t run=%s tid=%d role=%s name=%s mask=0x%llx nice=%d cpu=%d ex_us=%lld wq_us=%lld slices=%lld\n", run, d.tid, role, name,
++                    vl_tid_mask(d.tid), nc, cpu, d.ex / 1000, d.wq / 1000, d.n);
++        }
++    }
++    fprintf(stderr, "c2-thr run=%s graphs=%d-%d span_us=%lld threads=%d compute=%lld:%lld:%lld driver=%lld:%lld:%lld other=%lld:%lld:%lld scan_us=%lld\n", run, 1, k,
++            (long long) (t0 - ggml_c2_scan_us), n, ex[0] / 1000, wq[0] / 1000, sl[0], ex[1] / 1000, wq[1] / 1000, sl[1], ex[2] / 1000, wq[2] / 1000, sl[2],
++            (long long) (ggml_time_us() - t0));
++    ggml_c2_scan_n = -1;
++#else
++    (void) run; (void) graph;
++#endif
++}
++
+ // At a prompt's start (calling thread): empty the counters, note the knobs.
+ static void ggml_c2_thr_reset(void) {
++    ggml_c2_scan_n = -1; // c3 0047
+     memset(ggml_c2_thr, 0, sizeof ggml_c2_thr);
+     memset(ggml_c2_thr_pool, 0, sizeof ggml_c2_thr_pool);
+     const char * m = getenv("VOLLIE_CPUMASK"), * p = getenv("VOLLIE_POOL");
+@@ -6685,6 +6759,9 @@ static void ggml_cpu_c2_begin(int64_t n_tok) {
+     }
+     ggml_cpu_c2io.pg += ggml_cpu_c2io.state == 1;
+     ggml_cpu_c2io.dg += ggml_cpu_c2io.state == 2;
++    if (ggml_cpu_c2io.state == 2) {
++        ggml_c2_scan(ggml_cpu_c2io.run, ggml_cpu_c2io.dg); // Vollie c3 0047
++    }
+ }
+ 
+ static void ggml_cpu_c2_end(int64_t n_tok) {
+diff --git a/ggml/src/ggml-cpu/vollie-lane.h b/ggml/src/ggml-cpu/vollie-lane.h
+index 495b7c6..368c616 100644
+--- a/ggml/src/ggml-cpu/vollie-lane.h
++++ b/ggml/src/ggml-cpu/vollie-lane.h
+@@ -97,6 +97,12 @@
+ // ranges file and the drop of the GPU's served pages are renewed; the weights stay. 0044 read it once per load. The first band of a load
+ // also rebuilds the copies, because 0044's check of the shortened runs (every copy at its lower limit) belongs to the build.
+ // Test hook slow:<n>: the first n submissions or products of the process count as over the cap.
++//
++// 0047 (R94; prereg/R94-helper-threads.md): the OpenCL driver's own threads. Thread 0 starts the driver, and a new thread inherits its
++// maker's cpu mask, so a driver thread may be confined to the compute cores. The threads of this process that appear between the driver's
++// start and the end of the first build are noted (id, start time, name, mask).
++// VOLLIE_C3_LANE_HELPERS  read at every lane graph start (Linux): a cpu mask in hex for those threads ("0f" = cpus 0-3); unset or 0 = the
++//                         mask each was noted with. Set only when the value changes, and given back when the lane goes off. Placement only.
+ #include <dlfcn.h>
+ #include <time.h>
+ #include <unistd.h>
+@@ -996,6 +1002,71 @@ static void vl_copies_release_dead(void) {
+     if (vl_gpu < 0 && vl_copy_mb > 0 && tries < 3) { tries++; vl_copies_release("GPU off", 1); }
+ }
+ 
++// ---- 0047: the driver's threads
++struct vl_hlp { int tid; unsigned long long start, mask; char name[20]; };
++static struct vl_hlp vl_hl[32];
++static int vl_nhl;
++static unsigned long long vl_hl_now; // the mask in force; 0: as noted
++#if defined(__linux__)
++#include <dirent.h>
++#include <sched.h>
++// one thread of this process from /proc/self/task/<tid>/stat: its name (blanks replaced), start time, nice and last cpu. 0: gone
++static int vl_tid_stat(int tid, char * name, size_t n, unsigned long long * start, int * nice_, int * cpu) {
++    char f[64], b[768]; snprintf(f, sizeof f, "/proc/self/task/%d/stat", tid);
++    const int fd = open(f, O_RDONLY | O_CLOEXEC); if (fd < 0) { return 0; }
++    const ssize_t r = read(fd, b, sizeof b - 1); close(fd); if (r <= 0) { return 0; }
++    b[r] = 0;
++    char * a = strchr(b, '('), * e = strrchr(b, ')'); if (!a || !e || e < a) { return 0; }
++    *e = 0; snprintf(name, n, "%s", a + 1);
++    for (char * q = name; *q; q++) { if (*q <= ' ' || *q == '=' || *q == '|') { *q = '_'; } }
++    int k = 3; *start = 0; *nice_ = 0; *cpu = -1; // the first field after ") " is number 3
++    for (char * sv = NULL, * t = strtok_r(e + 1, " ", &sv); t; t = strtok_r(NULL, " ", &sv), k++) {
++        if (k == 19) { *nice_ = atoi(t); } else if (k == 22) { *start = strtoull(t, NULL, 10); } else if (k == 39) { *cpu = atoi(t); break; }
++    }
++    return 1;
++}
++static unsigned long long vl_tid_mask(int tid) {
++    cpu_set_t c; CPU_ZERO(&c); unsigned long long m = 0;
++    if (sched_getaffinity(tid, sizeof c, &c)) { return 0; }
++    for (int i = 0; i < 64; i++) { if (CPU_ISSET(i, &c)) { m |= 1ull << i; } }
++    return m;
++}
++static int vl_tid_list(int * out, int max) {
++    DIR * d = opendir("/proc/self/task"); if (!d) { return -1; }
++    int n = 0;
++    for (struct dirent * e; (e = readdir(d)) && n < max; ) { const int t = atoi(e->d_name); if (t > 0) { out[n++] = t; } }
++    closedir(d); return n;
++}
++static void vl_helpers_note(const int * before, int nb) {
++    int now[512]; const int n = nb < 0 ? -1 : vl_tid_list(now, 512);
++    for (int i = 0; i < n && vl_nhl < 32; i++) {
++        int old = 0; for (int j = 0; j < nb && !old; j++) { old = before[j] == now[i]; }
++        struct vl_hlp * h = &vl_hl[vl_nhl]; int nc, cpu;
++        if (old || !vl_tid_stat(now[i], h->name, sizeof h->name, &h->start, &nc, &cpu)) { continue; }
++        h->tid = now[i]; h->mask = vl_tid_mask(h->tid); vl_nhl++;
++        fprintf(stderr, "vollie lane: driver thread tid=%d name=%s mask=0x%llx nice=%d cpu=%d\n", h->tid, h->name, h->mask, nc, cpu);
++    }
++    fprintf(stderr, "vollie lane: driver threads noted %d (before %d, after %d; starter's mask 0x%llx)\n", vl_nhl, nb, n, vl_tid_mask(0));
++}
++static void vl_helpers_set(unsigned long long want) {
++    if (want == vl_hl_now) { return; }
++    int ok = 0, gone = 0, err = 0;
++    for (int i = 0; i < vl_nhl; i++) {
++        char nm[20]; unsigned long long st; int nc, cpu;
++        if (!vl_tid_stat(vl_hl[i].tid, nm, sizeof nm, &st, &nc, &cpu) || st != vl_hl[i].start) { gone++; continue; }
++        const unsigned long long m = want ? want : vl_hl[i].mask; cpu_set_t c; CPU_ZERO(&c);
++        for (int b = 0; b < 64; b++) { if (m >> b & 1) { CPU_SET(b, &c); } }
++        if (sched_setaffinity(vl_hl[i].tid, sizeof c, &c) == 0 && vl_tid_mask(vl_hl[i].tid) == m) { ok++; } else { err++; }
++    }
++    vl_hl_now = want;
++    fprintf(stderr, "vollie lane: driver threads' mask 0x%llx (0: as noted): noted=%d set=%d gone=%d failed=%d\n", want, vl_nhl, ok, gone, err);
++}
++#else
++static int  vl_tid_list(int * out, int max) { (void) out; (void) max; return -1; }
++static void vl_helpers_note(const int * before, int nb) { (void) before; (void) nb; }
++static void vl_helpers_set(unsigned long long want) { (void) want; }
++#endif
++
+ // ---- plan of one graph: products in node order
+ static int vl_overlap(const struct ggml_tensor * a, const struct ggml_tensor * b) {
+     if (!a || !b || !a->data || !b->data) { return 0; }
+@@ -1404,6 +1475,13 @@ static int vl_gpu_build(const struct ggml_cgraph * cg) {
+     return 0;
+ }
+ 
++static int vl_gpu_build_noted(const struct ggml_cgraph * cg) { // 0047: the first build starts the driver
++    if (vl_gpu != 0) { return vl_gpu_build(cg); }
++    int before[512]; const int nb = vl_tid_list(before, 512), r = vl_gpu_build(cg);
++    vl_helpers_note(before, nb);
++    return r;
++}
++
+ // ---- the graph thread at every graph's start, before any worker runs this graph
+ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+     const char * e = getenv("VOLLIE_C3_LANE");
+@@ -1420,6 +1498,7 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+         vl_counters_reset();
+     }
+     if (!on) { // arm T (or the lane broke): no copies may stay while a stock run is timed (R89 settled)
++        vl_helpers_set(0); // 0047
+         if (vl_gpu == 1 && vl_copy_mb > 0) { vl_copies_release("lane off", 1); }
+         vl_copies_release_dead();
+         if (vl_prev_on) { vl_touch_gpu_pages(); }
+@@ -1448,12 +1527,12 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+         vl_band_set(cg);
+         vl_ranges_build(cg);
+         if (m == VL_GPU && vl_gpu >= 0) {
+-            if (vl_gpu_build(cg) < 0) { vl_prev_on = 0; return; }
++            if (vl_gpu_build_noted(cg) < 0) { vl_prev_on = 0; return; }
+             drop_now = 1;
+         }
+         vl_export_ranges();
+     } else if (has && m == VL_GPU && vl_gpu == 0) { // the table was built by an emulated run: the GPU's part now
+-        if (vl_gpu_build(cg) < 0) { vl_prev_on = 0; return; }
++        if (vl_gpu_build_noted(cg) < 0) { vl_prev_on = 0; return; }
+         drop_now = 1;
+     }
+     if (!vl_prev_on || strcmp(run, vl_run)) { // a run starts
+@@ -1462,6 +1541,7 @@ static void vollie_lane_graph(const struct ggml_cgraph * cg) {
+         dec_start = decode;
+     }
+     vl_prev_on = 1;
++    const char * hm = getenv("VOLLIE_C3_LANE_HELPERS"); vl_helpers_set(hm ? strtoull(hm, NULL, 16) : 0); // 0047
+     vl_graph_on = 1; vl_graph_mode = m; vl_graph_join_flag = !(j && !strcmp(j, "launched")); vl_graph_batch = !decode;
+     vl_c_graphs++;
+     // 0043: a batch (prompt) graph uses the lane as a decode graph does (0041 kept it on the CPU). The table and the copies are built

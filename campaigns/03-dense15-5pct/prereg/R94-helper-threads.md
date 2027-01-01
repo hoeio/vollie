@@ -75,3 +75,17 @@ LK and LH are held down by the gate: Llama-2 had 320 to 960 faults after token 1
 - **KL passes:** the lock becomes part of the lane, without the band. The moving share then needs a form that holds no extra pages, or is dropped.
 - **The kit stops the round:** the subjects finished before the stop are scored; no repeat without the owner.
 - **In every case** the distance to 12 is restated.
+
+## 6. Settled 2027-01-01, after the code and before the kit was built (no R94 data exists)
+
+No line, prediction or kill rule moves here.
+
+1. **Helper threads** are the threads of our process that appear between the start of the OpenCL driver and the end of the first GPU build. That build sends work to the GPU. A helper the driver makes later is not noted and not moved; the record lists it with role `-`.
+2. **An H run counts only if the helpers were really moved:** the last mask line before it says cores 0 to 3, at least one thread set and none failed. Otherwise the run is not usable. If the driver starts no thread of its own, lines H, W and LH are "not measured", and the record answers the question instead.
+3. **The helpers get their own cores back** in K and whenever the lane is off, so in T too. The switch happens in the unscored primer.
+4. **Record:** every arm, T included, reads all threads twice, at decode token 1 and at token 31. Each reading is part of that token's time in all three arms. Line H uses medians over tokens, so it hardly moves; the lines LK and LH carry it in both arms.
+5. **W** uses all usable runs of the two subjects, hot ones too, because the line says so and it is not a speed line. The wait is the decode total from the scheduler's counter for the main thread, divided by the tokens.
+6. **KL with fewer than 12 usable lane runs** keeps the line's share: at most one run in six may be over 200 faults. The kill counts all three subjects together, as in R93; T has half as many runs.
+7. **Different tokens:** if only K's or only H's runs differ among themselves, that arm is void. If each arm agrees with itself but K and H differ, both are void.
+8. **Line H** is read as R93's S was, without S's demand for a GPU-slow class.
+9. The scorer is `tools/c3_r94_parse.py`, with a self-test on made-up reports. Fed with R93's report (F read as K, G as H) it gives R93's numbers again.

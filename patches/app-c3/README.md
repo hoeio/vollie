@@ -271,5 +271,6 @@ Each applies on the one before and changes `pubspec.yaml`, `lib/research.dart`, 
 | `0027-kit-r57.patch` | r57 (R90) | "Run R90": decode T / F / J only, no probe part; does not start below 80 % battery; native side c3 0043 | `03435f655252ab256cf9840c0cb8a26ab93de2ee2759de60cf5ac1c878b17e56` |
 | `0028-kit-r58.patch` | r58 (R92) | "Run R92": part 1 kernel probe, cool-down gate, part 2 decode T / F / G; does not start below 90 % battery; native side c3 0044, 0045 | `a36abced68310d3e653221d0fc3b762cf63bae2d50343ad03f6b7e8f9273f6e0` |
 | `0029-kit-r59.patch` | r59 (R93) | "Run R93": waits for a cool phone, then decode T / F / G, no probe part; stops the round when the GPU goes off or a gated run is below 1 tok/s; native side c3 0046 | `edd9cf3f6f7b4c3c866eae61e1f91ad4424187ce73de7cfcab12f925bae2f964` |
+| `0030-kit-r60.patch` | r60 (R94) | "Run R94": R93's round with arms T / K / H (the KV lock without the band; K with the driver's helper threads moved); thread record in every arm; native side c3 0047 | `c6e9414c18a19982ed0f0cf95c088950a05c5a2e7e0c0ff5668d12a496650b59` |
 
-Build hashes and run steps: section 6 of each round's pre-registration (R86 amendment 2, R87 to R90; R93: section 7).
+Build hashes and run steps: section 6 of each round's pre-registration (R86 amendment 2, R87 to R90; R93, R94: section 7).
