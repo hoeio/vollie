@@ -1671,3 +1671,4 @@ Next: Tom writes the runtime (patch 0041) and the probe fixes (0042); the lead r
 
 | 2027-01-01 | 180 (lead) | R94 pre-registered (`cab8470`), code pushed (`e29286a`), kit r60 built and checked; waiting for the upload and the phone run. |
 | 2027-01-01 | 181 (lead) | Kit r60 uploaded to `HoeioUser/vollie-kits/r60/` (Hugging Face commit `1530701d`; re-downloaded, all three files match). Waiting for the owner: tag `prereg-R94` at `683606b`, then the R94 phone run. |
+| 2027-01-02 | 182 (lead) | READMEs brought to 2027-01-02: R93's ratios in the results table, R94 waiting for its report, commit count by Claude recounted. Tag `prereg-R94` is on origin at `683606b`. Waiting for the owner: the R94 phone run. |

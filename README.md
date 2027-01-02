@@ -18,7 +18,7 @@ and never rewritten.
 |---|---|---|
 | 1 | 20 tok/s on one 7B mixture-of-experts file (Granite-4.0-H-Tiny), perplexity budget +2 % | **Met.** Median **20.51 tok/s** (*device*, R49). *Correction 2026-12-27:* the 9.4 for stock llama.cpp once shown beside it came from another day (R25), so the factor of about 2.2 does not hold. Measured in one session, interleaved: Vollie **22.89** against stock **17.21** tok/s, **1.33 times** (*device*, [R91](campaigns/03-dense15-5pct/reports/R91-result.md)). Speed depends on the phone's state (11.46 on 2026-11-14, R57), see [Honest limits](#honest-limits). [Full write-up](docs/campaign-1.md) |
 | 2 | 25 tok/s on a 7B-class model, budget +5 % | **Met on OLMoE-1B-7B, not on Granite.** OLMoE median **27.21 tok/s** (*device*, R70) against 23.68 for stock under the same conditions (R71); Granite 23.21. Closed 2026-11-21. [CAMPAIGN.md](campaigns/02-25toks-5pct/CAMPAIGN.md) |
-| 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research; the goal is not met.** Best measured decode 7.55 / 6.44 / 6.53 tok/s (*device*, R86). Splitting the work between CPU and GPU is 1.08 to 1.23 times that decode in paired runs (*device*, R90), but its quality gate has not run. No known combination of methods reaches 12 on all three (*estimated*). [Where it stands](#campaign-3-in-brief) |
+| 3 | 12 tok/s on **each** of three dense 7B-class models (Yi-1.5-6B-Chat, Llama-2-7b-chat, DeepSeek-LLM-7B-chat), budget +5 % | **Open, research; the goal is not met.** Best measured decode 7.55 / 6.44 / 6.53 tok/s (*device*, R86). Splitting the work between CPU and GPU is 1.098 / 1.053 / 1.064 times the same decode run beside it in the latest round (*device*, R93), but under that round's line of 1.10, and its quality gate has not run. No known combination of methods reaches 12 on all three (*estimated*). [Where it stands](#campaign-3-in-brief) |
 
 Numbers carry a label: *device* = measured on the phone through the app; *host* = measured on a laptop (Apple M4),
 relative or machine-independent only; *estimated* = arithmetic, not a measurement.
@@ -36,7 +36,7 @@ relative or machine-independent only; *estimated* = arithmetic, not a measuremen
 ## Campaign 3 in brief
 
 Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and the
-[memo index](campaigns/03-dense15-5pct/reports/README.md). State as of 2026-12-27.
+[memo index](campaigns/03-dense15-5pct/reports/README.md). State as of 2027-01-02.
 
 - **Goal** (owner, 2026-11-21): 12 tok/s, median of 10 plain runs, on each of the three models; all three must pass.
   Perplexity at most +5 % over each file's stock. It was lowered from 15 tok/s; that was the owner's decision, not a result.
@@ -70,14 +70,15 @@ Source for every number: [STATUS.md](campaigns/03-dense15-5pct/STATUS.md) and th
   prompt took the gain ([R89](campaigns/03-dense15-5pct/reports/R89-result.md)).
 - **R90 (2026-12-27), the same split after a repair:** now faster than today's decode on all three, 7.34 / 6.66 / 6.55 against 7.45 / 5.97 / 5.73 tok/s (*device*, medians; median ratio of paired runs
   1.103 / 1.083 / 1.231, because the phone's clock changed between runs). It did not pass its line, and its quality gate has not run, so it is not a campaign result ([R90](campaigns/03-dense15-5pct/reports/R90-result.md)).
-- **What limits that split now:** the phone switches between a slow and a fast clock state. With the GPU at 443 MHz its share of the rows is too large and the CPU
+- **What limited that split in R90:** the phone switches between a slow and a fast clock state. With the GPU at 443 MHz its share of the rows is too large and the CPU
   waits 14 to 28 ms per token; at 676 MHz and above it waits 1 to 4 ms (*device*, R90). At equal CPU clock (1,555 MHz) the split is 1.09 / 1.13 / 1.16 times today's decode.
 - **R92 (2026-12-27):** skipping columns on the CPU is closed for good; the repaired kernel is slower than the plain one (*device*). The decode part (a GPU share that follows the GPU's
   speed, KV cache kept out of swap) was not measured: a fault in our code broke the round after the first model ([result](campaigns/03-dense15-5pct/reports/R92-result.md)).
 - **R93 (2027-01-01), that decode part again with a repaired kit:** the split is faster than today's decode on all three, 1.098 / 1.053 / 1.064 times at equal CPU clock (*device*), but under the
   line of 1.10, and its quality gate has not run. Nothing passed and nothing was dropped. On Llama-2 and DeepSeek the main thread waits about 13 ms per token for its own core, twice as long as in
   R90; who takes the core is not known yet ([result](campaigns/03-dense15-5pct/reports/R93-result.md)).
-  R94 tests one suspect, helper threads of the phone's graphics driver, and waits for the phone ([pre-registration](campaigns/03-dense15-5pct/prereg/R94-helper-threads.md)).
+- **Next, R94:** tests one suspect, helper threads of the phone's graphics driver. The round is pre-registered and its kit is ready; the phone run has not been reported yet. It is not expected to reach 12
+  ([pre-registration](campaigns/03-dense15-5pct/prereg/R94-helper-threads.md)).
 - **Odds:** the latest joint round found no combination that reaches 12 on all three; the best one has P = 0.005 (judgement, [memo-34](campaigns/03-dense15-5pct/reports/memo-34-road-to-12.md)).
   The owner keeps the goal at 12.
 
@@ -150,7 +151,7 @@ The app's APKs and the host logs that the R-log cites as `lab/...` are not in th
 The owner sets the goals, decides, and runs everything that needs hardware: the phone benchmarks and the
 full-set perplexity runs on a laptop. AI sessions (Claude Code, with five role-based subagents named clyde,
 bonnie, ebony, tom and annie in [CLAUDE.md](CLAUDE.md)) write patch and kernel code, scripts, analysis, the R-log and the
-commits. 13 of the 207 commits on `main` (as of 2026-11-17) are authored as `Claude <noreply@anthropic.com>`; the rest carry the owner's name. Commits made in AI sessions that use the owner's git identity are not separately marked, so this count is a lower bound. AI cannot
+commits. 603 of the 614 commits on `main` (as of 2027-01-02) name Claude as author or co-author; most of them carry the owner's git identity as author. AI cannot
 measure speed, so no *device* number comes from an AI session, and predictions are written before runs and
 scored as written. Questions go to woobin3069@gmail.com.
 
